@@ -8,8 +8,8 @@ extends LuptaBoss
 ##     des. „YOU DIED” → de la ușa blocului.
 ##  3. Finalul: rămâne jos (`prabusire`), „WIZARD DEFEATED”, `replici_final` (owner), apoi se destramă în particule
 ##     roșii care urcă spre cer (`VrajitorBoss.destramare`) → `marcaj_disparut`.
-##  4. La 3 s după: mesaj pe telefon de la Mom (`mesaje_mom`, owner) → `marcaj_mesaj`; imediat după ce bagi telefonul
-##     în buzunar, `replici_sala` (owner) → `marcaj_gata`, `sarcina_dupa`.
+##  4. La 3 s după: mesaj pe telefon de la Mom (`mesaje_mom`, owner) → `marcaj_mesaj`; după ce bagi telefonul în
+##     buzunar (fără replică, owner 06.12) → `marcaj_gata`, `sarcina_dupa` („Take a break.”).
 ## Cât ține lupta, orarul din stație și ușa blocului nu merg (`blocate_in_lupta`).
 ## Continue: în luptă = de la ușă; după „l-ai învins” = finalul de la el jos; după ce a dispărut = mesajul / replica.
 ## Replicile sunt ale owner-ului: nu le corecta. Sarcinile sunt ale lui Claude.
@@ -29,9 +29,11 @@ extends LuptaBoss
 @export var marcaj_invins := "vrajitor_invins"
 @export var marcaj_disparut := "vrajitor_disparut"
 @export var marcaj_mesaj := "mesaj_mom_tata"
+## Numele a rămas de când mergeai la sală (salvările vechi îl au). Acum = „Take a break.”: orarul are Run Away
+## (orar_autobuz.gd, `LIBER_PAUZA`).
 @export var marcaj_gata := "vrea_la_sala"
 @export var sarcina_lupta := "Defeat the Wizard."
-@export var sarcina_dupa := "Go to the gym."
+@export var sarcina_dupa := "Take a break."
 
 @export_group("Replici")
 @export_multiline var replici_intro: PackedStringArray = ["Wizard: You killed our leader!",
@@ -42,11 +44,12 @@ extends LuptaBoss
 	"Wizard: You really defeated the Head Witch..", "You: Wow, you're really slow."]
 @export var contact := "Mom"
 @export var ora := "10:52"
-@export_multiline var mesaje_mom: PackedStringArray = ["Mom: Your father is in town.",
-	"You: You never talk about that retard, who is he anyway?", "Mom: I never wanted you to find out like this..",
-	"Mom: He's a vampire.", "Mom: He wants to turn you into a vampire as well.", "You: ok??",
-	"Mom: Just go into hiding for a bit, I will confront him.", "You: bitch idgaf, do wtv u want ig"]
-@export_multiline var replici_sala: PackedStringArray = ["You: This family is so retarded, I'm going to the gym to relax a bit."]
+## Owner 06.12 (înainte: tatăl vampir).
+@export_multiline var mesaje_mom: PackedStringArray = ["Mom: Hey little bitch", "Mom: How is training going so far?",
+	"You: I'm taking a break until school starts", "You: Don't look for me, I will be okay", "You: cya l8r bitch",
+	"Mom: Okay, have fun!"]
+## Ce zici după ce bagi telefonul în buzunar. Owner 06.12: nimic, primești doar sarcina.
+@export_multiline var replici_sala: PackedStringArray = []
 ## Cât după ce a dispărut vine mesajul (owner: 3 s).
 @export var intarziere_mesaj := 3.0
 
@@ -314,8 +317,9 @@ func _mesajul() -> void:
 
 
 func _replica_sala() -> void:
-	Dialog.spune(replici_sala)
-	if Dialog.activ:
-		await Dialog.terminat
+	if not replici_sala.is_empty():
+		Dialog.spune(replici_sala)
+		if Dialog.activ:
+			await Dialog.terminat
 	Stare.marcheaza(marcaj_gata)
 	Stare.seteaza_sarcina(sarcina_dupa)

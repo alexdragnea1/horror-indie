@@ -207,7 +207,8 @@ func _input(event: InputEvent) -> void:
 ## pe butonul selectat). Cât alegi, jucătorul stă pe loc și mouse-ul se vede.
 ## Cu `replica` goală apar doar butoanele, fără casetă (ex. ce-i spui lui Lexy la masă).
 ## `dezactivate` = indicii butoanelor care se văd, dar sunt gri și nu se pot apăsa (ex. „Give him money” fără bani).
-func intreaba(replica: String, optiuni: PackedStringArray, dezactivate: Array = []) -> int:
+## `evidentiate` = indicii butoanelor scrise mai mare, deschis la culoare și cu contur (ex. „Run Away” din orar, owner 06.12).
+func intreaba(replica: String, optiuni: PackedStringArray, dezactivate: Array = [], evidentiate: Array = []) -> int:
 	# butoanele stau pe rândul de jos al casetei: caseta e mai înaltă și replica stă sus, deasupra lor (centrată pe
 	# verticală intra sub butoane: Big Mike / Fast Eddie, owner 10.10); sus, marginea e mai mare, ca eticheta cu numele
 	# (lipită de muchia de sus, 26 px înaltă) să nu acopere primul rând
@@ -235,6 +236,12 @@ func intreaba(replica: String, optiuni: PackedStringArray, dezactivate: Array = 
 		var buton := TemaMeniu.buton(_optiuni, Limbaj.curata(optiuni[i]), func() -> void: _ales.emit(i))
 		buton.add_theme_font_size_override("font_size", 11)
 		buton.disabled = i in dezactivate
+		if i in evidentiate:
+			buton.add_theme_font_size_override("font_size", 12)
+			buton.add_theme_constant_override("outline_size", 4)
+			buton.add_theme_color_override("font_outline_color", Color("5a0f0f"))
+			for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+				buton.add_theme_color_override(c, Color("f2e2c4"))
 	# prea multe butoane pentru un rând (ex. Johnny de la amanet, cu inventarul plin): prima jumătate urcă pe un rând
 	# deasupra, iar caseta crește încă un rând
 	var rand := _optiuni.get_combined_minimum_size()

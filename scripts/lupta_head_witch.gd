@@ -50,10 +50,9 @@ extends LuptaBoss
 	"Head Witch: Fear my power, you insolent child!", "You: Fear my dick bitch."]
 @export var mesaj_final := "Fuck magic"
 @export_file("*.tscn") var scena_credite := "res://scenes/credite.tscn"
-## Genericul e scos deocamdată (owner 25.11: vine o continuare, îl punem la loc altă dată). false = după negru
-## te întorci direct în Town Center (free roam, din salvare), ca după generic. Textul e păstrat neatins în
-## scripts/credite.gd și în docs/credite_final.txt.
-@export var arata_creditele := false
+## Genericul după „Fuck magic” (owner 06.12: pus la loc; după el joci mai departe în Town Center, din salvare).
+## false = fără negru și fără generic: mesajul se stinge și joci direct în piață (cum a fost între 25.11 și 06.12).
+@export var arata_creditele := true
 
 @export_group("Faze")
 ## În faza întâi are `viata_maxima` (8000, din grupul „Viață și damage”); la `prag_faza_doi` HP se transformă.

@@ -54,6 +54,8 @@ static var _a_pornit := false
 
 func _ready() -> void:
 	Salvare.in_joc = false
+	# venit cu autobuzul („Run Away” din orar, owner 06.12): Continue nu te mai lasă „din autobuz” în stație
+	OrarAutobuz.cu_autobuzul = false
 	Stare.meniu_deschis = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_process(false)

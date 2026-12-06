@@ -64,14 +64,27 @@ static var cu_autobuzul := false
 @export_multiline var titlu_acasa_final := "Block M7, Entrance B\n9:24 PM"
 @export_multiline var replici_acasa_final: PackedStringArray = ["You: I'm already home. I need some fucking rest."]
 
-## Locurile din free roam: [buton, scenă, titlu] (+ un marcaj, dacă locul apare abia după el: sala, după „Go to the
-## gym.”, `vrea_la_sala`, owner 25.11).
+## Locurile din free roam: [buton, scenă, titlu]. Sala („Iron Pump Gym”, sala.tscn) nu mai e în orar (owner 06.12:
+## scena rămâne, poate o punem altundeva).
 const LIBER := [
 	["Home", "res://scenes/afara_bloc.tscn", "Block M7, Entrance B"],
 	["Sketchy Laundromat", "res://scenes/casino.tscn", "Sketchy Laundromat"],
 	["Gun Store", "res://scenes/magazin_arme.tscn", "Freedom Gun Store"],
 	["Bar", "res://scenes/bar.tscn", "Urban Bar"],
-	["Gym", "res://scenes/sala.tscn", "Iron Pump Gym", "vrea_la_sala"],
+]
+## După mesajul lui Mom de după vrăjitor („Take a break.”, `marcaj_pauza`, owner 06.12) orarul e acesta, cu Run Away
+## primul și evidențiat: urci în autobuz → negru → meniul principal.
+@export var marcaj_pauza := "vrea_la_sala"
+const RUN_AWAY := "Run Away"
+const SCENA_MENIU := "res://scenes/meniu_principal.tscn"
+const LIBER_PAUZA := [
+	[RUN_AWAY, SCENA_MENIU, ""],
+	["Home", "res://scenes/afara_bloc.tscn", "Block M7, Entrance B"],
+	["Bar", "res://scenes/bar.tscn", "Urban Bar"],
+	["Town Hall", "res://scenes/primarie.tscn", "Town Hall"],
+	["Lexy's Place", "res://scenes/casa_lexy.tscn", "Lexy's place"],
+	["Sketchy Laundromat", "res://scenes/casino.tscn", "Sketchy Laundromat"],
+	["Gun Store", "res://scenes/magazin_arme.tscn", "Freedom Gun Store"],
 ]
 
 var _in_curs := false
@@ -159,8 +172,9 @@ func _orar_liber() -> void:
 		if Dialog.activ:
 			await Dialog.terminat
 		return
-	for loc in LIBER:
-		if loc[1] == aici or (loc.size() > 3 and not Stare.e_marcat(loc[3])):
+	var lista: Array = LIBER_PAUZA if Stare.e_marcat(marcaj_pauza) else LIBER
+	for loc in lista:
+		if loc[1] == aici:
 			continue
 		if doar_acasa:
 			if loc[0] != "Home":
@@ -169,7 +183,8 @@ func _orar_liber() -> void:
 		locuri.append(loc)
 		butoane.append(loc[0])
 	butoane.append(optiune_anulare)
-	var buton := await Dialog.intreaba("", butoane)
+	var evidentiate := [0] if not locuri.is_empty() and locuri[0][0] == RUN_AWAY else []
+	var buton := await Dialog.intreaba("", butoane, [], evidentiate)
 	if buton < 0 or buton >= locuri.size():
 		return
 	sosire.cheama(locuri[buton][1], locuri[buton][2])
