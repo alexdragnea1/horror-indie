@@ -301,7 +301,7 @@ def banner(piese, z0, z1):
 
 def strada(cale):
 	"""Strada din fața magazinului: trotuarul, bordura, asfaltul, trotuarul și blocurile de vizavi, terenul (iarbă) de sub
-	tot; în stânga sala „SALSAFIT GYM” (sala.tscn, doar locul ei) și un perete de cărămidă, în dreapta un maidan cu gard de plasă, un tomberon și o mașină arsă, apoi un
+	tot; în stânga sala „SALSAFIT GYM” (sala.tscn, doar locul ei), în dreapta un maidan cu gard de plasă, un tomberon și o mașină arsă, apoi un
 	diner închis. Piese: `Strada`, `Lumini`, `Coliziune`."""
 	curata()
 	r = random.Random(17)
@@ -331,11 +331,8 @@ def strada(cale):
 	]
 	_cutie_coliziune(col, (0.2, 0.2, 6.5), (-9.5, -3.1, FL + 3.25))
 	# --- stânga: sala „SALSAFIT GYM” (owner 07.12; sala.tscn instanțiată în magazin_arme.tscn la x SALA_X, lipită de
-	# Gun Store, fațada tot la y = 0) ocupă x -14,77…-4,27; în rest, până la limită, un perete de cărămidă (fost LIQUOR)
-	vx0, vx1 = -17.0, SALA_X - 5.25 - 0.01
-	piese.append(cub("Vecin stanga", (vx1 - vx0, 12.0, 4.6), ((vx0 + vx1) / 2, 6.0, 2.3), p("a56850")))
-	_cutie_coliziune(col, (vx1 - vx0, 12.0, 4.6), ((vx0 + vx1) / 2, 6.0, 2.3))
-	piese.append(cub("Soclu vecin", (vx1 - vx0, 0.03, 0.5), ((vx0 + vx1) / 2, -0.015, 0.25), BETON))
+	# Gun Store, fațada tot la y = 0) ocupă x -14,77…-4,27. Fără alt vecin (bucata rămasă din LIQUOR părea o parte a
+	# sălii, de altă culoare): limita din stânga a scenei (`Limite/Stanga`) e lângă peretele sălii.
 	# --- dreapta: maidanul cu gard de plasă, tomberonul, mașina arsă; apoi diner-ul închis
 	mx0, mx1 = W + G + 0.01, 13.5  # până în diner (altfel rămânea o gaură între gard și diner)
 	piese.append(cub("Pietris", (mx1 - mx0, 12.0, 0.04), ((mx0 + mx1) / 2, 6.0, FL - 0.02), p("70706e")))

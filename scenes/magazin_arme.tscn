@@ -413,7 +413,7 @@ shape = SubResource("BoxShape3D_orar")
 [node name="Limite" type="StaticBody3D" parent="."]
 
 [node name="Stanga" type="CollisionShape3D" parent="Limite"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 4, 4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.05, 4, 4)
 shape = SubResource("BoxShape3D_lat")
 
 [node name="Dreapta" type="CollisionShape3D" parent="Limite"]
