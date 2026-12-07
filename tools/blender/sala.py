@@ -56,11 +56,11 @@ D = 10.0     # fața dinăuntru a peretelui din spate
 USA = (1.6, 2.7, FL, FL + 2.3)          # ca la Gun Store (același model de ușă, în același loc)
 VITRINE = [(-4.3, -2.5, 0.85, 2.5), (-1.9, -0.1, 0.85, 2.5), (3.3, 4.5, 0.85, 2.5)]
 # recepția: peretele scund dintre hol și sală la y = PY, cu golul turnichetului între TX0 și TX1 (în dreptul ușii)
-PY = 3.2
+PY = 3.5  # 3,2 până pe 07.12; mutat cu recepția mai în spate, ca ușa deschisă să nu blocheze drumul la birou
 TX0, TX1 = 1.5, 2.8
 PH = 1.15            # cât de înalt e peretele scund
 # biroul recepției: de la peretele din stânga până la BX1, fața spre hol la BY0, spatele la BY1, blatul la BZ
-BX1, BY0, BY1, BZ = 1.0, 1.7, 2.3, FL + 1.0
+BX1, BY0, BY1, BZ = 1.0, 2.1, 2.7, FL + 1.0  # BY0 1,7 până pe 07.12 (ușa deschisă ajunge la y 1,22)
 # băncile: (x, y-ul capului) — capul spre peretele din spate, picioarele spre hol; pernele lungi de 1,2 m pe Y
 BANCI = [(1.3, 9.35), (3.75, 9.35)]
 BANCA_BRO = (3.3, 5.6)
@@ -401,13 +401,14 @@ def decor(cale):
 	# capătul biroului spre turnichet: până la peretele scund (nu treci pe lângă el)
 	piese.append(cub("Capat birou", (0.06, PY - BY1, BZ - FL), (BX1 - 0.03, (BY1 + PY) / 2, (FL + BZ) / 2), ALB))
 	_cutie_coliziune(col, (0.08, PY - BY1, HC - FL), (BX1 - 0.03, (BY1 + PY) / 2, (FL + HC) / 2))
-	kx, ky = -0.9, (BY0 + BY1) / 2 + 0.1
+	# calculatorul e întors spre recepționeră (în spatele biroului, spre +Y; owner 07.12: era cu ecranul spre client)
+	kx, ky = -0.9, (BY0 + BY1) / 2 - 0.05
 	piese.append(cub("Monitor", (0.36, 0.3, 0.3), (kx, ky, BZ + 0.2), p("7e8d87")))
-	lumini.append(cub("Ecran", (0.28, 0.012, 0.22), (kx, ky - 0.152, BZ + 0.21), p("438b88")))
+	lumini.append(cub("Ecran", (0.28, 0.012, 0.22), (kx, ky + 0.152, BZ + 0.21), p("438b88")))
 	piese.append(cub("Picior monitor", (0.12, 0.12, 0.05), (kx, ky, BZ + 0.025), p("7e8d87")))
-	piese.append(cub("Tastatura", (0.4, 0.14, 0.02), (kx + 0.1, ky - 0.25, BZ + 0.01), METAL_INCHIS))
-	piese.append(cub("Telefon fix", (0.18, 0.2, 0.06), (-2.0, ky, BZ + 0.03), NEGRU))
-	piese.append(cub("Receptor", (0.2, 0.05, 0.04), (-2.0, ky - 0.04, BZ + 0.08), NEGRU))
+	piese.append(cub("Tastatura", (0.4, 0.14, 0.02), (kx + 0.15, ky + 0.24, BZ + 0.01), METAL_INCHIS))
+	piese.append(cub("Telefon fix", (0.18, 0.2, 0.06), (-2.0, ky + 0.15, BZ + 0.03), NEGRU))
+	piese.append(cub("Receptor", (0.2, 0.05, 0.04), (-2.0, ky + 0.11, BZ + 0.08), NEGRU))
 	piese.append(cilindru("Borcan", 0.08, 0.08, 0.2, (0.45, BY0 + 0.18, BZ + 0.1), GEAM, laturi=10))
 	for i in range(5):
 		piese.append(cub("Baton", (0.03, 0.1, 0.02), (0.42 + (i % 3) * 0.03, BY0 + 0.18, BZ + 0.03 + i * 0.03), (AUR, ROSU, VERDE)[i % 3],
@@ -434,11 +435,23 @@ def decor(cale):
 			piese.append(cub("Doza", (0.06, 0.08, 0.12), (W - 0.75, 2.45 + j * 0.15, FL + 0.6 + i * 0.3), (ALB, AUR, VERDE, p("438b88"))[(i + j) % 4]))
 	lumini.append(cub("Firma automat", (0.012, 0.6, 0.22), (W - 0.826, 2.65, FL + 1.72), ALB))
 	_cutie_coliziune(col, (0.82, 0.72, 1.85), (W - 0.42, 2.65, FL + 0.925))
-	piese.append(cilindru("Ghiveci", 0.18, 0.14, 0.35, (-W + 0.35, 0.6, FL + 0.175), LEMN, laturi=8))
-	for k in range(7):
-		u = k * 0.9
-		piese.append(sfera("Frunza", 0.16, (-W + 0.35 + math.cos(u) * 0.12, 0.6 + math.sin(u) * 0.12, FL + 0.6 + k * 0.08), VERDE_INCHIS,
-			scara=(1, 1, 0.55), segmente=6, inele=4))
+	# ficusul din colț (owner 07.12: cel vechi, o spirală de bile, părea bugat): ghiveci, pământ, trunchi, crengi și o
+	# coroană rotundă din ciorchini de frunze, departe de pereți (peretele din stânga la x -W, fațada la y G)
+	fx, fy = -W + 0.45, 0.75
+	piese.append(cilindru("Ghiveci", 0.2, 0.15, 0.4, (fx, fy, FL + 0.2), LEMN, laturi=10))
+	piese.append(cilindru("Buza ghiveci", 0.215, 0.215, 0.05, (fx, fy, FL + 0.395), LEMN_INCHIS, laturi=10))
+	piese.append(cilindru("Pamant", 0.185, 0.185, 0.02, (fx, fy, FL + 0.4), p("48313b"), laturi=10))
+	piese.append(os_intre("Trunchi ficus", (fx, fy, FL + 0.4), (fx + 0.03, fy + 0.02, FL + 1.15), 0.025, LEMN_INCHIS, laturi=6))
+	rp = random.Random(5)
+	for k in range(9):
+		u = k * 2.4
+		h = FL + 1.0 + (k % 3) * 0.17
+		rr = 0.22 if k % 3 != 2 else 0.12
+		cx, cy = fx + math.cos(u) * rr, fy + math.sin(u) * rr
+		piese.append(os_intre("Creanga ficus", (fx + 0.02, fy + 0.01, h - 0.2), (cx, cy, h), 0.012, LEMN_INCHIS, laturi=5))
+		piese.append(sfera("Frunze ficus", 0.15 + rp.uniform(-0.02, 0.02), (cx, cy, h), VERDE_INCHIS if k % 2 else VERDE,
+			scara=(1, 1, 0.7), segmente=7, inele=5))
+	_cutie_coliziune(col, (0.42, 0.42, 1.0), (fx, fy, FL + 0.5))
 	piese.append(cub("Pres", (1.3, 0.8, 0.012), ((USA[0] + USA[1]) / 2, G + 0.5, FL + 0.006), NEGRU))
 	piese.append(_text("Scris pres", "NO PAIN\nNO GAIN", ((USA[0] + USA[1]) / 2, G + 0.5, FL + 0.014), 0.08, AUR, rot=(0, 0, 0)))
 	strange()

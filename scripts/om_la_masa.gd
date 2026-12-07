@@ -18,6 +18,10 @@ extends Node3D
 @export var viteza_cap := 3.0
 ## Cât de des se uită „în altă parte” singur (secunde); 0 = niciodată.
 @export var pauza_privire := Vector2(3.0, 7.0)
+## Spre unde se îndoaie coatele la IK, în coordonatele corpului (`Corp`), pentru brațul de pe partea +X; pe partea
+## cealaltă x e oglindit. (0,0,0) = ca în model (cotul spre unde era, bun pentru cei în picioare / la masă).
+## Gym Bro (culcat pe spate): (1, -0.25, -1) = coatele în jos spre podea și puțin în lateral (owner 07.12).
+@export var pol_cot := Vector3.ZERO
 ## Unde se uită când se uită „în altă parte” (puncte globale; gol = doar drept înainte).
 var puncte_privire: Array[Vector3] = []
 var priveste_punct := Vector3.INF
@@ -75,6 +79,9 @@ func _ready() -> void:
 		_v2[l] = (_mana[l] as Node3D).position
 		# cotul se îndoaie spre unde era în model (în coordonatele corpului)
 		_pol[l] = (_brat[l] as Node3D).basis * (_v1[l] as Vector3)
+		if pol_cot != Vector3.ZERO:
+			var semn := 1.0 if (_brat[l] as Node3D).position.x >= 0.0 else -1.0
+			_pol[l] = Vector3(pol_cot.x * semn, pol_cot.y, pol_cot.z)
 		# repausul mâinii, în coordonatele corpului
 		_repaus[l] = (_brat[l] as Node3D).position + (_brat[l] as Node3D).basis * ((_v1[l] as Vector3) + (_v2[l] as Vector3))
 	var tigara := _model.find_child("Tigara", true, false)

@@ -190,7 +190,7 @@ bus = &"Ambianta"
 
 [node name="Podea" type="Area3D" parent="."]
 script = ExtResource("14_zs")
-suprafata = "mocheta"
+suprafata = "beton"
 
 [node name="Forma" type="CollisionShape3D" parent="Podea"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -5.125)
@@ -209,7 +209,7 @@ turnichet = NodePath("../Turnichet")
 sarcina = ""
 
 [node name="Turnichet" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.15, 0.15, -3.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.15, 0.15, -3.5)
 script = ExtResource("s_int")
 indiciu = "[E] Turnstile"
 replici = PackedStringArray("You: I need a day pass first.")
@@ -219,7 +219,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 shape = SubResource("BoxShape3D_turnichet")
 
 [node name="Receptionista" type="StaticBody3D" parent="." node_paths=PackedStringArray("om", "plata", "sertar")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.15, -2.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.15, -3.0)
 script = ExtResource("s_rec")
 om = NodePath("Om")
 plata = NodePath("../PlataSala")
@@ -240,10 +240,10 @@ material = ExtResource("5_mt")
 stralucitoare = PackedStringArray()
 
 [node name="PlataSala" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 1.15, -1.85)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 1.15, -2.25)
 
 [node name="SertarSala" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.95, -2.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.95, -2.6)
 
 [node name="GymBro" type="StaticBody3D" parent="." node_paths=PackedStringArray("om", "bara")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3, 0.15, -4.9)
@@ -260,6 +260,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3, 0.76, -3.85)
 script = ExtResource("17_om")
 fumeaza = false
 pauza_privire = Vector2(0, 0)
+pol_cot = Vector3(1, -0.25, -1)
 
 [node name="Model" type="Node3D" parent="OmBro" instance=ExtResource("m_bro")]
 script = ExtResource("4_mp")

@@ -10,8 +10,8 @@ extends Interactabil
 @export var bara: Node3D
 ## Unde stă bara (în coordonatele sălii, sala.tscn, care acum e pusă lângă Gun Store): pe suporturi, sus (brațele întinse) și jos, pe piept.
 @export var bara_suport := Vector3(3.3, 1.19, -5.66)
-@export var bara_sus := Vector3(3.3, 1.29, -5.28)
-@export var bara_jos := Vector3(3.3, 0.98, -5.16)
+@export var bara_sus := Vector3(3.3, 1.3, -5.2)
+@export var bara_jos := Vector3(3.3, 0.99, -5.0)  # pe piept (owner 07.12: înainte venea la gât)
 ## Cât de lată e priza (de la mijlocul barei).
 @export var priza := 0.42
 @export var pauza := Vector2(2.5, 5.0)
