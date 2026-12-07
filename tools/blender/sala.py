@@ -1,4 +1,4 @@
-# Sala de forță „IRON PUMP GYM” (owner 25.11): clădirea mică (ca Gun Store-ul: un parter cu banner pe parapet), strada
+# Sala de forță „SALSAFIT GYM” (owner 25.11; până pe 07.12 „Iron Pump”, acum lângă Gun Store): clădirea mică (ca Gun Store-ul: un parter cu banner pe parapet), strada
 # din fața ei, decorul de dinăuntru (recepția cu turnichetul, oglinzile, rastelul cu gantere, cele 3 bănci, cușca de
 # genuflexiuni), barele și ganterele care se mișcă, pumnii tăi la persoana întâi (pumn_sala.glb) și cei trei oameni: fata de la recepție,
 # slăbănogul cu ganterele de 1 kg și Gym Bro (Mr. Olympia, culcat pe bancă, cu 500 kg pe bară).
@@ -42,6 +42,9 @@ CAUCIUC_2 = p("262d2f")
 OGLINDA = p("83b3b0")
 OGLINDA_DUNGA = p("61a19f")
 VIOLET = p("778c96")
+# aparatele (owner 07.12): metalul alb, pielea (pernele) roșie
+APARAT = ALB
+PIELE = ROSU
 
 # --- clădirea
 W = 5.0      # jumătate din lățimea dinăuntru
@@ -71,7 +74,7 @@ CUSCA = (-2.2, 9.1)   # cușca de genuflexiuni (mijlocul ei)
 
 def cladire(cale):
 	"""Sala: fațada de tencuială gri cu soclu de cărămidă, trei vitrine („OPEN 24/7”, „NO EXCUSES”), ușa (ca la Gun
-	Store), bannerul „IRON PUMP GYM” cu o halteră; înăuntru: holul cu linoleum, sala cu podea de cauciuc, pereții
+	Store), bannerul „SALSAFIT GYM” cu o halteră; înăuntru: holul cu linoleum, sala cu podea de cauciuc, pereții
 	vopsiți (dungă teal), tavanul cu neoane. Piese: `Cladire`, `Lumini`, `Geamuri`, `Coliziune`."""
 	curata()
 	piese, lumini, geamuri, col = [], [], [], []
@@ -198,7 +201,7 @@ def _haltera(piese, x, z, lung, raza, cul, y):
 
 
 def banner(piese, lumini, z0, z1):
-	"""Bannerul de pe parapet (fața spre -Y): placa neagră cu tiv galben, „IRON PUMP” mare (cu umbră teal), „GYM” sub el,
+	"""Bannerul de pe parapet (fața spre -Y): placa neagră cu tiv galben, „SALSAFIT” mare (cu umbră teal), „GYM” sub el,
 	câte o halteră desenată în stânga și în dreapta, „EST. 1998  *  NO PAIN NO GAIN” dedesubt."""
 	bw = 2 * W + 0.1
 	zm = (z0 + z1) / 2
@@ -211,8 +214,8 @@ def banner(piese, lumini, z0, z1):
 		for zz in (z0 + 0.12, z1 - 0.12):
 			piese.append(cilindru("Surub", 0.02, 0.02, 0.012, (sx * (bw / 2 - 0.12), -0.064, zz), CROM, laturi=6, rot=(1.5708, 0, 0)))
 	y = -0.07
-	piese.append(_text("Umbra iron", "IRON PUMP", (0.035, y + 0.004, zm + 0.16 - 0.035), 0.56, TEAL))
-	lumini.append(_text("Litere iron", "IRON PUMP", (0.0, y - 0.01, zm + 0.16), 0.56, ALB))
+	piese.append(_text("Umbra salsafit", "SALSAFIT", (0.035, y + 0.004, zm + 0.16 - 0.035), 0.56, TEAL))
+	lumini.append(_text("Litere salsafit", "SALSAFIT", (0.0, y - 0.01, zm + 0.16), 0.56, ALB))
 	piese.append(_text("Scris gym", "G Y M", (0.0, y - 0.01, zm - 0.24), 0.2, GALBEN))
 	piese.append(_text("Scris banner", "EST. 1998  *  NO PAIN NO GAIN", (0.0, y - 0.01, zm - 0.45), 0.09, CROM))
 	for sx in (-1, 1):
@@ -339,24 +342,24 @@ def _gantera_statica(piese, x, y, z, raza, lat, cul):
 def _banca(piese, col, x, yc, cu_stalpi=True):
 	"""O bancă plată de împins (perna pe Y, de la yc - 1,2 la yc), cu suporturile pentru bară la cap (y = yc + 0,15)."""
 	y0, y1 = yc - 1.2, yc
-	piese.append(cub("Perna banca", (0.3, y1 - y0, 0.09), (x, (y0 + y1) / 2, BANCA_Z - 0.045), ROSU))
+	piese.append(cub("Perna banca", (0.3, y1 - y0, 0.09), (x, (y0 + y1) / 2, BANCA_Z - 0.045), PIELE))
 	piese.append(cub("Cusatura", (0.31, y1 - y0 + 0.01, 0.01), (x, (y0 + y1) / 2, BANCA_Z - 0.03), LEMN))
-	piese.append(cub("Cadru banca", (0.1, y1 - y0 - 0.1, 0.06), (x, (y0 + y1) / 2, BANCA_Z - 0.12), NEGRU))
+	piese.append(cub("Cadru banca", (0.1, y1 - y0 - 0.1, 0.06), (x, (y0 + y1) / 2, BANCA_Z - 0.12), APARAT))
 	for yy in (y0 + 0.1, y1 - 0.1):
-		piese.append(cub("Picior banca", (0.08, 0.06, BANCA_Z - FL - 0.12), (x, yy, (FL + BANCA_Z - 0.12) / 2), NEGRU))
-		piese.append(cub("Talpa banca", (0.45, 0.08, 0.04), (x, yy, FL + 0.02), NEGRU))
+		piese.append(cub("Picior banca", (0.08, 0.06, BANCA_Z - FL - 0.12), (x, yy, (FL + BANCA_Z - 0.12) / 2), APARAT))
+		piese.append(cub("Talpa banca", (0.45, 0.08, 0.04), (x, yy, FL + 0.02), APARAT))
 	_cutie_coliziune(col, (0.32, y1 - y0, BANCA_Z - FL), (x, (y0 + y1) / 2, (FL + BANCA_Z) / 2))
 	if not cu_stalpi:
 		return
 	ys = y1 + 0.15
 	for s in (-1, 1):
 		xs = x + s * 0.55
-		piese.append(cub("Stalp suport", (0.07, 0.07, 1.05), (xs, ys, FL + 0.525), NEGRU))
-		piese.append(cub("Carlig", (0.07, 0.12, 0.05), (xs, ys - 0.05, FL + 1.0), METAL))
-		piese.append(cub("Carlig", (0.07, 0.03, 0.1), (xs, ys - 0.105, FL + 1.04), METAL))
-		piese.append(cub("Talpa suport", (0.12, 0.5, 0.04), (xs, ys, FL + 0.02), NEGRU))
+		piese.append(cub("Stalp suport", (0.07, 0.07, 1.05), (xs, ys, FL + 0.525), APARAT))
+		piese.append(cub("Carlig", (0.07, 0.12, 0.05), (xs, ys - 0.05, FL + 1.0), APARAT))
+		piese.append(cub("Carlig", (0.07, 0.03, 0.1), (xs, ys - 0.105, FL + 1.04), APARAT))
+		piese.append(cub("Talpa suport", (0.12, 0.5, 0.04), (xs, ys, FL + 0.02), APARAT))
 		_cutie_coliziune(col, (0.1, 0.1, 1.05), (xs, ys, FL + 0.525))
-	piese.append(cub("Traversa suport", (1.1, 0.06, 0.06), (x, ys + 0.2, FL + 0.08), NEGRU))
+	piese.append(cub("Traversa suport", (1.1, 0.06, 0.06), (x, ys + 0.2, FL + 0.08), APARAT))
 
 
 def decor(cale):
@@ -414,7 +417,7 @@ def decor(cale):
 	piese.append(cub("Clopotel recepție", (0.08, 0.08, 0.04), (-0.35, BY0 + 0.12, BZ + 0.02), AUR))
 	# pe peretele din spatele recepției (fața peretelui scund spre hol... nu: peretele din stânga): sigla sălii
 	piese.append(cub("Placa sigla", (0.02, 1.6, 0.6), (-W + 0.01, 1.4, 2.2), NEGRU))
-	piese.append(_text("Sigla", "IRON\nPUMP", (-W + 0.025, 1.4, 2.2), 0.18, AUR, rot=(1.5708, 0, 1.5708)))
+	piese.append(_text("Sigla", "SALSA\nFIT", (-W + 0.025, 1.4, 2.2), 0.18, AUR, rot=(1.5708, 0, 1.5708)))
 	strange()
 	# holul: două scaune de plastic, automatul cu băuturi, un ficus, preșul
 	for sy in (0.9, 1.5):
@@ -454,9 +457,9 @@ def decor(cale):
 	ry0, ry1 = 4.0, 6.6
 	rx = -W + 0.55
 	for zz, dx in ((FL + 0.45, 0.0), (FL + 0.8, -0.15)):
-		piese.append(cub("Polita rastel", (0.35, ry1 - ry0, 0.03), (rx + dx, (ry0 + ry1) / 2, zz), NEGRU, rot=(0, -0.2, 0)))
+		piese.append(cub("Polita rastel", (0.35, ry1 - ry0, 0.03), (rx + dx, (ry0 + ry1) / 2, zz), APARAT, rot=(0, -0.2, 0)))
 	for yy in (ry0, (ry0 + ry1) / 2, ry1):
-		piese.append(cub("Picior rastel", (0.5, 0.06, 0.85), (rx, yy, FL + 0.425), NEGRU))
+		piese.append(cub("Picior rastel", (0.5, 0.06, 0.85), (rx, yy, FL + 0.425), APARAT))
 	_cutie_coliziune(col, (0.55, ry1 - ry0, 0.9), (rx, (ry0 + ry1) / 2, FL + 0.45))
 	# perechile (de jos mari, sus mici); locul perechii tale (`LOC_GANTERE` din sala.tscn) e liber, la y 5,3
 	n = 0
@@ -483,23 +486,23 @@ def decor(cale):
 	cx, cy = CUSCA
 	for sx in (-1, 1):
 		for sy in (-1, 1):
-			piese.append(cub("Montant cusca", (0.08, 0.08, 2.3), (cx + sx * 0.6, cy + sy * 0.3, FL + 1.15), NEGRU))
+			piese.append(cub("Montant cusca", (0.08, 0.08, 2.3), (cx + sx * 0.6, cy + sy * 0.3, FL + 1.15), APARAT))
 			_cutie_coliziune(col, (0.09, 0.09, 2.3), (cx + sx * 0.6, cy + sy * 0.3, FL + 1.15))
 			for k in range(20):  # găurile montanților
 				piese.append(cub("Gaura montant", (0.084, 0.02, 0.02), (cx + sx * 0.6, cy + sy * 0.3, FL + 0.3 + k * 0.1), METAL_INCHIS))
-		piese.append(cub("Traversa sus", (0.08, 0.68, 0.08), (cx + sx * 0.6, cy, FL + 2.3), NEGRU))
-		piese.append(cub("Traversa jos", (0.08, 0.68, 0.06), (cx + sx * 0.6, cy, FL + 0.05), NEGRU))
-		piese.append(cub("Bara siguranta", (0.05, 0.75, 0.05), (cx + sx * 0.6, cy, FL + 0.85), CROM))
-		piese.append(cub("Carlig J", (0.08, 0.12, 0.05), (cx + sx * 0.6, cy - 0.35, FL + 1.38), METAL))
-		piese.append(cub("Carlig J", (0.08, 0.03, 0.09), (cx + sx * 0.6, cy - 0.405, FL + 1.41), METAL))
-	piese.append(cub("Traversa spate", (1.28, 0.08, 0.08), (cx, cy + 0.3, FL + 2.3), NEGRU))
-	piese.append(cub("Traversa fata", (1.28, 0.08, 0.08), (cx, cy - 0.3, FL + 2.3), NEGRU))
+		piese.append(cub("Traversa sus", (0.08, 0.68, 0.08), (cx + sx * 0.6, cy, FL + 2.3), APARAT))
+		piese.append(cub("Traversa jos", (0.08, 0.68, 0.06), (cx + sx * 0.6, cy, FL + 0.05), APARAT))
+		piese.append(cub("Bara siguranta", (0.05, 0.75, 0.05), (cx + sx * 0.6, cy, FL + 0.85), APARAT))
+		piese.append(cub("Carlig J", (0.08, 0.12, 0.05), (cx + sx * 0.6, cy - 0.35, FL + 1.38), APARAT))
+		piese.append(cub("Carlig J", (0.08, 0.03, 0.09), (cx + sx * 0.6, cy - 0.405, FL + 1.41), APARAT))
+	piese.append(cub("Traversa spate", (1.28, 0.08, 0.08), (cx, cy + 0.3, FL + 2.3), APARAT))
+	piese.append(cub("Traversa fata", (1.28, 0.08, 0.08), (cx, cy - 0.3, FL + 2.3), APARAT))
 	piese.append(cub("Platforma", (1.6, 1.5, 0.03), (cx, cy - 0.3, FL + 0.015), LEMN))
 	strange()
 	# pomul cu discuri, lângă cușcă
 	px, py = -0.4, 9.5
-	piese.append(cilindru("Pom discuri", 0.03, 0.03, 1.2, (px, py, FL + 0.6), NEGRU, laturi=6))
-	piese.append(cub("Baza pom", (0.6, 0.6, 0.04), (px, py, FL + 0.02), NEGRU))
+	piese.append(cilindru("Pom discuri", 0.03, 0.03, 1.2, (px, py, FL + 0.6), APARAT, laturi=6))
+	piese.append(cub("Baza pom", (0.6, 0.6, 0.04), (px, py, FL + 0.02), APARAT))
 	for k, (zz, raza, cul) in enumerate(((0.35, 0.225, ALBASTRU), (0.7, 0.2, ROSU), (1.0, 0.16, AUR))):
 		u = k * 2.1
 		dx, dy = math.cos(u) * 0.12, math.sin(u) * 0.12

@@ -1,5 +1,5 @@
 extends Interactabil
-## Gym Bro, „Mr. Olympia” de la sala „Iron Pump” (sala.tscn, owner 25.11): uriaș, culcat pe bancă, împinge 500 kg
+## Gym Bro, „Mr. Olympia” de la sala „Salsafit Gym” (sala.tscn, lângă Gun Store): uriaș, culcat pe bancă, împinge 500 kg
 ## (bara_500.glb, câte 240 kg de discuri pe fiecare parte). Modelul (gym_bro.glb, OmLaMasa) e făcut în picioare și
 ## culcat din cod (`om.rotation.x` = -90°); palmele stau mereu pe bară (IK), deci urmăresc bara oriunde o duce.
 ## Ciclul: pauză → scoate bara de pe suporturi → 3–6 împinse ușor (icnește jos) → o pune la loc, cu zăngănit.
@@ -8,7 +8,7 @@ extends Interactabil
 
 @export var om: OmLaMasa
 @export var bara: Node3D
-## Unde stă bara (global): pe suporturi, sus (brațele întinse) și jos, pe piept.
+## Unde stă bara (în coordonatele sălii, sala.tscn, care acum e pusă lângă Gun Store): pe suporturi, sus (brațele întinse) și jos, pe piept.
 @export var bara_suport := Vector3(3.3, 1.19, -5.66)
 @export var bara_sus := Vector3(3.3, 1.29, -5.28)
 @export var bara_jos := Vector3(3.3, 0.98, -5.16)
@@ -31,7 +31,7 @@ func _ready() -> void:
 	if replici.is_empty():
 		replici = PackedStringArray(["Gym Bro: Hey, do you need some help?", "You: Are you a pedophile?", "Gym Bro: What the fuck?"])
 	om.rotation.x = -PI / 2.0
-	bara.global_position = bara_suport
+	bara.position = bara_suport
 	await get_tree().process_frame
 	for s in [-1.0, 1.0]:
 		var mana := Node3D.new()
@@ -91,5 +91,5 @@ func _ciclu() -> void:
 
 func _bara_la(unde: Vector3, durata: float) -> void:
 	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t.tween_property(bara, "global_position", unde, durata)
+	t.tween_property(bara, "position", unde, durata)
 	await t.finished

@@ -1,6 +1,6 @@
 class_name ExercitiuSala
 extends Interactabil
-## Un aparat din sala „Iron Pump” (sala.tscn, owner 25.11) pe care faci un set, la persoana întâi, ca o mică cutscenă
+## Un aparat din sala „Salsafit Gym” (sala.tscn, lângă Gun Store) pe care faci un set, la persoana întâi, ca o mică cutscenă
 ## (Cutscena: benzi negre, nu te miști): îți vezi pumnii (pumn_sala.glb) pe bară / pe gantere.
 ##  - `bench`: te culci pe bancă (capul spre suporturi), scoți bara de pe suporturi, `repetari` împinse, o pui la loc.
 ##  - `squat`: intri sub bara din cușcă, o iei pe spate (nu o vezi), un pas în față, `repetari` genuflexiuni, o pui la loc.

@@ -47,6 +47,7 @@ FL = 0.15    # podeaua (= trotuarul)
 HC = 3.0     # tavanul
 TOP = 3.3    # acoperișul
 D = 7.0      # fața dinăuntru a peretelui din spate
+SALA_X = -9.52  # unde stă sala Salsafit (mijlocul fațadei ei), vezi strada()
 USA = (1.6, 2.7, FL, FL + 2.3)
 VITRINA = (-3.4, 0.9, 0.85, 2.45)
 # tejgheaua: de la x TX0 la TX1, fața spre client la y TY0, spatele la TY1, blatul la TZ
@@ -300,7 +301,7 @@ def banner(piese, z0, z1):
 
 def strada(cale):
 	"""Strada din fața magazinului: trotuarul, bordura, asfaltul, trotuarul și blocurile de vizavi, terenul (iarbă) de sub
-	tot; în stânga o băutură („LIQUOR”), în dreapta un maidan cu gard de plasă, un tomberon și o mașină arsă, apoi un
+	tot; în stânga sala „SALSAFIT GYM” (sala.tscn, doar locul ei) și un perete de cărămidă, în dreapta un maidan cu gard de plasă, un tomberon și o mașină arsă, apoi un
 	diner închis. Piese: `Strada`, `Lumini`, `Coliziune`."""
 	curata()
 	r = random.Random(17)
@@ -329,20 +330,12 @@ def strada(cale):
 		cub("Lampa stalp", (0.25, 0.5, 0.1), (-9.5, -4.7, FL + 6.45), METAL_INCHIS),
 	]
 	_cutie_coliziune(col, (0.2, 0.2, 6.5), (-9.5, -3.1, FL + 3.25))
-	# --- stânga: magazinul de băuturi („LIQUOR”), cu vitrine pline de afișe
-	vx0, vx1 = -17.0, -W - G - 0.01
+	# --- stânga: sala „SALSAFIT GYM” (owner 07.12; sala.tscn instanțiată în magazin_arme.tscn la x SALA_X, lipită de
+	# Gun Store, fațada tot la y = 0) ocupă x -14,77…-4,27; în rest, până la limită, un perete de cărămidă (fost LIQUOR)
+	vx0, vx1 = -17.0, SALA_X - 5.25 - 0.01
 	piese.append(cub("Vecin stanga", (vx1 - vx0, 12.0, 4.6), ((vx0 + vx1) / 2, 6.0, 2.3), p("a56850")))
 	_cutie_coliziune(col, (vx1 - vx0, 12.0, 4.6), ((vx0 + vx1) / 2, 6.0, 2.3))
 	piese.append(cub("Soclu vecin", (vx1 - vx0, 0.03, 0.5), ((vx0 + vx1) / 2, -0.015, 0.25), BETON))
-	for xx in (-14.5, -11.0):
-		piese.append(cub("Vitrina liquor", (2.8, 0.02, 1.7), (xx, -0.012, 1.55), GEAM))
-		for k in range(4):
-			cul = (ROSU, AUR, ALB, p("5b6d4e"))[k]
-			piese.append(cub("Afis", (0.45, 0.012, 0.6), (xx - 1.0 + k * 0.66, -0.03, 1.4 + 0.25 * (k % 2)), cul))
-	piese.append(cub("Usa liquor", (1.0, 0.04, 2.2), (-7.6, -0.02, 1.1), METAL_INCHIS))
-	piese.append(cub("Firma liquor", (4.6, 0.14, 0.75), (-11.5, -0.07, 3.7), NEGRU))
-	lumini.append(_text("Litere liquor", "LIQUOR", (-11.5, -0.15, 3.7), 0.55, ROSU))
-	lumini.append(_text("Scris liquor", "COLD BEER", (-7.4, -0.03, 3.0), 0.16, AUR))
 	# --- dreapta: maidanul cu gard de plasă, tomberonul, mașina arsă; apoi diner-ul închis
 	mx0, mx1 = W + G + 0.01, 13.5  # până în diner (altfel rămânea o gaură între gard și diner)
 	piese.append(cub("Pietris", (mx1 - mx0, 12.0, 0.04), ((mx0 + mx1) / 2, 6.0, FL - 0.02), p("70706e")))

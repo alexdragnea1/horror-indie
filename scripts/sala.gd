@@ -1,7 +1,7 @@
 class_name Sala
 extends Node
-## Sala de forță „Iron Pump” (sala.tscn, owner 25.11), unde te trimite Mom după vrăjitor („Go to the gym.”):
-##  - când cobori din autobuz în fața ei primești sarcina „Work out.” (`sarcina`), până faci primul set
+## Sala de forță „Salsafit Gym” (sala.tscn, owner 25.11; din 07.12 instanțiată lângă Gun Store, în magazin_arme.tscn):
+##  - la sosire poți primi sarcina `sarcina` (în magazin_arme.tscn e goală: nu înlocuiește „Take a break.”), până faci primul set
 ##    (exercitiu_sala.gd pune `marcaj_antrenat`);
 ##  - day pass-ul ($5, de la fata de la recepție, receptionista_sala.gd): până îl ai, în golul turnichetului e un
 ##    perete invizibil (`turnichet`). Ține o zi: e pus cu numărul nopții (`marcaj_nopti`), deci după somn îl iei iar.
@@ -30,7 +30,7 @@ static func da_pass() -> void:
 func _ready() -> void:
 	add_to_group("sala")
 	deschide(are_pass())
-	if not Stare.e_marcat(marcaj_venit) or Stare.e_marcat(marcaj_antrenat):
+	if sarcina == "" or not Stare.e_marcat(marcaj_venit) or Stare.e_marcat(marcaj_antrenat):
 		return
 	await get_tree().process_frame
 	while Tranzitie.activa:

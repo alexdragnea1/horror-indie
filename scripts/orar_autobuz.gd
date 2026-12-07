@@ -64,8 +64,8 @@ static var cu_autobuzul := false
 @export_multiline var titlu_acasa_final := "Block M7, Entrance B\n9:24 PM"
 @export_multiline var replici_acasa_final: PackedStringArray = ["You: I'm already home. I need some fucking rest."]
 
-## Locurile din free roam: [buton, scenă, titlu]. Sala („Iron Pump Gym”, sala.tscn) nu mai e în orar (owner 06.12:
-## scena rămâne, poate o punem altundeva).
+## Locurile din free roam: [buton, scenă, titlu]. Sala („Salsafit Gym”, sala.tscn) nu e în orar: din 07.12 stă lângă Gun Store
+## (instanțiată în magazin_arme.tscn), owner 06.12 / 07.12.
 const LIBER := [
 	["Home", "res://scenes/afara_bloc.tscn", "Block M7, Entrance B"],
 	["Sketchy Laundromat", "res://scenes/casino.tscn", "Sketchy Laundromat"],

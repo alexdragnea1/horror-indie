@@ -1,5 +1,5 @@
 extends Interactabil
-## Fata de la recepția sălii „Iron Pump” (sala.tscn, owner 25.11): în picioare după birou (OmLaMasa: respiră, se uită
+## Fata de la recepția sălii „Salsafit Gym” (sala.tscn, lângă Gun Store): în picioare după birou (OmLaMasa: respiră, se uită
 ## la tine, palmele pe birou).
 ## La E: „Girl: Hey, would you like a day pass?” cu Yes / No (replica e a owner-ului).
 ##  - No: doar se închide caseta (turnichetul rămâne închis, peretele invizibil din sala.gd).

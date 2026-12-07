@@ -1,5 +1,5 @@
 extends Node
-## Slăbănogul de la sala „Iron Pump” (sala.tscn, owner 25.11): stă în fața oglinzii și ridică, pe rând, câte o
+## Slăbănogul de la sala „Salsafit Gym” (sala.tscn, lângă Gun Store): stă în fața oglinzii și ridică, pe rând, câte o
 ## ganteră roz de 1 kg (gantera_roz.glb, în palme), încet și cu chinul unuia care ridică 50 (mâna tremură sus,
 ## icnește). Modelul e slabanog_sala.glb (OmLaMasa); se uită drept înainte, în oglindă.
 

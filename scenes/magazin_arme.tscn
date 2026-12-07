@@ -57,6 +57,7 @@
 [ext_resource type="AudioStream" path="res://sunete/camera_joc.ogg" id="53_cj"]
 [ext_resource type="AudioStream" path="res://sunete/muzica_afara.ogg" id="muzica_afara_ogg"]
 [ext_resource type="Script" path="res://scripts/muzica_loc.gd" id="muzica_loc_gd"]
+[ext_resource type="PackedScene" path="res://scenes/sala.tscn" id="sala_salsafit"]
 
 [sub_resource type="Environment" id="Environment_ma"]
 background_mode = 1
@@ -348,6 +349,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 1.1, -4.82)
 [node name="Plata" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.1, -4.72)
 
+[node name="Sala" parent="." instance=ExtResource("sala_salsafit")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.52, 0, 0)
+
 [node name="Statie" type="StaticBody3D" parent="." instance=ExtResource("23_sa")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0.15, 2.4)
 
@@ -446,13 +450,14 @@ ora = "7:03"
 mesaje = PackedStringArray("Head Witch: I'm outside your apartment.", "Head Witch: I have info on the warlock, come quickly.", "You: Yeah bitch, hold up.", "You: I'm doing some shopping.")
 sarcina_noua = "Take the bus home."
 
-[node name="MuzicaAfara" type="AudioStreamPlayer" parent="." node_paths=PackedStringArray("zona")]
+[node name="MuzicaAfara" type="AudioStreamPlayer" parent="." node_paths=PackedStringArray("zona", "zone_extra")]
 stream = ExtResource("muzica_afara_ogg")
 bus = &"Muzica"
 script = ExtResource("muzica_loc_gd")
 intrare = 2.5
 iesire = 1.5
 zona = NodePath("../CeataInterior")
+zone_extra = [NodePath("../Sala/CeataInterior")]
 doar_afara = true
 
 [node name="PeisajDeparte" type="Node3D" parent="." node_paths=PackedStringArray("mediu", "lumina")]
