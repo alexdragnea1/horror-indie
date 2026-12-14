@@ -329,7 +329,7 @@ stralucitoare = PackedStringArray()
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7, 0.15, -7.4)
 script = ExtResource("s_int")
 indiciu = "[E] Talk"
-replici = PackedStringArray("Skinny guy: Shh... I'm in the zone.", "Skinny guy: Twelve... thirteen...")
+replici = PackedStringArray("Nerd: I have been going to the gym for 2 years now.", "Nerd: Can you see my gains?")
 
 [node name="Forma" type="CollisionShape3D" parent="CorpSlabanog"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
