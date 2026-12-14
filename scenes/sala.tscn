@@ -401,7 +401,7 @@ script = ExtResource("s_ex")
 fel = "squat"
 bara = NodePath("../BaraCusca")
 indiciu_aparat = "[E] Squat"
-replici_gata = PackedStringArray("You: My legs are actually shaking.")
+replici_gata = PackedStringArray("You: Why am I even doing legs?")
 replici_esuat = PackedStringArray("You: Leg day: 1. Me: 0.")
 
 [node name="Forma" type="CollisionShape3D" parent="Cusca"]
@@ -432,7 +432,7 @@ fel = "biceps"
 gantere = [NodePath("../GanteraS"), NodePath("../GanteraD")]
 repetari = 4
 indiciu_aparat = "[E] Do some curls"
-replici_gata = PackedStringArray("You: Curls for the girls.")
+replici_gata = PackedStringArray("You: Easy shit.")
 replici_esuat = PackedStringArray("You: My arms are noodles.")
 
 [node name="Forma" type="CollisionShape3D" parent="Rastel"]
