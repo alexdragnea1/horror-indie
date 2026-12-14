@@ -6,7 +6,9 @@ extends Arma
 ## Click = combo de trei lovituri „de film” (dacă mai dai click în `timp_combo` secunde după una, urmează următoarea):
 ##  1. tăietură în diagonală (din dreapta-sus în stânga-jos), 2. tăietură în lateral (din stânga în dreapta),
 ##  3. izbitura: o ridici peste cap și o trântești în pământ: unda de foc verde lovește tot ce e în `raza_izbitura`.
-## Fiecare lăsă în aer un arc de foc verde (`_arc`), camera se apleacă pe direcția tăieturii, FOV-ul „împinge”, iar
+## Animația (owner 14.12: „mai mișto și mai smooth”): chei pe curbe (anticipare → tăietură → continuare → revenire,
+## `_poza_la`), lama lasă o dâră de foc verde adevărată (`_urma`, din probe luate între cadre), click-ul dat în timpul
+## loviturii e ținut minte (`_click_tinut`), lama se aprinde cât tai; camera se apleacă pe direcția tăieturii, FOV-ul „împinge”, iar
 ## când lovești ceva jocul îngheață o clipă (hit-stop). Damage: 600 pe lovitură la boși (`damage_sabie` în
 ## lupta_boss.gd); restul (oameni, vrăjitoare, obiecte) mor / se strică dintr-o lovitură, ca la celelalte arme.
 
@@ -38,7 +40,6 @@ const LAMA_LA := Vector3(0, 0, -1.0)
 ## Cât îngheață jocul când lovești ceva (secunde reale).
 @export var hit_stop := 0.07
 
-static var _mesh_arc: ArrayMesh
 static var _mat_rune: StandardMaterial3D
 
 var _pas_combo := 0
@@ -129,20 +130,39 @@ static func foc_pe_lama(model: Node3D, cate: int, viata: float) -> CPUParticles3
 	return p
 
 
-func _actualizeaza(_delta: float) -> void:
+func _actualizeaza(delta: float) -> void:
 	var la_vedere := Stare.in_mana == id and _jos < 0.99
 	_foc.emitting = la_vedere
+	# cât lovești, lama se aprinde (scade singur spre 0)
+	_aprins = maxf(_aprins - delta * 3.0, 0.0)
 	# lumina și runele pulsează (bătăile unei inimi), și se aprind tare cât lovești
 	var puls := 0.75 + 0.25 * sin(_timp * 3.1) + 0.12 * sin(_timp * 11.0)
-	_lumina_verde.light_energy = (0.9 * puls if la_vedere else 0.0)
+	_lumina_verde.light_energy = ((0.9 * puls + 3.0 * _aprins) if la_vedere else 0.0)
 	if Stare.in_mana == id:
-		material_rune().albedo_color = VERDE * (0.8 + 0.35 * puls)
+		material_rune().albedo_color = VERDE * (0.8 + 0.35 * puls + 0.9 * _aprins)
 	if la_vedere and not _aura.playing:
 		_aura.play()
 	elif not la_vedere and _aura.playing:
 		_aura.stop()
 	if _pas_combo != 0 and Time.get_ticks_msec() / 1000.0 > _gata_la + timp_combo:
 		_pas_combo = 0
+	# animația loviturii (cu timpul jocului: hit-stop-ul o îngheață și pe ea) și dâra de foc a lamei
+	_ruleaza_animatia(delta)
+	_actualizeaza_urma(delta)
+	# click dat în timpul loviturii: lovitura următoare pornește cum se poate
+	if _click_tinut and gata <= 0.0:
+		_click_tinut = false
+		if poate_trage():
+			_trage()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("trage"):
+		return
+	if poate_trage():
+		_trage()
+	elif visible and _jos < 0.05 and gata > 0.0 and gata <= FEREASTRA_CLICK and Stare.in_mana == id:
+		_click_tinut = true  # (buffer de input: combo-ul curge fără să pierzi click-uri)
 
 
 func _trage() -> void:
@@ -150,60 +170,235 @@ func _trage() -> void:
 	_pas_combo = (_pas_combo + 1) % 3
 	match pas:
 		0:
-			_taietura(Vector3(0.12, 0.2, 0.08), Vector3(0.45, -0.65, -0.6), Vector3(-0.42, -0.2, -0.16), Vector3(-1.45, 1.1, 1.0),
-				deg_to_rad(38.0), false, -0.06)
+			_porneste_lovitura(LOVITURA_DIAGONALA)
 		1:
-			_taietura(Vector3(-0.34, 0.06, 0.04), Vector3(-0.75, 0.95, 1.25), Vector3(0.22, 0.0, -0.18), Vector3(-0.85, -0.8, 1.35),
-				deg_to_rad(-8.0), true, 0.05)
+			_porneste_lovitura(LOVITURA_LATERALA)
 		2:
-			_izbitura()
-	Sunet.reda(SUNETE_ATAC[pas], Sunet.VOLUM_EFECTE - 1.0, 0.08)
+			_porneste_lovitura(LOVITURA_IZBITURA)
 
 
-## O tăietură: ridicată în `poz0`/`rot0`, trasă până în `poz1`/`rot1`; arcul de foc rotit cu `rulaj` (oglindit dacă
-## `spre_dreapta`), capul se apleacă cu `aplecare` radiani pe direcția tăieturii.
-func _taietura(poz0: Vector3, rot0: Vector3, poz1: Vector3, rot1: Vector3, rulaj: float, spre_dreapta: bool, aplecare: float) -> void:
-	gata = 0.42
-	_gata_la = Time.get_ticks_msec() / 1000.0 + gata
-	var t := create_tween().set_trans(Tween.TRANS_SINE)
-	t.tween_property(self, "anim_poz", poz0, 0.11).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_property(self, "anim_rot", rot0, 0.11)
-	t.tween_property(self, "anim_poz", poz1, 0.09).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	t.parallel().tween_property(self, "anim_rot", rot1, 0.09).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	t.parallel().tween_callback(_arc.bind(rulaj, spre_dreapta, false)).set_delay(0.02)
-	t.parallel().tween_callback(_loveste).set_delay(0.06)
-	t.parallel().tween_callback(_impinge_camera.bind(aplecare, 6.0)).set_delay(0.03)
-	t.tween_interval(0.07)
-	t.tween_property(self, "anim_poz", Vector3.ZERO, 0.3).set_ease(Tween.EASE_IN_OUT)
-	t.parallel().tween_property(self, "anim_rot", Vector3.ZERO, 0.3)
+# ---------------------------------------------------------------- animația loviturilor
+
+## O lovitură = chei de animație (timp, poziție și rotație peste poza de repaus, cum se ajunge la ea: „out” încetinește
+## spre cheie, „in” accelerează, „inout” amândouă) și evenimente (când pornește dâra, când lovește, sunetul, camera).
+## Pozițiile trec printr-o curbă Catmull-Rom, rotațiile prin quaternioni (spherical_cubic_interpolate), deci lama
+## merge pe arc, fără colțuri. Prima cheie e mereu poza din care pornește (și din mijlocul altei lovituri).
+##   ochi: anticipare (o tragi înapoi) → tăietura (foarte repede) → continuarea (trece de țintă și încetinește) → revine
+const LOVITURA_DIAGONALA := {
+	"gata": 0.27, "combo": 0.24,
+	"chei": [
+		[0.13, Vector3(0.15, 0.23, 0.11), Vector3(0.5, -0.72, -0.66), "out"],
+		[0.165, Vector3(-0.08, 0.06, -0.14), Vector3(-0.45, 0.2, 0.2), "in"],
+		[0.205, Vector3(-0.42, -0.2, -0.16), Vector3(-1.45, 1.1, 1.0), "lin"],
+		[0.31, Vector3(-0.5, -0.28, -0.11), Vector3(-1.62, 1.26, 1.1), "out"],
+		[0.6, Vector3.ZERO, Vector3.ZERO, "inout"],
+	],
+	"sunet": [0.1, 0], "urma": [0.13, 0.3], "loveste": 0.18, "camera": [0.15, -0.07, 6.0],
+}
+const LOVITURA_LATERALA := {
+	"gata": 0.26, "combo": 0.23,
+	"chei": [
+		[0.12, Vector3(-0.38, 0.08, 0.06), Vector3(-0.75, 1.08, 1.25), "out"],
+		[0.158, Vector3(-0.06, 0.05, -0.25), Vector3(-0.8, 0.12, 1.3), "in"],
+		[0.195, Vector3(0.26, 0.0, -0.16), Vector3(-0.85, -0.85, 1.35), "lin"],
+		[0.3, Vector3(0.35, -0.04, -0.08), Vector3(-0.88, -1.08, 1.38), "out"],
+		[0.6, Vector3.ZERO, Vector3.ZERO, "inout"],
+	],
+	"sunet": [0.09, 1], "urma": [0.12, 0.29], "loveste": 0.17, "camera": [0.14, 0.06, 6.0],
+}
+const LOVITURA_IZBITURA := {
+	"gata": 0.88, "combo": 0.75,
+	"chei": [
+		[0.2, Vector3(-0.15, 0.25, 0.13), Vector3(0.78, -0.4, -0.28), "out"],
+		[0.3, Vector3(-0.17, 0.29, 0.16), Vector3(0.9, -0.42, -0.3), "inout"],
+		[0.345, Vector3(-0.19, 0.08, -0.22), Vector3(-0.6, -0.4, -0.28), "in"],
+		[0.385, Vector3(-0.2, -0.26, -0.22), Vector3(-2.0, -0.4, -0.28), "lin"],
+		[0.46, Vector3(-0.2, -0.2, -0.2), Vector3(-1.86, -0.4, -0.28), "out"],
+		[0.62, Vector3(-0.19, -0.21, -0.19), Vector3(-1.88, -0.4, -0.28), "inout"],
+		[0.98, Vector3.ZERO, Vector3.ZERO, "inout"],
+	],
+	"sunet": [0.27, 2], "urma": [0.3, 0.4], "trantit": 0.385, "camera": [0.33, 0.0, 10.0],
+}
+## Cât înainte să se termine lovitura poți da deja click pentru următoarea (buffer).
+const FEREASTRA_CLICK := 0.25
+## Dâra de foc: cât trăiește o bucată din ea (secunde) și câte probe iau pe cadru (din animație, între cadre).
+const URMA_VIATA := 0.13
+const URMA_PROBE := 5
+
+var _chei: Array = []        # [timp, poz, quaternion, ease]
+var _t_anim := -1.0          # -1 = nicio lovitură
+var _evenimente: Array = []  # [timp, Callable]
+var _click_tinut := false
+var _aprins := 0.0
+var _urma: MeshInstance3D
+var _urma_mesh: ImmediateMesh
+var _urma_activa := false
+var _probe: Array = []       # [vârsta, baza (camera), mijloc, vârf]
+var _t_urma := 0.0           # ultima clipă din animație din care am luat probe
 
 
-## A treia lovitură: peste cap, apoi trântită în pământ în fața ta.
-func _izbitura() -> void:
-	gata = 0.9
-	_gata_la = Time.get_ticks_msec() / 1000.0 + gata
-	var t := create_tween().set_trans(Tween.TRANS_SINE)
-	t.tween_property(self, "anim_poz", Vector3(-0.16, 0.24, 0.12), 0.2).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_property(self, "anim_rot", Vector3(0.75, -0.4, -0.28), 0.2)
-	t.tween_interval(0.05)
-	t.tween_property(self, "anim_poz", Vector3(-0.2, -0.24, -0.2), 0.09).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	t.parallel().tween_property(self, "anim_rot", Vector3(-2.0, -0.4, -0.28), 0.09).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	t.parallel().tween_callback(_arc.bind(deg_to_rad(80.0), false, true)).set_delay(0.01)
-	t.parallel().tween_callback(_impinge_camera.bind(0.0, 10.0)).set_delay(0.03)
-	t.tween_callback(_trantit)
-	t.tween_interval(0.22)
-	t.tween_property(self, "anim_poz", Vector3.ZERO, 0.38).set_ease(Tween.EASE_IN_OUT)
-	t.parallel().tween_property(self, "anim_rot", Vector3.ZERO, 0.38)
+func _porneste_lovitura(l: Dictionary) -> void:
+	gata = l.gata
+	_gata_la = Time.get_ticks_msec() / 1000.0 + l.combo
+	# prima cheie: poza de acum (dacă tai din mijlocul altei lovituri, continuă de acolo, fără salt)
+	_chei = [[0.0, anim_poz, Quaternion.from_euler(rotatie + anim_rot), "lin"]]
+	for k: Array in l.chei:
+		_chei.append([k[0], k[1], Quaternion.from_euler(rotatie + k[2]).normalized(), k[3]])
+	# quaternionii vecini pe aceeași emisferă (altfel interpolarea o ia pe drumul lung, cu o rotire în plus)
+	for i in range(1, _chei.size()):
+		if (_chei[i - 1][2] as Quaternion).dot(_chei[i][2]) < 0.0:
+			_chei[i][2] = -(_chei[i][2] as Quaternion)
+	_t_anim = 0.0
+	_t_urma = 0.0
+	_urma_activa = false  # (lovitura întreruptă nu mai apucă să-și oprească dâra)
+	_evenimente.clear()
+	var sunet: Array = l.sunet
+	_evenimente.append([sunet[0], func() -> void: Sunet.reda(SUNETE_ATAC[sunet[1]], Sunet.VOLUM_EFECTE - 1.0, 0.08)])
+	var urma: Array = l.urma
+	_evenimente.append([urma[0], func() -> void:
+		_urma_activa = true
+		_aprins = 1.0])
+	_evenimente.append([urma[1], func() -> void: _urma_activa = false])
+	var cam: Array = l.camera
+	_evenimente.append([cam[0], _impinge_camera.bind(cam[1], cam[2])])
+	if l.has("loveste"):
+		_evenimente.append([l.loveste, _loveste])
+	if l.has("trantit"):
+		_evenimente.append([l.trantit, func() -> void:
+			_trantit()
+			_tresare_privirea(-0.05, 0.32)])
+
+
+func _ruleaza_animatia(delta: float) -> void:
+	if _t_anim < 0.0:
+		return
+	_t_anim += delta
+	var i := 0
+	while i < _evenimente.size():
+		if _t_anim >= _evenimente[i][0]:
+			var e: Callable = _evenimente[i][1]
+			_evenimente.remove_at(i)
+			e.call()
+		else:
+			i += 1
+	var sfarsit: float = _chei[-1][0]
+	if _t_anim >= sfarsit:
+		anim_poz = Vector3.ZERO
+		anim_rot = Vector3.ZERO
+		_t_anim = -1.0
+		_urma_activa = false
+		return
+	var p := _poza_la(_t_anim)
+	anim_poz = p[0]
+	anim_rot = (p[1] as Quaternion).get_euler() - rotatie
+
+
+## Poza (poziția peste repaus, rotația întreagă ca quaternion) la clipa `t` a loviturii.
+func _poza_la(t: float) -> Array:
+	var n := _chei.size()
+	var i := 0
+	while i < n - 2 and t >= _chei[i + 1][0]:
+		i += 1
+	var a: Array = _chei[i]
+	var b: Array = _chei[i + 1]
+	var u := clampf((t - a[0]) / maxf(b[0] - a[0], 0.0001), 0.0, 1.0)
+	match b[3]:
+		"in":
+			u = u * u
+		"out":
+			u = 1.0 - pow(1.0 - u, 3.0)
+		"inout":
+			u = u * u * (3.0 - 2.0 * u)
+	var pre: Array = _chei[maxi(i - 1, 0)]
+	var post: Array = _chei[mini(i + 2, n - 1)]
+	var poz := (a[1] as Vector3).cubic_interpolate(b[1], pre[1], post[1], u)
+	var q := (a[2] as Quaternion).spherical_cubic_interpolate(b[2], pre[2], post[2], u).normalized()
+	return [poz, q]
 
 
 ## Capul se apleacă puțin pe direcția tăieturii și FOV-ul se strânge, apoi revin (senzația de „greutate”).
 func _impinge_camera(aplecare: float, fov: float) -> void:
 	var t := create_tween().set_trans(Tween.TRANS_SINE)
-	t.tween_property(_camera, "fov", _fov_initial - fov, 0.06).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_property(_cap, "rotation:z", aplecare, 0.08)
-	t.tween_property(_camera, "fov", _fov_initial, 0.35).set_ease(Tween.EASE_IN_OUT)
-	t.parallel().tween_property(_cap, "rotation:z", 0.0, 0.4)
-	_recul_cap(0.0, -aplecare * 0.25)
+	t.tween_property(_camera, "fov", _fov_initial - fov, 0.07).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(_cap, "rotation:z", aplecare, 0.1).set_ease(Tween.EASE_OUT)
+	t.tween_property(_camera, "fov", _fov_initial, 0.4).set_ease(Tween.EASE_IN_OUT)
+	t.parallel().tween_property(_cap, "rotation:z", 0.0, 0.45).set_ease(Tween.EASE_IN_OUT)
+	_tresare_privirea(-absf(aplecare) * 0.2 - 0.006, 0.2)
+
+
+## Privirea „tresare” în jos cu `cat` radiani și revine în `durata` (doar diferența: mouse-ul merge mai departe).
+func _tresare_privirea(cat: float, durata: float) -> void:
+	var pus := [0.0]
+	var t := create_tween()
+	var pas := func(v: float) -> void:
+		var tinta := cat * sin(v * PI) * (1.0 - v * 0.3)
+		_cap.rotation.x = clampf(_cap.rotation.x + tinta - pus[0], deg_to_rad(-85), deg_to_rad(85))
+		pus[0] = tinta
+	t.tween_method(pas, 0.0, 1.0, durata)
+
+
+# ---------------------------------------------------------------- dâra de foc a lamei
+
+## Panglica de foc care rămâne în urma lamei cât tai: în coordonatele camerei (merge cu privirea, ca sabia), din probe
+## luate din animație între cadre (URMA_PROBE pe cadru), deci netedă și la tăieturile cele mai repezi. Doar pe partea
+## dinspre vârf a lamei (o panglică, nu o foaie): transparentă spre mânere, alb-verde la vârf, se stinge spre coadă.
+func _fa_urma() -> void:
+	_urma_mesh = ImmediateMesh.new()
+	_urma = MeshInstance3D.new()
+	_urma.mesh = _urma_mesh
+	_urma.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.disable_fog = true
+	mat.no_depth_test = true
+	mat.render_priority = 10
+	_urma.material_override = mat
+	_camera.add_child(_urma)
+
+
+func _actualizeaza_urma(delta: float) -> void:
+	if _urma == null:
+		_fa_urma()
+	for p in _probe:
+		p[0] += delta
+	while not _probe.is_empty() and _probe[0][0] > URMA_VIATA:
+		_probe.pop_front()
+	if _urma_activa and _t_anim >= 0.0:
+		var de_la := maxf(_t_urma, _t_anim - delta)
+		for s in URMA_PROBE:
+			var tt := lerpf(de_la, _t_anim, float(s + 1) / URMA_PROBE)
+			_probe.append([_t_anim - tt] + _lama_la(tt))
+		_t_urma = _t_anim
+	_urma_mesh.clear_surfaces()
+	if _probe.size() < 2:
+		return
+	_urma_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in _probe.size() - 1:
+		var a: Array = _probe[i]
+		var b: Array = _probe[i + 1]
+		var fa: float = pow(1.0 - a[0] / URMA_VIATA, 2.0)
+		var fb: float = pow(1.0 - b[0] / URMA_VIATA, 2.0)
+		# două benzi: de la 62 % din lamă la 88 % (se aprinde treptat) și de acolo la vârf (marginea albă)
+		_banda(a[1], a[2], b[1], b[2], Color(VERDE, 0.0), Color(VERDE, 0.5 * fa), Color(VERDE, 0.5 * fb), Color(VERDE, 0.0))
+		_banda(a[2], a[3], b[2], b[3], Color(VERDE, 0.5 * fa), Color(VERDE_ALB, 0.9 * fa), Color(VERDE_ALB, 0.9 * fb), Color(VERDE, 0.5 * fb))
+	_urma_mesh.surface_end()
+
+
+func _banda(a0: Vector3, a1: Vector3, b0: Vector3, b1: Vector3, ca0: Color, ca1: Color, cb1: Color, cb0: Color) -> void:
+	for v: Array in [[a0, ca0], [a1, ca1], [b1, cb1], [a0, ca0], [b1, cb1], [b0, cb0]]:
+		_urma_mesh.surface_set_color(v[1])
+		_urma_mesh.surface_add_vertex(v[0])
+
+
+## Garda, mijlocul și vârful lamei în coordonatele camerei, la clipa `t` a animației (poza de repaus + animația +
+## balansul de acum; respirația și mersul sunt prea mici ca să conteze).
+func _lama_la(t: float) -> Array:
+	var p := _poza_la(t)
+	var tr := Transform3D(Basis((p[1] as Quaternion)), pozitie + (p[0] as Vector3) + _balans) * _model.transform
+	return [tr * LAMA_DE_LA.lerp(LAMA_LA, 0.62), tr * LAMA_DE_LA.lerp(LAMA_LA, 0.88), tr * LAMA_LA]
 
 
 ## Tăietura propriu-zisă: raze pe lățimea ei (de la stânga la dreapta privirii); fiecare țintă o singură dată.
@@ -299,70 +494,6 @@ func _ingheata(cat := 1.0) -> void:
 	Engine.time_scale = 0.05
 	# legat de Engine, nu de sabie: dacă sabia dispare între timp (altă scenă), timpul tot revine
 	get_tree().create_timer(hit_stop * cat, true, false, true).timeout.connect(Engine.set_time_scale.bind(1.0))
-
-
-## Arcul de foc lăsat în aer de tăietură: un semicerc în fața ta (în planul tăieturii), aprins la capătul din față și
-## stins spre coadă, care se rotește puțin pe direcția tăieturii și se stinge în 0,22 s.
-func _arc(rulaj: float, spre_dreapta: bool, mare: bool) -> void:
-	var arc := MeshInstance3D.new()
-	arc.mesh = mesh_arc()
-	arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.vertex_color_use_as_albedo = true
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	# amestec normal, nu aditiv: pe ceața gri de zi, aditivul ieșea alb-spălăcit
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.disable_fog = true
-	arc.material_override = mat
-	_camera.add_child(arc)
-	# sub privire (și, la izbitură, într-o parte): un arc la nivelul ochilor s-ar vedea din profil, ca o linie subțire
-	arc.position = Vector3(0.32, -0.15, 0.15) if mare else Vector3(0.0, -0.35, 0.15)
-	arc.rotation = Vector3(0.0, 0.0, rulaj)
-	var s := 1.25 if mare else 1.0
-	arc.scale = Vector3(-s if spre_dreapta else s, s, s)
-	var sens := -1.0 if spre_dreapta else 1.0
-	var t := arc.create_tween().set_parallel()
-	t.tween_property(arc, "rotation:y", sens * 0.35, 0.22).as_relative()
-	t.tween_property(mat, "albedo_color:a", 0.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	t.chain().tween_callback(arc.queue_free)
-
-
-## Plasa arcului (o singură dată): o bandă pe un sfert de cerc mai lat (de la -80° la +80° în fața camerei, în planul XZ),
-## de la raza 0,75 la 1,7. Culoarea: transparent înăuntru, alb-verde aproape de margine, verde la margine; capătul din
-## stânga (-80°) e cel aprins, coada (+80°) stinsă.
-static func mesh_arc() -> ArrayMesh:
-	if _mesh_arc != null:
-		return _mesh_arc
-	var raze: Array[float] = [0.75, 1.2, 1.5, 1.62, 1.72]
-	var alfa_raze: Array[float] = [0.0, 0.7, 0.95, 0.9, 0.0]
-	var culori_raze: Array[Color] = [VERDE_INCHIS, VERDE, VERDE_ALB, VERDE, VERDE_INCHIS]
-	var pasi := 24
-	var v := PackedVector3Array()
-	var c := PackedColorArray()
-	var idx := PackedInt32Array()
-	for i in pasi + 1:
-		var u := i / float(pasi)
-		var unghi := deg_to_rad(lerpf(-80.0, 80.0, u))
-		var aprins := pow(1.0 - u, 1.6)
-		for k in raze.size():
-			var r := raze[k]
-			v.append(Vector3(sin(unghi) * r, 0.0, -cos(unghi) * r))
-			c.append(Color(culori_raze[k], alfa_raze[k] * aprins))
-	var n := raze.size()
-	for i in pasi:
-		for k in n - 1:
-			var a := i * n + k
-			var b := (i + 1) * n + k
-			idx.append_array([a, b, a + 1, a + 1, b, b + 1])
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v
-	arr[Mesh.ARRAY_COLOR] = c
-	arr[Mesh.ARRAY_INDEX] = idx
-	_mesh_arc = ArrayMesh.new()
-	_mesh_arc.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return _mesh_arc
 
 
 ## Explozie de foc verde în `punct` (lovitura în cineva, sabia smulsă din piatră): flăcări care țâșnesc în toate
