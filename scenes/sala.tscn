@@ -32,6 +32,7 @@
 [ext_resource type="Texture2D" path="res://textures/poster_sala_3.png" id="p_3"]
 [ext_resource type="Texture2D" path="res://textures/poster_sala_4.png" id="p_4"]
 [ext_resource type="Texture2D" path="res://textures/poster_sala_5.png" id="p_5"]
+[ext_resource type="AudioStream" path="res://sunete/frigider_bazait.ogg" id="a_frig"]
 
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_usa"]
@@ -61,6 +62,19 @@ size = Vector3(1.3, 2.3, 0.7)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_rastel"]
 size = Vector3(0.8, 0.95, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bara"]
+size = Vector3(2.2, 0.06, 0.06)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_discuri"]
+size = Vector3(0.14, 0.46, 0.46)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_discuri500"]
+size = Vector3(0.72, 0.76, 1.11)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_slabanog"]
+radius = 0.28
+height = 1.75
 
 [node name="Sala" type="Node3D"]
 
@@ -171,6 +185,22 @@ light_energy = 0.5
 light_volumetric_fog_energy = 0.0
 omni_range = 2.5
 
+[node name="LuminaAutomat" type="OmniLight3D" parent="Lumini"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.95, 1.2, -2.76)
+light_color = Color(0.82, 0.95, 0.97, 1)
+light_energy = 0.35
+light_volumetric_fog_energy = 0.0
+omni_range = 1.5
+
+[node name="BazaitAutomat" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 1, -2.65)
+stream = ExtResource("a_frig")
+volume_db = -20.0
+unit_size = 1.0
+max_distance = 6.0
+autoplay = true
+bus = &"Ambianta"
+
 [node name="BazaitNeon" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -4.8)
 stream = ExtResource("13_bz")
@@ -255,6 +285,14 @@ bara = NodePath("../Bara500")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
 shape = SubResource("BoxShape3D_bro")
 
+[node name="FormaDiscuriS" type="CollisionShape3D" parent="GymBro"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.995, -0.43)
+shape = SubResource("BoxShape3D_discuri500")
+
+[node name="FormaDiscuriD" type="CollisionShape3D" parent="GymBro"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 0.995, -0.43)
+shape = SubResource("BoxShape3D_discuri500")
+
 [node name="OmBro" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3, 0.76, -3.85)
 script = ExtResource("17_om")
@@ -287,6 +325,16 @@ script = ExtResource("4_mp")
 material = ExtResource("5_mt")
 stralucitoare = PackedStringArray()
 
+[node name="CorpSlabanog" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.7, 0.15, -7.4)
+script = ExtResource("s_int")
+indiciu = "[E] Talk"
+replici = PackedStringArray("Skinny guy: Shh... I'm in the zone.", "Skinny guy: Twelve... thirteen...")
+
+[node name="Forma" type="CollisionShape3D" parent="CorpSlabanog"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
+shape = SubResource("CapsuleShape3D_slabanog")
+
 [node name="BancaA" type="StaticBody3D" parent="." node_paths=PackedStringArray("bara")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 0.15, -9.35)
 script = ExtResource("s_ex")
@@ -294,13 +342,26 @@ fel = "bench"
 bara = NodePath("../BaraA")
 indiciu_aparat = "[E] Bench press"
 replici_gata = PackedStringArray("You: Light weight, baby.")
+replici_esuat = PackedStringArray("You: ...Nobody saw that.")
 
 [node name="Forma" type="CollisionShape3D" parent="BancaA"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 0.6)
 shape = SubResource("BoxShape3D_banca")
 
+[node name="FormaBara" type="CollisionShape3D" parent="BancaA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 1.04, -0.09)
+shape = SubResource("BoxShape3D_bara")
+
+[node name="FormaDiscuriS" type="CollisionShape3D" parent="BancaA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 1.04, -0.09)
+shape = SubResource("BoxShape3D_discuri")
+
+[node name="FormaDiscuriD" type="CollisionShape3D" parent="BancaA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 1.04, -0.09)
+shape = SubResource("BoxShape3D_discuri")
+
 [node name="BaraA" type="Node3D" parent="." instance=ExtResource("m_bara")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 1.19, -9.26)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 1.19, -9.44)
 script = ExtResource("4_mp")
 material = ExtResource("5_mt")
 
@@ -311,13 +372,26 @@ fel = "bench"
 bara = NodePath("../BaraB")
 indiciu_aparat = "[E] Bench press"
 replici_gata = PackedStringArray("You: My chest is gonna be huge tomorrow.")
+replici_esuat = PackedStringArray("You: That was a warm-up set. Obviously.")
 
 [node name="Forma" type="CollisionShape3D" parent="BancaB"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 0.6)
 shape = SubResource("BoxShape3D_banca")
 
+[node name="FormaBara" type="CollisionShape3D" parent="BancaB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 1.04, -0.09)
+shape = SubResource("BoxShape3D_bara")
+
+[node name="FormaDiscuriS" type="CollisionShape3D" parent="BancaB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 1.04, -0.09)
+shape = SubResource("BoxShape3D_discuri")
+
+[node name="FormaDiscuriD" type="CollisionShape3D" parent="BancaB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 1.04, -0.09)
+shape = SubResource("BoxShape3D_discuri")
+
 [node name="BaraB" type="Node3D" parent="." instance=ExtResource("m_bara")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.75, 1.19, -9.26)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.75, 1.19, -9.44)
 script = ExtResource("4_mp")
 material = ExtResource("5_mt")
 
@@ -328,10 +402,23 @@ fel = "squat"
 bara = NodePath("../BaraCusca")
 indiciu_aparat = "[E] Squat"
 replici_gata = PackedStringArray("You: My legs are actually shaking.")
+replici_esuat = PackedStringArray("You: Leg day: 1. Me: 0.")
 
 [node name="Forma" type="CollisionShape3D" parent="Cusca"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
 shape = SubResource("BoxShape3D_cusca")
+
+[node name="FormaBara" type="CollisionShape3D" parent="Cusca"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 1.42, 0.36)
+shape = SubResource("BoxShape3D_bara")
+
+[node name="FormaDiscuriS" type="CollisionShape3D" parent="Cusca"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 1.42, 0.36)
+shape = SubResource("BoxShape3D_discuri")
+
+[node name="FormaDiscuriD" type="CollisionShape3D" parent="Cusca"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 1.42, 0.36)
+shape = SubResource("BoxShape3D_discuri")
 
 [node name="BaraCusca" type="Node3D" parent="." instance=ExtResource("m_bara")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 1.57, -8.74)
@@ -346,6 +433,7 @@ gantere = [NodePath("../GanteraS"), NodePath("../GanteraD")]
 repetari = 4
 indiciu_aparat = "[E] Do some curls"
 replici_gata = PackedStringArray("You: Curls for the girls.")
+replici_esuat = PackedStringArray("You: My arms are noodles.")
 
 [node name="Forma" type="CollisionShape3D" parent="Rastel"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 0)

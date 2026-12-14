@@ -8,6 +8,11 @@ extends Interactabil
 ## Coordonatele sunt ale nodului: originea la podea; la bancă în capul ei (perna merge spre +Z, spre tălpi), la cușcă
 ## între montanții din față (te uiți spre +Z, spre hol), la rastel în dreptul perechii (stai la +Z, te uiți spre -Z).
 ## După primul set gata dispare sarcina „Work out.” (`sarcina`) și se pune `marcaj_antrenat`.
+## Quick time events (owner 14.12, QteSala): la bench o cobori singur și o împingi tu cu click stânga / dreapta pe rând,
+## la squat cobori singur și te ridici apăsând repede Ctrl (tasta scutului), apoi un click ca s-o pui pe cârlige, la
+## biceps dai click (stânga = mâna stângă, dreapta = dreapta) când cercul ajunge în inel. Fiecare repetare are
+## `LIMITA_REPETARE` secunde; ratat = bara îți cade pe piept / o arunci în spate / ratezi cârligele, sau la biceps
+## de `MAX_RATARI` ori „MISS”. Atunci setul se termină cu `replici_esuat` și nu se pune `marcaj_antrenat`.
 
 @export_enum("bench", "squat", "biceps") var fel := "bench"
 ## Bara (bench, squat): stă pe suporturi la `loc_bara` (coordonatele nodului).
@@ -18,6 +23,8 @@ extends Interactabil
 @export var indiciu_aparat := "[E] Bench press"
 ## Ce spui după set (scrise de Claude; owner-ul le poate schimba).
 @export_multiline var replici_gata: PackedStringArray = []
+## Ce spui când ai ratat QTE-ul (scrise de Claude; owner-ul le poate schimba).
+@export_multiline var replici_esuat: PackedStringArray = []
 @export var marcaj_antrenat := "s_a_antrenat"
 @export var sarcina := "Work out."
 ## Fără day pass (`Sala.are_pass()` fals) aparatul nu merge (n-ai cum ajunge la el oricum; e doar o plasă de siguranță).
@@ -47,6 +54,18 @@ const PRIZA := 0.42
 const BICEPS_LOC := Vector3(0.0, 0.0, 1.15)
 const BICEPS_COT := Vector3(0.2, -0.5, -0.04)
 const ANTEBRAT := 0.3
+## Squat: unde cade bara când ratezi cârligele (pe barele de siguranță ale cuștii) și când renunți (pe podea, la gura
+## cuștii); coordonatele nodului.
+const SQUAT_SIGURANTA := Vector3(0.0, 0.89, 0.3)
+const SQUAT_PE_JOS := Vector3(0.0, 0.225, 0.46)
+## QTE: secunde pentru o repetare; cât umple o apăsare și cât se golește bara pe secundă (x = prima repetare, y =
+## ultima: tot mai greu). La ~6 apăsări pe secundă prima repetare ține ~1,2 s, ultima ~2,5 s.
+const LIMITA_REPETARE := 6.0
+const PUTERE := Vector2(0.16, 0.125)
+const DECADERE := Vector2(0.15, 0.35)
+## Squat: cât ai ca să pui bara pe cârlige; biceps: câte „MISS” până pici setul.
+const TIMP_CARLIGE := 3.5
+const MAX_RATARI := 3
 
 var _in_curs := false
 var _jucator: CharacterBody3D
@@ -55,6 +74,9 @@ var _camera: Camera3D
 var _pumni: Array[Node3D] = []
 ## Unde „pleacă” antebrațele fiecărui pumn (global; actualizat în _process).
 var _umeri: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+## Interfața QTE a setului în curs și dacă l-ai terminat fără să ratezi.
+var _qte: QteSala
+var _reusit := true
 
 
 func _ready() -> void:
@@ -91,6 +113,9 @@ func interactioneaza() -> void:
 	Stare.tine_in_mana("")
 	await c.priveste(global_position + Vector3.UP * 0.9, 0.4)
 	_jucator.seteaza_purtat(true)
+	_reusit = true
+	_qte = QteSala.new()
+	get_tree().current_scene.add_child(_qte)
 	match fel:
 		"bench":
 			await _bench()
@@ -108,12 +133,16 @@ func interactioneaza() -> void:
 	await t.finished
 	_jucator.seteaza_purtat(false)
 	Stare.tine_in_mana(in_mana)
-	if not replici_gata.is_empty():
-		Dialog.spune(replici_gata)
+	var replici := replici_gata if _reusit else replici_esuat
+	if not replici.is_empty():
+		Dialog.spune(replici)
 		if Dialog.activ:
 			await Dialog.terminat
 	await c.opreste()
-	if not Stare.e_marcat(marcaj_antrenat):
+	if is_instance_valid(_qte):
+		_qte.queue_free()
+	_qte = null
+	if _reusit and not Stare.e_marcat(marcaj_antrenat):
 		Stare.marcheaza(marcaj_antrenat)
 		if Stare.sarcina == sarcina:
 			Stare.seteaza_sarcina("")
@@ -209,13 +238,30 @@ func _bench() -> void:
 	await get_tree().create_timer(0.4).timeout
 	# scoți bara de pe suporturi
 	Sunet.reda_la(SUNET_BARA, bara.global_position, Sunet.VOLUM_EFECTE - 4.0, 0.1, 1.15)
-	await _misca_bara(to_global(BENCH_SUS), 0.8)
+	var sus := to_global(BENCH_SUS)
+	var jos := to_global(BENCH_JOS)
+	await _misca_bara(sus, 0.8)
 	for i in repetari:
 		var greu := float(i) / maxf(repetari - 1, 1)
-		await _misca_bara(to_global(BENCH_JOS), 1.1 + greu * 0.3)
+		_qte.repetare("REP %d / %d" % [i + 1, repetari])
+		# o cobori singur, controlat, apoi o împingi tu (QTE: click stânga / dreapta, pe rând): bara urcă după bară
+		await _misca_bara(jos, 0.9 + greu * 0.3)
+		var cat := 0.002 + greu * 0.005
+		var urca := func(v: float) -> void:
+			bara.global_position = jos.lerp(sus, ease(v, 0.7)) + Vector3(randf_range(-1, 1) * cat * 0.4,
+				randf_range(-1, 1) * cat * 0.3, randf_range(-1, 1) * cat)
+		var ok: bool = await _qte.apasa_repede("alternant", LIMITA_REPETARE, lerpf(PUTERE.x, PUTERE.y, greu),
+			lerpf(DECADERE.x, DECADERE.y, greu), urca)
+		if not ok:
+			_reusit = false
+			break
 		Sunet.reda(SUNET_ICNET, Sunet.VOLUM_EFECTE - 8.0 + greu * 4.0, 0.1)
-		_tremura(0.6 + greu * 0.7, 0.004 + greu * 0.006)
-		await _misca_bara(to_global(BENCH_SUS), 0.75 + greu * 0.8)
+		await _misca_bara(sus, 0.2)
+	_qte.ascunde()
+	if _reusit:
+		_qte.mesaj("SET COMPLETE", QteSala.CUL_TEAL)
+	else:
+		await _bench_ratat(jos, sus)
 	# înapoi pe suporturi, cu zăngănit
 	await _misca_bara(to_global(BENCH_SUPORT), 0.8)
 	Sunet.reda_la(SUNET_BARA, bara.global_position, Sunet.VOLUM_EFECTE - 2.0, 0.1)
@@ -223,6 +269,26 @@ func _bench() -> void:
 	_scoate_pumni()
 	await get_tree().create_timer(0.5).timeout
 	await _du_camera(to_global(Vector3(0.0, 1.2, 0.7)), spre_talpi, -0.2, 0.9)
+
+
+## N-ai mai putut: bara îți cade pe piept, te chinui sub ea și o împingi înapoi încet, cu ultimele puteri.
+func _bench_ratat(jos: Vector3, sus: Vector3) -> void:
+	_qte.mesaj("FAILED", QteSala.CUL_ROSU_DESCHIS, 1.2)
+	var piept := jos - Vector3.UP * 0.04
+	var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(bara, "global_position", piept, 0.3)
+	await t.finished
+	Sunet.reda_la(SUNET_BARA, bara.global_position, Sunet.VOLUM_EFECTE, 0.1, 0.7)
+	Sunet.reda(SUNET_ICNET, Sunet.VOLUM_EFECTE - 2.0, 0.1, &"Efecte", 0.8)
+	_zguduie(0.9)
+	_tremura(1.3, 0.012)
+	await get_tree().create_timer(1.5).timeout
+	Sunet.reda(SUNET_ICNET, Sunet.VOLUM_EFECTE - 4.0, 0.1, &"Efecte", 0.75)
+	t = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_method(func(a: float) -> void:
+		bara.global_position = piept.lerp(sus, a) + Vector3(0.0, randf_range(-1, 1) * 0.006, randf_range(-1, 1) * 0.01),
+		0.0, 1.0, 2.6)
+	await t.finished
 
 
 func _misca_bara(unde: Vector3, durata: float) -> void:
@@ -273,31 +339,101 @@ func _squat() -> void:
 	t.tween_method(urmareste, 0.0, 1.0, 0.7)
 	await t.finished
 	var sus := _cap.position.y
+	var jos := sus - SQUAT_ADANC
 	for i in repetari:
 		var greu := float(i) / maxf(repetari - 1, 1)
+		_qte.repetare("REP %d / %d" % [i + 1, repetari])
+		# cobori singur; te ridici tu (QTE: apeși repede Ctrl), cât de sus ești = cât de plină e bara
 		t = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		t.tween_property(_cap, "position:y", sus - SQUAT_ADANC, 1.1 + greu * 0.2)
-		t.tween_property(_cap, "rotation:x", -0.2, 1.1 + greu * 0.2)
-		t.tween_method(urmareste, 0.0, 1.0, 1.1 + greu * 0.2)
+		t.tween_property(_cap, "position:y", jos, 0.9 + greu * 0.2)
+		t.tween_property(_cap, "rotation:x", -0.2, 0.9 + greu * 0.2)
+		t.tween_method(urmareste, 0.0, 1.0, 0.9 + greu * 0.2)
 		await t.finished
+		var cat := 0.002 + greu * 0.004
+		var ridica := func(v: float) -> void:
+			_cap.position.y = lerpf(jos, sus, ease(v, 0.7)) + randf_range(-1, 1) * cat
+			_cap.rotation.x = lerpf(-0.2, -0.05, v)
+			bara.global_position = _corp() * SQUAT_PE_SPATE
+		var ok: bool = await _qte.apasa_repede("ctrl", LIMITA_REPETARE, lerpf(PUTERE.x, PUTERE.y, greu),
+			lerpf(DECADERE.x, DECADERE.y, greu), ridica)
+		if not ok:
+			_reusit = false
+			break
 		Sunet.reda(SUNET_ICNET, Sunet.VOLUM_EFECTE - 8.0 + greu * 4.0, 0.1, &"Efecte", 0.9)
-		t = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		t.tween_property(_cap, "position:y", sus, 0.8 + greu * 0.7)
-		t.tween_property(_cap, "rotation:x", -0.05, 0.8 + greu * 0.7)
-		t.tween_method(urmareste, 0.0, 1.0, 0.8 + greu * 0.7)
-		await t.finished
-	# pasul înapoi și bara înapoi pe cârlige
+	if not _reusit:
+		_qte.ascunde()
+		await _squat_ratat(ochi_afara, bara_sus, sus)
+		return
+	# pasul înapoi, sub cârlige
 	t = _tween()
 	t.tween_property(_jucator, "global_position", Vector3(ochi_sub.x, global_position.y, ochi_sub.z), 0.7)
 	t.tween_method(urmareste, 0.0, 1.0, 0.7)
 	await t.finished
+	# pui bara pe cârlige (QTE: un click la timp)
+	_qte.repetare("")
+	var pus: bool = await _qte.apasa_o_data("RACK IT!", TIMP_CARLIGE)
+	_qte.ascunde()
+	if pus:
+		t = _tween()
+		t.tween_property(_cap, "position:y", ochi_sub.y - 0.12 - global_position.y, 0.5)
+		t.tween_property(bara, "global_position", bara_sus, 0.5)
+		await t.finished
+		Sunet.reda_la(SUNET_BARA, bara.global_position, Sunet.VOLUM_EFECTE - 2.0, 0.1)
+		_zguduie(0.25)
+		_qte.mesaj("SET COMPLETE", QteSala.CUL_TEAL)
+		await get_tree().create_timer(0.4).timeout
+		return
+	# ai ratat cârligele: bara cade pe barele de siguranță ale cuștii, apoi o ridici și o pui cum trebuie
+	_reusit = false
+	_qte.mesaj("MISSED THE HOOKS", QteSala.CUL_ROSU_DESCHIS, 1.0)
+	t = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(bara, "global_position", to_global(SQUAT_SIGURANTA), 0.3)
+	await t.finished
+	Sunet.reda_la(SUNET_BARA, bara.global_position, Sunet.VOLUM_EFECTE, 0.1, 0.75)
+	_zguduie(1.0)
+	await get_tree().create_timer(0.5).timeout
+	await _du_camera(ochi_sub, _unghi_spre(Vector3.FORWARD), -0.6, 0.7)
+	await _ridica_bara_de_jos(bara_sus, ochi_sub)
+
+
+## Nu te-ai mai putut ridica: arunci bara în spate (cade pe podea, la gura cuștii), te ridici gâfâind, te întorci și o
+## pui la loc pe cârlige.
+func _squat_ratat(ochi_afara: Vector3, bara_sus: Vector3, sus: float) -> void:
+	_qte.mesaj("FAILED", QteSala.CUL_ROSU_DESCHIS, 1.2)
+	var pe_jos := to_global(SQUAT_PE_JOS)
+	var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(bara, "global_position", pe_jos, 0.35)
+	await t.finished
+	Sunet.reda_la(SUNET_BARA, bara.global_position, Sunet.VOLUM_EFECTE, 0.1, 0.65)
+	Sunet.reda_la(SUNET_GANTERA, bara.global_position, Sunet.VOLUM_EFECTE - 2.0, 0.1, 0.7)
+	_zguduie(1.2)
+	Sunet.reda(SUNET_ICNET, Sunet.VOLUM_EFECTE - 4.0, 0.1, &"Efecte", 0.8)
 	t = _tween()
-	t.tween_property(_cap, "position:y", ochi_sub.y - 0.12 - global_position.y, 0.5)
-	t.tween_property(bara, "global_position", bara_sus, 0.5)
+	t.tween_property(_cap, "position:y", sus, 1.1)
+	t.tween_property(_cap, "rotation:x", 0.0, 1.1)
+	await t.finished
+	await get_tree().create_timer(0.4).timeout
+	# te întorci spre bară și te uiți în jos la ea
+	await _du_camera(ochi_afara, _unghi_spre(Vector3.FORWARD), -0.75, 0.8)
+	await _ridica_bara_de_jos(bara_sus, to_global(Vector3(0.0, 1.55, SQUAT_SUPORT.z + 0.4)))
+
+
+## Te apleci după bara căzută, o ridici și o pui pe cârlige (cu privirea pe ea).
+func _ridica_bara_de_jos(bara_sus: Vector3, ochi: Vector3) -> void:
+	var t := _tween()
+	t.tween_property(_cap, "position:y", ochi.y - global_position.y - 0.45, 0.6)
+	t.tween_property(_cap, "rotation:x", -0.9, 0.6)
+	await t.finished
+	Sunet.reda(SUNET_ICNET, Sunet.VOLUM_EFECTE - 6.0, 0.1, &"Efecte", 0.85)
+	t = _tween()
+	t.tween_property(bara, "global_position", bara_sus, 1.2)
+	t.tween_property(_cap, "position:y", ochi.y - global_position.y, 1.2)
+	t.tween_property(_cap, "rotation:x", -0.1, 1.2)
+	t.tween_property(_jucator, "global_position", Vector3(ochi.x, global_position.y, ochi.z), 1.2)
 	await t.finished
 	Sunet.reda_la(SUNET_BARA, bara.global_position, Sunet.VOLUM_EFECTE - 2.0, 0.1)
-	_zguduie(0.25)
-	await get_tree().create_timer(0.4).timeout
+	_zguduie(0.3)
+	await get_tree().create_timer(0.5).timeout
 
 
 # ---------------------------------------------------------------- biceps
@@ -326,18 +462,45 @@ func _biceps() -> void:
 			t.parallel().tween_property(g, "rotation", Vector3.ZERO, 0.35)
 	Sunet.reda_la(SUNET_GANTERA, global_position + Vector3.UP * 0.6, Sunet.VOLUM_EFECTE - 6.0, 0.1)
 	await get_tree().create_timer(0.45).timeout
-	for i in repetari * 2:
-		var s := -1.0 if i % 2 == 0 else 1.0
+	# QTE: pe rând, mâna stângă (click stânga) și dreaptă (click dreapta), apăsat când cercul ajunge în inel
+	var n := repetari * 2
+	var facute := 0
+	var ratari := 0
+	while facute < n:
+		var s := -1.0 if facute % 2 == 0 else 1.0
 		var p := pumni[0 if s < 0 else 1]
-		var greu := float(i) / maxf(repetari * 2 - 1, 1)
-		var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		t.tween_method(func(a: float) -> void: p.global_position = _mana_biceps(s, a), 0.0, 1.0, 0.75 + greu * 0.35)
-		await t.finished
-		if i >= repetari * 2 - 3:
-			Sunet.reda(SUNET_ICNET, Sunet.VOLUM_EFECTE - 10.0 + greu * 3.0, 0.1, &"Efecte", 1.05)
-		t = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		t.tween_method(func(a: float) -> void: p.global_position = _mana_biceps(s, a), 1.0, 0.0, 0.65)
-		await t.finished
+		var greu := float(facute) / maxf(n - 1, 1)
+		_qte.repetare("CURL %d / %d" % [facute + 1, n])
+		var ok: bool = await _qte.la_timp(MOUSE_BUTTON_LEFT if s < 0 else MOUSE_BUTTON_RIGHT, lerpf(1.35, 0.95, greu))
+		if ok:
+			facute += 1
+			var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			t.tween_method(func(a: float) -> void: p.global_position = _mana_biceps(s, a), 0.0, 1.0, 0.55 + greu * 0.25)
+			await t.finished
+			if facute >= n - 2:
+				Sunet.reda(SUNET_ICNET, Sunet.VOLUM_EFECTE - 10.0 + greu * 3.0, 0.1, &"Efecte", 1.05)
+			t = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			t.tween_method(func(a: float) -> void: p.global_position = _mana_biceps(s, a), 1.0, 0.0, 0.45)
+			await t.finished
+		else:
+			# ratat: brațul se oprește la jumătate, tremură și cade la loc
+			ratari += 1
+			_qte.mesaj("MISS", QteSala.CUL_ROSU_DESCHIS, 0.25)
+			var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			t.tween_method(func(a: float) -> void:
+				p.global_position = _mana_biceps(s, a) + Vector3(0, randf_range(-1, 1) * 0.006, 0), 0.0, 0.35, 0.35)
+			t.chain().set_ease(Tween.EASE_IN).tween_method(func(a: float) -> void: p.global_position = _mana_biceps(s, a),
+				0.35, 0.0, 0.25)
+			await t.finished
+			Sunet.reda_la(SUNET_GANTERA, p.global_position, Sunet.VOLUM_EFECTE - 10.0, 0.1, 1.2)
+			if ratari >= MAX_RATARI:
+				_reusit = false
+				break
+	_qte.ascunde()
+	if _reusit:
+		_qte.mesaj("SET COMPLETE", QteSala.CUL_TEAL)
+	else:
+		_qte.mesaj("FAILED", QteSala.CUL_ROSU_DESCHIS, 1.2)
 	# le pui la loc pe rastel
 	for i in 2:
 		var g := gantere[i] if i < gantere.size() else null

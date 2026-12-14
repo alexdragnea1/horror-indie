@@ -355,11 +355,111 @@ def _banca(piese, col, x, yc, cu_stalpi=True):
 	for s in (-1, 1):
 		xs = x + s * 0.55
 		piese.append(cub("Stalp suport", (0.07, 0.07, 1.05), (xs, ys, FL + 0.525), APARAT))
-		piese.append(cub("Carlig", (0.07, 0.12, 0.05), (xs, ys - 0.05, FL + 1.0), APARAT))
-		piese.append(cub("Carlig", (0.07, 0.03, 0.1), (xs, ys - 0.105, FL + 1.04), APARAT))
+		piese.append(cub("Carlig", (0.09, 0.12, 0.05), (xs, ys - 0.05, FL + 1.0), APARAT))  # mai lat decât stâlpul: fără fețe în același plan
+		piese.append(cub("Carlig", (0.075, 0.03, 0.1), (xs, ys - 0.105, FL + 1.04), APARAT))
 		piese.append(cub("Talpa suport", (0.12, 0.5, 0.04), (xs, ys, FL + 0.02), APARAT))
 		_cutie_coliziune(col, (0.1, 0.1, 1.05), (xs, ys, FL + 0.525))
 	piese.append(cub("Traversa suport", (1.1, 0.06, 0.06), (x, ys + 0.2, FL + 0.08), APARAT))
+
+
+def _automat(piese, lumini, geamuri):
+	"""Automatul de băuturi din hol, lângă peretele din dreapta, cu fața spre -X (owner 14.12: cel vechi era o cutie roșie
+	cu dozele ascunse în ea). Are o vitrină adâncă cu 4 rafturi (sticle și doze de 4 mărci, iluminate de sus), un geam
+	cu reflexe, firma „SALSA COLA / ICE COLD”, panoul cu ecran, tastatură, fantă de monede, bancnote și restul, gura
+	de jos cu clapeta „PUSH”, un autocolant pe lateral și cablul băgat în priza de pe perete. Piesele nu se ating cu
+	fețe în același plan (verifica_fete)."""
+	xf, xb = W - 0.82, W - 0.02          # fața (spre -X) și spatele
+	y0, y1 = 2.30, 3.00
+	zt = FL + 1.85
+	cd = 0.42                            # adâncimea vitrinei
+	yw0, yw1, zw0, zw1 = 2.56, 2.96, FL + 0.55, FL + 1.52  # golul vitrinei
+	xc = xf + cd / 2
+
+	def bloc(nume, ya, yb, za, zb, x0=xf, x1=xf + cd, cul=ROSU):
+		piese.append(cub(nume, (x1 - x0, yb - ya, zb - za), ((x0 + x1) / 2, (ya + yb) / 2, (za + zb) / 2), cul))
+
+	# carcasa: corpul din spatele vitrinei și cele patru bucăți din jurul golului (nu se suprapun)
+	bloc("Automat corp", y0, y1, FL, zt, x0=xf + cd, x1=xb)
+	bloc("Automat lateral", yw1, y1, FL, zt)
+	bloc("Automat jos", y0, yw1, FL, zw0)
+	bloc("Automat sus", y0, yw1, zw1, zt)
+	bloc("Automat panou", y0, yw0, zw0, zw1)
+	# vitrina: fundul deschis la culoare, lumina de sus, rafturile cu buza și etichetele de preț
+	piese.append(cub("Fund vitrina", (0.01, yw1 - yw0 - 0.004, zw1 - zw0 - 0.004), (xf + cd - 0.01, (yw0 + yw1) / 2, (zw0 + zw1) / 2), ALB))
+	lumini.append(cub("Lumina vitrina", (cd - 0.06, yw1 - yw0 - 0.02, 0.006), (xc, (yw0 + yw1) / 2, zw1 - 0.006), ALB))
+	coloane = [yw0 + 0.05 + j * 0.1 for j in range(4)]
+	# mărcile (corp, etichetă, dop): cola, lămâie, apă, portocală; dozele: cola, energizant, lămâie, bere de proteine
+	sticle = [(GEAM, ROSU, ROSU), (VERDE, ALB, VERDE), (p("438b88"), ALB, ALB), (AUR, NEGRU, AUR)]
+	doze = [(ROSU, ALB), (NEGRU, OGLINDA_DUNGA), (VERDE, AUR), (ALB, ROSU)]
+	for k in range(4):
+		zs = zw0 + 0.03 + k * 0.245
+		piese.append(cub("Raft automat", (cd - 0.05, yw1 - yw0 - 0.005, 0.01), (xf + 0.025 + (cd - 0.05) / 2, (yw0 + yw1) / 2, zs - 0.005), CROM))
+		# buza raftului, cu etichetele de preț (alternativ aurii și roșii), la 1 cm în fața raftului
+		piese.append(cub("Buza raft", (0.006, yw1 - yw0 - 0.01, 0.03), (xf + 0.012, (yw0 + yw1) / 2, zs - 0.01), AUR if k % 2 else ROSU))
+		for j, yy in enumerate(coloane):
+			for xx in (xf + 0.08, xf + 0.2):
+				z0 = zs + 0.001
+				if k % 2 == 0:  # sticle
+					corp, eticheta, dop = sticle[j]
+					r, h = 0.03, 0.165
+					piese.append(cilindru("Sticla", r, r, h, (xx, yy, z0 + h / 2), corp, laturi=8))
+					piese.append(cilindru("Eticheta sticla", r + 0.002, r + 0.002, h * 0.42, (xx, yy, z0 + h * 0.45), eticheta, laturi=8))
+					piese.append(cilindru("Gat sticla", r - 0.002, 0.012, 0.045, (xx, yy, z0 + h + 0.0225), corp, laturi=8))
+					piese.append(cilindru("Dop", 0.013, 0.013, 0.015, (xx, yy, z0 + h + 0.052), dop, laturi=8))
+				else:  # doze (sus, cele subțiri de energizant)
+					corp, dunga = doze[j]
+					r, h = (0.026, 0.14) if k == 3 else (0.032, 0.115)
+					piese.append(cilindru("Doza", r, r, h, (xx, yy, z0 + h / 2), corp, laturi=8))
+					piese.append(cilindru("Dunga doza", r + 0.002, r + 0.002, 0.025, (xx, yy, z0 + h * 0.55), dunga, laturi=8))
+					piese.append(cilindru("Capac doza", r * 0.85, r * 0.85, 0.006, (xx, yy, z0 + h + 0.002), CROM, laturi=8))
+	# geamul (în spatele ramei), două reflexe pe el și rama neagră (barele verticale între cele orizontale)
+	geamuri.append(cub("Geam automat", (0.004, yw1 - yw0, zw1 - zw0), (xf + 0.006, (yw0 + yw1) / 2, (zw0 + zw1) / 2), GEAM))
+	for dy, dz, lung in ((-0.05, 0.12, 0.3), (0.0, 0.16, 0.14)):
+		piese.append(cub("Reflex automat", (0.003, 0.008, lung), (xf + 0.002, (yw0 + yw1) / 2 + dy, (zw0 + zw1) / 2 + dz), OGLINDA_DUNGA,
+			rot=(0.55, 0, 0)))
+	xr = xf - 0.007
+	piese.append(cub("Rama automat", (0.012, yw1 - yw0 + 0.05, 0.04), (xr, (yw0 + yw1) / 2, zw1 + 0.005), NEGRU))
+	piese.append(cub("Rama automat", (0.012, yw1 - yw0 + 0.05, 0.04), (xr, (yw0 + yw1) / 2, zw0 - 0.005), NEGRU))
+	for yy in (yw0 - 0.005, yw1 + 0.005):
+		piese.append(cub("Rama automat", (0.012, 0.04, zw1 - zw0 - 0.03), (xr, yy, (zw0 + zw1) / 2), NEGRU))
+	# firma luminată de sus
+	fz0, fz1 = FL + 1.58, FL + 1.81
+	lumini.append(cub("Firma automat", (0.01, y1 - y0 - 0.06, fz1 - fz0), (xf - 0.006, (y0 + y1) / 2, (fz0 + fz1) / 2), ALB))
+	rot_fata = (1.5708, 0, -1.5708)
+	piese.append(_text("Scris automat", "SALSA COLA", (xf - 0.016, (y0 + y1) / 2, FL + 1.73), 0.07, ROSU, rot=rot_fata))
+	piese.append(_text("Scris automat", "ICE COLD", (xf - 0.016, (y0 + y1) / 2, FL + 1.635), 0.045, NEGRU, rot=rot_fata))
+	# panoul: ecranul cu prețul, tastatura 3 × 4, fanta de monede, cititorul de bancnote (cu led), restul
+	yp = (y0 + yw0) / 2
+	piese.append(cub("Panou automat", (0.01, yw0 - y0 - 0.06, 0.85), (xf - 0.006, yp, FL + 1.045), NEGRU))
+	lumini.append(cub("Ecran automat", (0.004, 0.14, 0.05), (xf - 0.013, yp, FL + 1.39), p("438b88")))
+	piese.append(_text("Pret automat", "1.50", (xf - 0.0165, yp, FL + 1.39), 0.03, NEGRU, rot=rot_fata))
+	for rnd in range(4):
+		for c in range(3):
+			piese.append(cub("Buton automat", (0.012, 0.035, 0.03), (xf - 0.017, yp + (c - 1) * 0.05, FL + 1.27 - rnd * 0.05),
+				AUR if (rnd, c) == (3, 2) else ALB))
+	piese.append(cub("Fanta monede", (0.008, 0.08, 0.1), (xf - 0.015, yp + 0.04, FL + 0.98), CROM))
+	piese.append(cub("Gaura fanta", (0.012, 0.008, 0.05), (xf - 0.022, yp + 0.04, FL + 0.98), NEGRU))
+	piese.append(cub("Cititor bancnote", (0.04, 0.12, 0.07), (xf - 0.031, yp, FL + 0.85), METAL_INCHIS))
+	lumini.append(cub("Led bancnote", (0.004, 0.09, 0.006), (xf - 0.053, yp, FL + 0.86), OGLINDA_DUNGA))
+	piese.append(cub("Rest automat", (0.012, 0.08, 0.06), (xf - 0.017, yp, FL + 0.7), CROM))
+	piese.append(cub("Gura rest", (0.012, 0.06, 0.035), (xf - 0.026, yp, FL + 0.695), NEGRU))
+	# gura de jos cu clapeta și plinta
+	yg = (yw0 + yw1) / 2
+	piese.append(cub("Gura automat", (0.015, 0.36, 0.22), (xf - 0.0075, yg, FL + 0.3), NEGRU))
+	piese.append(cub("Clapeta", (0.02, 0.32, 0.17), (xf - 0.025, yg, FL + 0.31), METAL_INCHIS))
+	piese.append(_text("Scris clapeta", "PUSH", (xf - 0.0365, yg, FL + 0.31), 0.035, ALB, rot=rot_fata))
+	piese.append(cub("Plinta automat", (0.01, y1 - y0, 0.07), (xf - 0.006, (y0 + y1) / 2, FL + 0.035), NEGRU))
+	# autocolantul de pe lateral (spre intrare, -Y): un val alb și marca
+	piese.append(cub("Val automat", (0.7, 0.006, 0.1), (W - 0.42, y0 - 0.004, FL + 0.95), ALB, rot=(0, 0.35, 0)))
+	piese.append(_text("Marca automat", "SALSA\nCOLA", (W - 0.42, y0 - 0.012, FL + 1.42), 0.12, ALB))
+	piese.append(_text("Marca automat", "ICE COLD", (W - 0.42, y0 - 0.012, FL + 0.55), 0.06, AUR))
+	# cablul, din spatele automatului în priza de pe peretele din dreapta
+	piese.append(cub("Priza", (0.008, 0.07, 0.11), (W - 0.004, 3.25, FL + 0.32), ALB))
+	for dz in (-0.02, 0.02):
+		piese.append(cub("Gaura priza", (0.012, 0.008, 0.016), (W - 0.013, 3.24, FL + 0.32 + dz), NEGRU))
+	traseu = [(W - 0.05, 2.99, FL + 0.12), (W - 0.05, 3.08, FL + 0.012), (W - 0.014, 3.22, FL + 0.012), (W - 0.014, 3.25, FL + 0.28)]
+	for a, b in zip(traseu, traseu[1:]):
+		piese.append(os_intre("Cablu automat", a, b, 0.006, NEGRU, laturi=5))
 
 
 def decor(cale):
@@ -428,12 +528,7 @@ def decor(cale):
 		for dx, dy in ((-0.18, -0.18), (0.18, -0.18), (-0.18, 0.18), (0.18, 0.18)):
 			piese.append(cub("Picior scaun", (0.03, 0.03, 0.43), (sx + dx, sy + dy, FL + 0.215), CROM))
 	_cutie_coliziune(col, (0.45, 1.05, 0.9), (W - 0.35, 1.2, FL + 0.45))
-	piese.append(cub("Automat", (0.8, 0.7, 1.85), (W - 0.42, 2.65, FL + 0.925), ROSU))
-	geamuri.append(cub("Geam automat", (0.012, 0.5, 1.2), (W - 0.83, 2.6, FL + 1.1), GEAM))
-	for i in range(4):
-		for j in range(3):
-			piese.append(cub("Doza", (0.06, 0.08, 0.12), (W - 0.75, 2.45 + j * 0.15, FL + 0.6 + i * 0.3), (ALB, AUR, VERDE, p("438b88"))[(i + j) % 4]))
-	lumini.append(cub("Firma automat", (0.012, 0.6, 0.22), (W - 0.826, 2.65, FL + 1.72), ALB))
+	_automat(piese, lumini, geamuri)
 	_cutie_coliziune(col, (0.82, 0.72, 1.85), (W - 0.42, 2.65, FL + 0.925))
 	# ficusul din colț (owner 07.12: cel vechi, o spirală de bile, părea bugat): ghiveci, pământ, trunchi, crengi și o
 	# coroană rotundă din ciorchini de frunze, departe de pereți (peretele din stânga la x -W, fațada la y G)
@@ -473,7 +568,7 @@ def decor(cale):
 		piese.append(cub("Polita rastel", (0.35, ry1 - ry0, 0.03), (rx + dx, (ry0 + ry1) / 2, zz), APARAT, rot=(0, -0.2, 0)))
 	for yy in (ry0, (ry0 + ry1) / 2, ry1):
 		piese.append(cub("Picior rastel", (0.5, 0.06, 0.85), (rx, yy, FL + 0.425), APARAT))
-	_cutie_coliziune(col, (0.55, ry1 - ry0, 0.9), (rx, (ry0 + ry1) / 2, FL + 0.45))
+	_cutie_coliziune(col, (0.55, ry1 - ry0, 1.0), (rx, (ry0 + ry1) / 2, FL + 0.5))  # până peste ganterele de sus
 	# perechile (de jos mari, sus mici); locul perechii tale (`LOC_GANTERE` din sala.tscn) e liber, la y 5,3
 	n = 0
 	for zz, dx, razaj in ((FL + 0.45, 0.0, 0.085), (FL + 0.8, -0.15, 0.06)):
@@ -503,13 +598,13 @@ def decor(cale):
 			_cutie_coliziune(col, (0.09, 0.09, 2.3), (cx + sx * 0.6, cy + sy * 0.3, FL + 1.15))
 			for k in range(20):  # găurile montanților
 				piese.append(cub("Gaura montant", (0.084, 0.02, 0.02), (cx + sx * 0.6, cy + sy * 0.3, FL + 0.3 + k * 0.1), METAL_INCHIS))
-		piese.append(cub("Traversa sus", (0.08, 0.68, 0.08), (cx + sx * 0.6, cy, FL + 2.3), APARAT))
-		piese.append(cub("Traversa jos", (0.08, 0.68, 0.06), (cx + sx * 0.6, cy, FL + 0.05), APARAT))
+		piese.append(cub("Traversa sus", (0.07, 0.665, 0.07), (cx + sx * 0.6, cy, FL + 2.3), APARAT))
+		piese.append(cub("Traversa jos", (0.07, 0.665, 0.05), (cx + sx * 0.6, cy, FL + 0.05), APARAT))
 		piese.append(cub("Bara siguranta", (0.05, 0.75, 0.05), (cx + sx * 0.6, cy, FL + 0.85), APARAT))
-		piese.append(cub("Carlig J", (0.08, 0.12, 0.05), (cx + sx * 0.6, cy - 0.35, FL + 1.38), APARAT))
-		piese.append(cub("Carlig J", (0.08, 0.03, 0.09), (cx + sx * 0.6, cy - 0.405, FL + 1.41), APARAT))
-	piese.append(cub("Traversa spate", (1.28, 0.08, 0.08), (cx, cy + 0.3, FL + 2.3), APARAT))
-	piese.append(cub("Traversa fata", (1.28, 0.08, 0.08), (cx, cy - 0.3, FL + 2.3), APARAT))
+		piese.append(cub("Carlig J", (0.1, 0.12, 0.05), (cx + sx * 0.6, cy - 0.35, FL + 1.38), APARAT))
+		piese.append(cub("Carlig J", (0.09, 0.03, 0.09), (cx + sx * 0.6, cy - 0.405, FL + 1.41), APARAT))
+	piese.append(cub("Traversa spate", (1.265, 0.06, 0.06), (cx, cy + 0.3, FL + 2.3), APARAT))
+	piese.append(cub("Traversa fata", (1.265, 0.06, 0.06), (cx, cy - 0.3, FL + 2.3), APARAT))
 	piese.append(cub("Platforma", (1.6, 1.5, 0.03), (cx, cy - 0.3, FL + 0.015), LEMN))
 	strange()
 	# pomul cu discuri, lângă cușcă
@@ -523,7 +618,7 @@ def decor(cale):
 		for j in range(2):
 			piese.append(cilindru("Disc pom", raza, raza, 0.05, (px + dx * (1.05 + j * 0.45), py + dy * (1.05 + j * 0.45), FL + zz + 0.06),
 				cul, laturi=12, rot=(0, 1.5708, u)))
-	_cutie_coliziune(col, (0.5, 0.5, 1.2), (px, py, FL + 0.6))
+	_cutie_coliziune(col, (0.85, 0.85, 1.25), (px, py, FL + 0.625))  # cu tot cu discuri (owner 14.12: treceai prin ele)
 	strange()
 
 	# --- afișele, ceasul, fântâna de apă, coșul de prosoape
