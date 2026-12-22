@@ -15,6 +15,7 @@ from mathutils import Matrix, Vector
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from unelte import p, curata, cub, cilindru, sfera, os_intre, inel, uneste, exporta, trunchi, text  # noqa: E402
 from lexy import prisma, _copii  # noqa: E402
+from coven import incarcator_pistol  # noqa: E402
 
 ZID = p("5e5356")             # piatra pereților
 PIATRA = p("6f6d7f")          # ramele, brâiele, colțurile (piatră mai deschisă)
@@ -759,27 +760,29 @@ def pistol_aur(cale):
 	"""Pistolul placat cu aur (un Desert Eagle): țeava lungă cu șină pe ea, închizătorul cu zimți, cocoșul, plăsele
 	negre cu un medalion de aur, gravuri pe laterale. Aurul e din paletă (a18463, umbrele a56850); `Luciu` (muchiile
 	de sus, medalioanele) e separat și strălucește puțin în joc, ca să sclipească. Ca la pistolul roz: țeava spre +Y
-	(în Godot: -Z, înainte), originea = locul unde îl ții (sus pe mâner), gura țevii la (0, 0,19, 0,046)."""
+	(în Godot: -Z, înainte), originea = locul unde îl ții (sus pe mâner), gura țevii la (0, 0,19, 0,046).
+	Piese separate, mișcate de pistol.gd (ca la cel roz): `Inchizator` + `LuciuInchizator` (doar partea din spate fuge
+	înapoi, țeava e fixă), `Cocos` și `Tragaci` (originea unde se rotesc), `Incarcator`."""
 	curata()
-	piese, luciu = [], []
+	piese, luciu, inchizator = [], [], []
 	piese += [
 		# cadrul de jos
 		cub("Cadru", (0.026, 0.2, 0.024), (0, 0.05, 0.012), AUR),
 		# blocul țevii (în față) și închizătorul (în spate), puțin mai lat
 		cub("Teava", (0.03, 0.15, 0.036), (0, 0.105, 0.042), AUR),
-		cub("Inchizator", (0.032, 0.09, 0.04), (0, -0.015, 0.044), AUR),
+		cub("Camera cartus", (0.02, 0.08, 0.022), (0, -0.002, 0.042), NEGRU),  # sub închizător, se vede când fuge înapoi
 		cub("Gura tevii", (0.012, 0.012, 0.012), (0, 0.184, 0.046), NEGRU),
 		cub("Catare", (0.008, 0.008, 0.008), (0, 0.172, 0.0665), AUR_INCHIS),
-		cub("Inaltator", (0.02, 0.01, 0.01), (0, -0.05, 0.069), AUR_INCHIS),
-		cub("Fereastra", (0.004, 0.04, 0.016), (0.017, 0.0, 0.05), NEGRU),
-		cub("Cocos", (0.01, 0.014, 0.018), (0, -0.064, 0.054), AUR_INCHIS, rot=(-0.4, 0, 0)),
 		# mânerul, înclinat spre spate, cu talpa magaziei
 		cub("Maner", (0.03, 0.055, 0.115), (0, -0.03, -0.045), AUR, rot=(-0.28, 0, 0)),
-		cub("Talpa magazie", (0.034, 0.06, 0.014), (0, -0.046, -0.103), AUR_INCHIS, rot=(-0.28, 0, 0)),
-		# trăgaciul și apărătoarea
-		cub("Tragaci", (0.008, 0.008, 0.024), (0, 0.032, -0.012), NEGRU, rot=(0.3, 0, 0)),
+		# apărătoarea trăgaciului
 		cub("Aparatoare", (0.012, 0.064, 0.008), (0, 0.042, -0.032), AUR),
 		cub("Aparatoare", (0.01, 0.008, 0.032), (0, 0.072, -0.016), AUR),
+	]
+	inchizator += [
+		cub("Inchizator", (0.032, 0.09, 0.04), (0, -0.015, 0.044), AUR),
+		cub("Inaltator", (0.02, 0.01, 0.01), (0, -0.05, 0.069), AUR_INCHIS),
+		cub("Fereastra", (0.004, 0.04, 0.016), (0.017, 0.0, 0.05), NEGRU),
 	]
 	for sx in (-1, 1):
 		# plăsele negre pe mâner, cu medalionul de aur
@@ -788,16 +791,20 @@ def pistol_aur(cale):
 		luciu.append(cilindru("Medalion", 0.008, 0.008, 0.003, (sx * 0.0195, -0.022, -0.035), AUR, laturi=8, rot=(0, math.pi / 2, 0)))
 		# zimții închizătorului
 		for k in range(5):
-			piese.append(cub("Zimt", (0.004, 0.004, 0.03), (sx * 0.0175, -0.056 + k * 0.007, 0.044), AUR_INCHIS))
+			inchizator.append(cub("Zimt", (0.004, 0.004, 0.03), (sx * 0.0175, -0.056 + k * 0.007, 0.044), AUR_INCHIS))
 		# gravurile de pe țeavă: o liniuță lungă și volute mici
 		piese.append(cub("Gravura", (0.004, 0.11, 0.003), (sx * 0.0165, 0.11, 0.032), AUR_INCHIS))
 		for k in range(4):
 			piese.append(cub("Voluta", (0.004, 0.008, 0.008), (sx * 0.0165, 0.07 + k * 0.025, 0.05), AUR_INCHIS, rot=(0.785, 0, 0)))
 	# muchiile de sus: șina de pe țeavă și marginile închizătorului (sclipesc)
 	luciu.append(cub("Sina", (0.012, 0.15, 0.006), (0, 0.105, 0.063), AUR))
-	luciu.append(cub("Muchie", (0.034, 0.088, 0.004), (0, -0.015, 0.066), AUR))
 	uneste(piese, "Pistol")
 	uneste(luciu, "Luciu")
+	uneste(inchizator, "Inchizator")
+	uneste([cub("Muchie", (0.034, 0.088, 0.004), (0, -0.015, 0.066), AUR)], "LuciuInchizator")
+	uneste([cub("Cocos", (0.01, 0.014, 0.022), (0, -0.066, 0.054), AUR_INCHIS, rot=(-0.4, 0, 0))], "Cocos", (0, -0.062, 0.04))
+	uneste([cub("Tragaci", (0.008, 0.008, 0.024), (0, 0.032, -0.012), NEGRU, rot=(0.3, 0, 0))], "Tragaci", (0, 0.032, 0.0))
+	incarcator_pistol(p("6f6d7f"), AUR_INCHIS, (0, -0.03, -0.045), (0.034, 0.06, 0.014), 0.104)
 	exporta(os.path.join(cale, "pistol_aur.glb"))
 
 

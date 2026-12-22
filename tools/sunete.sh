@@ -252,13 +252,6 @@ unic bere_ragait "Human/belch_2.wav"
 echo "Gata."
 
 # --- coven-ul din vale: pistolul roz, cadavrul, cazanul, vraja, mătura
-# împușcătura: pocnetul (zgomot alb care se stinge repede), bubuitul grav (sinus care coboară) și „shot_muffled”
-# din pachet pentru corp, cu ecoul pădurii după
-ffmpeg -v error -y -f lavfi -i "anoisesrc=c=white:a=0.9:d=1.8:r=44100" \
-	-f lavfi -i "aevalsrc=0.9*sin(2*PI*(45+260*exp(-t*35))*t)*exp(-t*9):s=44100:d=1.8" -i "$PACHET/Weapons/shot_muffled.wav" \
-	-filter_complex "[0]volume='exp(-t*30)':eval=frame,highpass=f=300[c];[1]lowpass=f=400[b];[2]aformat=channel_layouts=mono,apad=pad_dur=1.8,atrim=end=1.8[m];[c][b][m]amix=inputs=3:normalize=0,aecho=0.8:0.6:140|360|780:0.35|0.22|0.12" \
-	-ac 1 "$OUT/_impuscatura.wav"
-unic pistol_impuscatura "$OUT/_impuscatura.wav"
 unic pistol_primit "Weapons/weapon_pick_up.wav"
 unic corp_cazut "Materials/clothing_thud.wav" mono "lowpass=f=1500,asetrate=44100*0.8,aresample=44100"
 unic corp_luat "Materials/clothing_1.wav"
@@ -633,7 +626,7 @@ rm -f "$OUT/_role.wav" "$OUT/_masina.wav" "$OUT/_uscator.wav" "$OUT/_camera.wav"
 
 # --- magazinul de arme „Freedom” (Gun Store): armele (cuțitul, shotgun-ul, AK-47, bazooka cu explozia), vânzătorul.
 # Rulează doar secțiunea asta cu funcțiile de sus. Împușcăturile sunt sintetizate peste „shot_muffled” (în pachet nu
-# sunt arme de foc), ca pistolul roz; explozia e „de film”, ca vraja din coven.
+# sunt arme de foc); explozia e „de film”, ca vraja din coven.
 TINTA_LUFS=-20
 unic arma_scoasa "Weapons/weapon_equip.wav"
 unic arma_pe_tejghea "Weapons/weapon_drop.wav" mono "lowpass=f=4000"
@@ -1673,3 +1666,54 @@ unic king_manusi "Materials/cardboard_hit.wav" mono "aformat=channel_layouts=mon
 rm -f "$OUT/_gong.wav"
 # coroana lui King care sare pe pânza ringului: un clinchet de metal subțire
 unic metal_coroana "Materials/metal_blunt_tap.wav" mono "aformat=channel_layouts=mono,aresample=44100,asetrate=44100*1.7,aresample=44100,highpass=f=500,atrim=end=0.5,afade=t=out:st=0.2:d=0.3"
+
+# --- pistoalele (roz și de aur; pistol.gd): fiecare mișcare are sunetul ei, tăiat din pachet, ca animația să le pună fix
+# pe cadru. Împușcăturile sunt pe straturi: pocnetul (zgomot scurt), corpul (explosion_medium + harsh_thud +
+# shot_muffled), un bas care cade, clicul închizătorului la 45 ms și coada (Anime Explosion 5, înfundată).
+TINTA_LUFS=-20
+S3="Sound/Soundpack 3"
+MONO="aformat=channel_layouts=mono:sample_rates=44100"
+# foc_pistol NUME SAMANTA INALTIME BAS LUNGIME CAT_CORP CAT_COADA
+foc_pistol() {
+	ffmpeg -v error -y -f lavfi -i "anoisesrc=c=white:a=1:d=$5:r=44100:s=$2" \
+		-f lavfi -i "aevalsrc=0.95*sin(2*PI*($4*t+(5*$4/38)*(1-exp(-t*38))))*exp(-t*13):s=44100:d=$5" \
+		-i "$PACHET/Retro/explosion_medium.wav" -i "$PACHET/Weapons/harsh_thud.wav" -i "$PACHET/Weapons/shot_muffled.wav" \
+		-i "$PACHET/Weapons/weapon_unequip.wav" -i "$S3/EXPLDsgn_Anime Explosion 5.wav" -filter_complex \
+		"[0]volume='1.1*exp(-t*55)+0.16*exp(-t*13)':eval=frame,highpass=f=350,lowpass=f=9500[c];
+		[1]lowpass=f=420[b];
+		[2]$MONO,asetrate=44100*$3*1.25,aresample=44100,atrim=end=0.35,volume='$6*exp(-t*17)':eval=frame,apad=whole_dur=$5[e];
+		[3]$MONO,silenceremove=start_periods=1:start_threshold=-40dB,asetrate=44100*$3*1.1,aresample=44100,volume=1.3,apad=whole_dur=$5[h];
+		[4]$MONO,silenceremove=start_periods=1:start_threshold=-40dB,asetrate=44100*$3*1.15,aresample=44100,volume=1.1,apad=whole_dur=$5[m];
+		[5]$MONO,atrim=start=0.31:end=0.5,asetpts=PTS-STARTPTS,asetrate=44100*$3*1.05,aresample=44100,highpass=f=900,volume=0.5,adelay=45,apad=whole_dur=$5[i];
+		[6]$MONO,atrim=start=0.02:end=$5,asetpts=PTS-STARTPTS,asetrate=44100*$3,aresample=44100,lowpass=f=1500,volume='$7*(1-exp(-t*30))*exp(-t*5)':eval=frame,apad=whole_dur=$5[k];
+		[c][b][e][h][m][i][k]amix=inputs=7:normalize=0:duration=first,acompressor=threshold=0.25:ratio=3:attack=2:release=70,aecho=0.8:0.6:95|210:0.16|0.09,atrim=end=$5,afade=t=out:st=$(awk -v d="$5" 'BEGIN{print d-0.3}'):d=0.3" \
+		-ac 1 "$OUT/_foc_$1.wav"
+	unic "$1" "$OUT/_foc_$1.wav"
+	rm -f "$OUT/_foc_$1.wav"
+}
+for k in 1 2 3; do
+	foc_pistol "pistol_foc_$k" $((40 + k)) "$(awk -v k=$k 'BEGIN{print 1.06+k*0.03}')" 62 0.9 0.75 0.35 &
+	foc_pistol "pistol_aur_foc_$k" $((50 + k)) "$(awk -v k=$k 'BEGIN{print 0.74+k*0.025}')" 44 1.5 1.0 0.7 &
+done
+wait
+# felie NUME FILTRU SURSA... -> mai multe felii din pachet puse una peste alta (filtrul primește [0], [1]…)
+felie() {
+	local nume="$1" filtru="$2" intrari=() f; shift 2
+	for f in "$@"; do intrari+=(-i "$PACHET/$f"); done
+	ffmpeg -v error -y "${intrari[@]}" -filter_complex "$filtru" -ac 1 "$OUT/_felie_$nume.wav"
+	unic "$nume" "$OUT/_felie_$nume.wav"
+	rm -f "$OUT/_felie_$nume.wav"
+}
+# felii: t START SFARSIT INALTIME VOLUM -> filtrul care taie bucata, o stinge la capăt și îi schimbă înălțimea
+t() { echo "$MONO,atrim=start=$1:end=$2,asetpts=PTS-STARTPTS,afade=t=in:d=0.002,afade=t=out:st=$(awk -v a="$1" -v b="$2" 'BEGIN{print (b-a)*0.7}'):d=$(awk -v a="$1" -v b="$2" 'BEGIN{print (b-a)*0.3}'),asetrate=44100*$3,aresample=44100,volume=$4"; }
+AMESTEC="amix=inputs=2:normalize=0:duration=longest"
+UN="Weapons/weapon_unequip.wav"; IT="Items/item_equip.wav"; TAP="Materials/metal_blunt_tap.wav"; SL="Other/slide_and_click.wav"
+felie pistol_tras "[0]$(t 0.30 0.395 0.95 1)[a];[1]$(t 0.34 0.46 1.3 2)[b];[a][b]$AMESTEC" "$UN" "$SL"
+felie pistol_trantit "[0]$(t 0.39 0.56 1.0 1)[a];[1]$(t 0.03 0.16 0.8 1.6)[b];[a][b]$AMESTEC" "$UN" "$TAP"
+felie pistol_mag_scos "[0]$(t 0.07 0.165 1.0 1)[a];[1]$(t 0.36 0.56 1.15 2),adelay=35[b];[a][b]$AMESTEC" "$IT" "$SL"
+felie pistol_mag_pus "[0]$(t 0.235 0.40 0.95 1)[a];[1]$(t 0.165 0.30 0.9 1)[b];[2]$(t 0.03 0.2 0.65 2)[c];[a][b][c]amix=inputs=3:normalize=0:duration=longest" "UI/toggle_on.wav" "$IT" "$TAP"
+felie pistol_mag_cazut "[0]$(t 0.03 0.24 1.25 0.5),lowpass=f=5000[a];[1]$(t 0.03 0.2 1.5 0.7),adelay=120[b];[a][b]$AMESTEC" "Materials/metal_clang.wav" "$TAP"
+felie pistol_invartit "[0]$(t 0 0.17 0.9 1)[a];[0]$(t 0 0.17 1.15 0.8),adelay=130[b];[1]$(t 0.36 0.6 1.5 0.8)[c];[a][b][c]amix=inputs=3:normalize=0:duration=longest" "Other/whoosh_2.wav" "$SL"
+felie pistol_prins "[0]$(t 0.005 0.13 1.35 1),highpass=f=140[a];[1]$(t 0.135 0.21 1.0 0.9)[b];[a][b]$AMESTEC" "Weapons/harsh_thud.wav" "Weapons/weapon_equip.wav"
+felie pistol_cocos "[0]$(t 0.07 0.15 0.85 1)[a];[1]$(t 0.165 0.26 1.2 0.7),adelay=40[b];[a][b]$AMESTEC" "UI/click_double_off.wav" "$IT"
+felie pistol_sclipire "[0]$(t 0.03 0.63 1.3 1)[a];[0]$(t 0.03 0.63 1.95 0.4),adelay=30[b];[a][b]$AMESTEC" "Materials/glass_ping_small.wav"

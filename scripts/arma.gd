@@ -1,6 +1,6 @@
 class_name Arma
 extends Node3D
-## Baza armelor de la Gun Store (Cutit, Shotgun, AK47, Bazooka), ținute la persoana întâi ca pistolul (Pistol): le pune
+## Baza armelor (Cutit, Shotgun, AK47, Bazooka de la Gun Store și pistoalele, Pistol), ținute la persoana întâi: le pune
 ## jucator.gd sub cameră și se văd doar cât ai `Stare.in_mana` = `id` (le alegi din inventar). Fiecare are animația ei
 ## de tras în `_trage()` (click stânga, acțiunea "trage"); aici e ce au în comun:
 ##  - ridicat / lăsat jos (cât e deschis un meniu, o scenă din cod sau ecranul negru), sunetul de scos arma;
@@ -61,6 +61,13 @@ static func material_particule(aditiv: bool, stinge_aproape := 0.0) -> StandardM
 ## Ce id are în inventar și ce model.
 var id := ""
 var scena: PackedScene
+## Materialul modelului (pistoalele au culorile lor), bucățile care strălucesc și cât, culoarea focului de la țeavă.
+var material: Material = MATERIAL
+var stralucitoare := PackedStringArray()
+var stralucire := 1.0
+var culoare_foc := Color(1.0, 0.8, 0.4)
+## Flacăra în stea (pistoalele): miezul mic și un colț de foc în lateral pe fiecare parte, în loc de bila mare.
+var foc_stea := false
 ## Unde o ții (față de cameră), cum e întoarsă, unde stă când e lăsată jos.
 var pozitie := Vector3(0.18, -0.2, -0.35)
 var rotatie := Vector3.ZERO
@@ -95,11 +102,13 @@ func _ready() -> void:
 	_jucator = _cap.get_parent() as CharacterBody3D
 	_model = scena.instantiate()
 	_model.set_script(SCRIPT_MODEL)
-	_model.set("material", MATERIAL)
+	_model.set("material", material)
 	_model.set("umbre", false)
+	_model.set("stralucitoare", stralucitoare)
+	_model.set("stralucire", stralucire)
 	add_child(_model)
 	_lumina = OmniLight3D.new()
-	_lumina.light_color = Color(1.0, 0.75, 0.45)
+	_lumina.light_color = culoare_foc.lerp(Color(1.0, 0.75, 0.45), 0.5)
 	_lumina.light_energy = 0.0
 	_lumina.omni_range = 7.0
 	_lumina.light_volumetric_fog_energy = 0.0
@@ -118,6 +127,11 @@ func _actualizeaza(_delta: float) -> void:
 	pass
 
 
+## Pentru clasele copil: ai ales-o acum din inventar (sau ai intrat în scenă cu ea în mână).
+func _scoasa() -> void:
+	Sunet.reda(SUNET_SCOASA, Sunet.VOLUM_EFECTE - 4.0, 0.05)
+
+
 ## Pentru clasele copil: animația de tras.
 func _trage() -> void:
 	pass
@@ -128,7 +142,7 @@ func _process(delta: float) -> void:
 	var are := Stare.in_mana == id
 	var jos := not are or (Stare.meniu_deschis and not in_scena) or Tranzitie.activa
 	if are and not _avea:
-		Sunet.reda(SUNET_SCOASA, Sunet.VOLUM_EFECTE - 4.0, 0.05)
+		_scoasa()
 	_avea = are
 	_jos = move_toward(_jos, 1.0 if jos else 0.0, delta * 3.2)
 	visible = are and _jos < 0.99
@@ -212,7 +226,7 @@ func _fulger(gura: Vector3, marime := 1.0, durata := 0.05) -> void:
 		_model.add_child(_flacara)
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color(1.0, 0.8, 0.4)
+		mat.albedo_color = culoare_foc
 		mat.albedo_texture = cerc_moale()
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -242,6 +256,24 @@ func _fulger(gura: Vector3, marime := 1.0, durata := 0.05) -> void:
 		miez.material_override = mat_miez
 		miez.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_flacara.add_child(miez)
+		if foc_stea:
+			miez.scale = Vector3.ONE * 0.4
+			for i in 3:  # colții: plăci subțiri, perpendiculare pe țeavă, întoarse spre tine
+				var colt := MeshInstance3D.new()
+				var m := QuadMesh.new()
+				m.size = Vector2(0.17, 0.035)
+				colt.mesh = m
+				colt.material_override = mat
+				colt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				colt.rotation.z = i * PI / 3.0
+				_flacara.add_child(colt)
+			var halou := MeshInstance3D.new()
+			var h := QuadMesh.new()
+			h.size = Vector2.ONE * 0.12
+			halou.mesh = h
+			halou.material_override = mat
+			halou.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_flacara.add_child(halou)
 	_flacara.position = gura
 	_flacara.rotation.z = randf() * TAU
 	_flacara.scale = Vector3.ONE * marime * randf_range(0.8, 1.25)

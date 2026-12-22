@@ -220,7 +220,7 @@ replici = PackedStringArray("You: Free shit? Don't mind if I do.")
 transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
 script = ExtResource("2")
 material = ExtResource("25")
-stralucitoare = PackedStringArray("Luciu")
+stralucitoare = PackedStringArray("Luciu", "LuciuInchizator")
 stralucire = 0.6
 
 [node name="Forma" type="CollisionShape3D" parent="MasaPistol/PistolAur"]

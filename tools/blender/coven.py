@@ -508,34 +508,45 @@ def cazan(cale):
 # Pistolul roz și mătura
 # ---------------------------------------------------------------------------------------------------------------
 
+def incarcator_pistol(metal, talpa, centru, marime_talpa, lung=0.1):
+	"""`Incarcator`: tubul de metal din mâner (înclinat ca el, -0,28 rad), talpa de jos și două gloanțe sus. Originea =
+	centrul mânerului; în joc iese în lungul lui: în Godot (0, -0,961, 0,276) = în jos și puțin spre spate."""
+	c, d = math.cos(-0.28), math.sin(-0.28)
+	def pe_ax(z, y=0.0):  # `z` în lungul mânerului, `y` spre față
+		return (centru[0], centru[1] + y * c - z * d, centru[2] + y * d + z * c)
+	piese = [
+		cub("Tub", (0.02, 0.036, lung), pe_ax(0.0), metal, rot=(-0.28, 0, 0)),
+		cub("Talpa magazie", marime_talpa, pe_ax(-0.0605), talpa, rot=(-0.28, 0, 0)),
+	]
+	for k, x in ((0, -0.004), (1, 0.004)):
+		piese.append(cub("Glont", (0.009, 0.026, 0.009), (centru[0] + x,) + pe_ax(lung / 2 + 0.002 + k * 0.006, 0.002)[1:], p("a18463"), rot=(-0.28, 0, 0)))
+	uneste(piese, "Incarcator", centru)
+
+
 def pistol_roz(cale):
-	"""Pistol compact, cu inimioară pe mâner și strasuri pe închizător (de la Head Witch, cine altcineva).
+	"""Glock-ul roz, cu inimioară pe mâner și strasuri pe închizător (de la Head Witch, cine altcineva).
 	E făcut în culorile paletei, din cea mai deschisă (83b3b0); rozul îl dă jocul (shaders/material_roz.tres).
 	Țeava spre +Y (în Godot: -Z, adică înainte, ca la cameră). Originea = locul unde îl ții (sus pe mâner).
-	`Strasuri` e separat (strălucește)."""
+	Piese separate, pe care le mișcă pistol.gd: `Inchizator` (fuge înapoi la foc și lasă țeava la vedere), `Strasuri`
+	(stau pe închizător, strălucesc), `Tragaci` (originea sus, unde se rotește), `Incarcator` (stă în mâner, iese
+	în lungul lui: de aici se vede doar talpa), `Pistol` (cadrul, mânerul, țeava)."""
 	curata()
 	corp, inchis, inima = OS, NEGRU, p("7b383a")
 	piese = [
-		# închizătorul (partea de sus), cu zimți la spate
-		cub("Inchizator", (0.028, 0.18, 0.034), (0, 0.045, 0.04), corp),
-		cub("Teava", (0.012, 0.012, 0.012), (0, 0.14, 0.037), inchis),
-		cub("Gura tevii", (0.007, 0.004, 0.007), (0, 0.148, 0.037), NEGRU),
-		cub("Inaltator", (0.006, 0.012, 0.008), (0, 0.125, 0.061), inchis),
-		cub("Catare", (0.02, 0.01, 0.009), (0, -0.035, 0.0615), inchis),
-		cub("Fereastra", (0.018, 0.04, 0.004), (0, 0.06, 0.059), inchis),
-		# cadrul de dedesubt
+		# țeava, ascunsă în închizător; iese la iveală când el fuge înapoi
+		cub("Teava", (0.013, 0.145, 0.013), (0, 0.0715, 0.0395), p("7e8d87")),
+		cub("Gura tevii", (0.007, 0.004, 0.007), (0, 0.1435, 0.0395), NEGRU),
+		# cadrul de dedesubt, cu șina din față
 		cub("Cadru", (0.026, 0.15, 0.022), (0, 0.035, 0.012), corp),
+		cub("Sina", (0.018, 0.03, 0.006), (0, 0.088, -0.0005), inchis),
+		cub("Coada", (0.022, 0.022, 0.01), (0, -0.044, 0.014), corp),
 		# mânerul, înclinat spre spate
 		cub("Maner", (0.03, 0.05, 0.11), (0, -0.025, -0.045), corp, rot=(-0.28, 0, 0)),
-		cub("Talpa magazie", (0.034, 0.056, 0.014), (0, -0.04, -0.101), inchis, rot=(-0.28, 0, 0)),
-		# trăgaciul și apărătoarea
-		cub("Tragaci", (0.008, 0.008, 0.024), (0, 0.032, -0.012), inchis, rot=(0.3, 0, 0)),
+		# apărătoarea trăgaciului
 		cub("Aparatoare", (0.012, 0.06, 0.008), (0, 0.04, -0.03), corp),
 		cub("Aparatoare", (0.012, 0.008, 0.03), (0, 0.068, -0.016), corp),
+		cub("Piedica", (0.004, 0.022, 0.005), (-0.0145, 0.004, 0.0165), inchis),
 	]
-	for k in range(5):  # zimții închizătorului, pe ambele părți
-		for sx in (-1, 1):
-			piese.append(cub("Zimt", (0.004, 0.004, 0.026), (sx * 0.0155, -0.03 + k * 0.009, 0.04), corp))
 	for sx in (-1, 1):  # inimioara pe mâner, pe ambele părți
 		x = sx * 0.017
 		piese += [
@@ -544,10 +555,24 @@ def pistol_roz(cale):
 			cub("Inima", (0.006, 0.014, 0.014), (x, -0.03, -0.043), inima, rot=(0.785, 0, 0)),
 		]
 	uneste(piese, "Pistol")
+	# închizătorul (partea de sus), cu zimți la spate, cătarea, înălțătorul și fereastra de evacuare
+	inchizator = [
+		cub("Inchizator", (0.028, 0.18, 0.034), (0, 0.045, 0.04), corp),
+		cub("Nas", (0.018, 0.004, 0.018), (0, 0.1355, 0.0395), inchis),
+		cub("Inaltator", (0.006, 0.012, 0.008), (0, 0.125, 0.061), inchis),
+		cub("Catare", (0.02, 0.01, 0.009), (0, -0.035, 0.0615), inchis),
+		cub("Fereastra", (0.018, 0.04, 0.004), (0.0055, 0.06, 0.0565), inchis),
+	]
+	for k in range(5):  # zimții, pe ambele părți
+		for sx in (-1, 1):
+			inchizator.append(cub("Zimt", (0.004, 0.004, 0.026), (sx * 0.0155, -0.03 + k * 0.009, 0.04), corp))
+	uneste(inchizator, "Inchizator")
 	stras = []
 	for k in range(6):
-		stras.append(cub("Stras", (0.008, 0.008, 0.006), (0, -0.02 + k * 0.022, 0.06), p("7e8d87"), rot=(0, 0, 0.785)))
+		stras.append(cub("Stras", (0.008, 0.008, 0.006), (-0.0085, -0.02 + k * 0.022, 0.058), p("7e8d87"), rot=(0, 0, 0.785)))
 	uneste(stras, "Strasuri")
+	uneste([cub("Tragaci", (0.008, 0.008, 0.024), (0, 0.032, -0.012), inchis, rot=(0.3, 0, 0))], "Tragaci", (0, 0.032, 0.0))
+	incarcator_pistol(p("6f6d7f"), inchis, (0, -0.025, -0.045), (0.034, 0.056, 0.014))
 	exporta(os.path.join(cale, "pistol_roz.glb"))
 
 
@@ -619,4 +644,9 @@ def toate(cale):
 
 
 if __name__ == "__main__":
-	toate(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "models"))
+	cale_modele = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "models")
+	if "--" in sys.argv:  # doar câteva: ... --python tools/blender/coven.py -- pistol_roz
+		for nume in sys.argv[sys.argv.index("--") + 1:]:
+			globals()[nume](cale_modele)
+	else:
+		toate(cale_modele)

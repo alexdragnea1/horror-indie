@@ -18,7 +18,7 @@ const MODELE := {
 	"pistol_aur": {  # easter egg-ul din spatele conacului (pistol_aur_masa.gd)
 		"scena": "res://models/pistol_aur.glb",
 		"material": "res://shaders/material_aur.tres",
-		"stralucitoare": ["Luciu"],
+		"stralucitoare": ["Luciu", "LuciuInchizator"],
 		"jos": Vector3(0.0, 0.0, PI / 2.0),
 		"ridicare": 0.02,
 		"raft": Vector3(0.0, 0.0, PI / 2.0),
