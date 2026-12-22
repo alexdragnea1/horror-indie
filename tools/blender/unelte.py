@@ -103,6 +103,31 @@ def inel(nume, raza, grosime, loc, culoare, segmente=12):
 	return _termina(bpy.context.active_object, nume, culoare)
 
 
+def tesit(ob, latime, culoare_muchie=None, segmente=1, unghi=0.5):
+	"""Teșește muchiile piesei (cele între fețe la peste `unghi` radiani): prind lumina, deci piesa nu mai pare o cutie.
+	`culoare_muchie` (din paletă) = fețele teșite au altă culoare (muchii lustruite)."""
+	import bmesh
+	me = ob.data
+	bm = bmesh.new()
+	bm.from_mesh(me)
+	muchii = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > unghi]
+	r = bmesh.ops.bevel(bm, geom=muchii, offset=latime, segments=segmente, profile=0.5, affect='EDGES', clamp_overlap=True)
+	bm.faces.index_update()
+	noi = {f.index for f in r["faces"]}
+	bm.to_mesh(me)
+	bm.free()
+	if culoare_muchie is not None:
+		cod = "".join("%02x" % round(c * 255) for c in culoare_muchie[:3])
+		if cod not in PALETA:
+			raise ValueError("Muchia piesei %s are culoarea %s, care nu e în paletă." % (ob.name, cod))
+		attr = me.color_attributes["Col"]
+		for f in me.polygons:
+			if f.index in noi:
+				for k in f.loop_indices:
+					attr.data[k].color_srgb = (*culoare_muchie[:3], 1.0)
+	return ob
+
+
 def linie(nume, a, b, latime, grosime, z, culoare):
 	"""Bandă plată pe orizontală de la a=(x,y) la b=(x,y) (liniile pentagramei)."""
 	import math

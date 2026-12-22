@@ -27,6 +27,9 @@ extends Node3D
 @export_enum("Fara", "Cilindru", "Cutie", "Plasa") var coliziune := 0
 
 const MATERIAL_STICLA := preload("res://shaders/material_sticla.tres")
+## Bucățile de oțel ale pistoalelor colorate (numele începe cu „Otel”, și `Incarcator`): rămân în culorile lor din
+## paletă, ca țeava și încărcătorul să nu iasă și ele roz / aurii.
+const MATERIAL_OTEL := preload("res://shaders/material_model.tres")
 
 
 func _ready() -> void:
@@ -45,6 +48,8 @@ func _ready() -> void:
 			mesh.layers = straturi
 		if materiale.has(String(mesh.name)):
 			mesh.material_override = materiale[String(mesh.name)]
+		elif material and (String(mesh.name).begins_with("Otel") or mesh.name == &"Incarcator"):
+			mesh.material_override = MATERIAL_OTEL
 		elif material:
 			mesh.material_override = material
 		if not umbre:
