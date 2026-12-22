@@ -235,7 +235,7 @@ func _bench() -> void:
 	await _du_camera(to_global(BENCH_OCHI), spre_talpi, BENCH_PRIVIRE, 0.9)
 	_actualizeaza_umeri_bench()
 	_pune_pumni(bara, PRIZA)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	# scoți bara de pe suporturi
 	Sunet.reda_la(SUNET_BARA, bara.global_position, Sunet.VOLUM_EFECTE - 4.0, 0.1, 1.15)
 	var sus := to_global(BENCH_SUS)
@@ -267,7 +267,7 @@ func _bench() -> void:
 	Sunet.reda_la(SUNET_BARA, bara.global_position, Sunet.VOLUM_EFECTE - 2.0, 0.1)
 	_zguduie(0.25)
 	_scoate_pumni()
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	await _du_camera(to_global(Vector3(0.0, 1.2, 0.7)), spre_talpi, -0.2, 0.9)
 
 
@@ -282,7 +282,7 @@ func _bench_ratat(jos: Vector3, sus: Vector3) -> void:
 	Sunet.reda(SUNET_ICNET, Sunet.VOLUM_EFECTE - 2.0, 0.1, &"Efecte", 0.8)
 	_zguduie(0.9)
 	_tremura(1.3, 0.012)
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	Sunet.reda(SUNET_ICNET, Sunet.VOLUM_EFECTE - 4.0, 0.1, &"Efecte", 0.75)
 	t = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_method(func(a: float) -> void:
@@ -324,7 +324,7 @@ func _squat() -> void:
 	# te lași puțin sub bară, cu spatele la ea, și te ridici cu ea pe umeri
 	var ochi_sub := to_global(Vector3(0.0, 1.55, SQUAT_SUPORT.z + 0.12))
 	await _du_camera(ochi_sub - Vector3.UP * 0.12, spre_hol, -0.05, 0.8)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	Sunet.reda_la(SUNET_BARA, bara.global_position, Sunet.VOLUM_EFECTE - 4.0, 0.1, 1.15)
 	var urmareste := func(_v: float) -> void:
 		bara.global_position = _corp() * SQUAT_PE_SPATE
@@ -381,7 +381,7 @@ func _squat() -> void:
 		Sunet.reda_la(SUNET_BARA, bara.global_position, Sunet.VOLUM_EFECTE - 2.0, 0.1)
 		_zguduie(0.25)
 		_qte.mesaj("SET COMPLETE", QteSala.CUL_TEAL)
-		await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.4, false).timeout
 		return
 	# ai ratat cârligele: bara cade pe barele de siguranță ale cuștii, apoi o ridici și o pui cum trebuie
 	_reusit = false
@@ -391,7 +391,7 @@ func _squat() -> void:
 	await t.finished
 	Sunet.reda_la(SUNET_BARA, bara.global_position, Sunet.VOLUM_EFECTE, 0.1, 0.75)
 	_zguduie(1.0)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	await _du_camera(ochi_sub, _unghi_spre(Vector3.FORWARD), -0.6, 0.7)
 	await _ridica_bara_de_jos(bara_sus, ochi_sub)
 
@@ -412,7 +412,7 @@ func _squat_ratat(ochi_afara: Vector3, bara_sus: Vector3, sus: float) -> void:
 	t.tween_property(_cap, "position:y", sus, 1.1)
 	t.tween_property(_cap, "rotation:x", 0.0, 1.1)
 	await t.finished
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	# te întorci spre bară și te uiți în jos la ea
 	await _du_camera(ochi_afara, _unghi_spre(Vector3.FORWARD), -0.75, 0.8)
 	await _ridica_bara_de_jos(bara_sus, to_global(Vector3(0.0, 1.55, SQUAT_SUPORT.z + 0.4)))
@@ -433,7 +433,7 @@ func _ridica_bara_de_jos(bara_sus: Vector3, ochi: Vector3) -> void:
 	await t.finished
 	Sunet.reda_la(SUNET_BARA, bara.global_position, Sunet.VOLUM_EFECTE - 2.0, 0.1)
 	_zguduie(0.3)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 
 
 # ---------------------------------------------------------------- biceps
@@ -461,7 +461,7 @@ func _biceps() -> void:
 			t.tween_property(g, "position", Vector3.ZERO, 0.35)
 			t.parallel().tween_property(g, "rotation", Vector3.ZERO, 0.35)
 	Sunet.reda_la(SUNET_GANTERA, global_position + Vector3.UP * 0.6, Sunet.VOLUM_EFECTE - 6.0, 0.1)
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	# QTE: pe rând, mâna stângă (click stânga) și dreaptă (click dreapta), apăsat când cercul ajunge în inel
 	var n := repetari * 2
 	var facute := 0
@@ -510,7 +510,7 @@ func _biceps() -> void:
 			var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			t.tween_property(g, "global_position", loc, 0.4)
 			t.parallel().tween_property(g, "global_rotation", g.get_meta("rot", Vector3.ZERO), 0.4)
-	await get_tree().create_timer(0.42).timeout
+	await get_tree().create_timer(0.42, false).timeout
 	Sunet.reda_la(SUNET_GANTERA, global_position + Vector3.UP * 0.6, Sunet.VOLUM_EFECTE - 4.0, 0.1)
 	_scoate_pumni()
 

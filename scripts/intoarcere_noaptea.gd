@@ -32,7 +32,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	if sarcina_noua != "":
 		Stare.seteaza_sarcina(sarcina_noua)
-	await get_tree().create_timer(pauza_inainte).timeout
+	await get_tree().create_timer(pauza_inainte, false).timeout
 	Dialog.spune(replici)
 	if Dialog.activ:
 		await Dialog.terminat

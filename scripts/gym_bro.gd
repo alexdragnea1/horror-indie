@@ -73,7 +73,7 @@ func interactioneaza() -> void:
 
 func _ciclu() -> void:
 	while is_inside_tree():
-		await get_tree().create_timer(randf_range(pauza.x, pauza.y)).timeout
+		await get_tree().create_timer(randf_range(pauza.x, pauza.y), false).timeout
 		while _vrea_vorba:
 			await get_tree().process_frame
 		_pe_suport = false

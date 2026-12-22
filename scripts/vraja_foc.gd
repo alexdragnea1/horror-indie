@@ -135,7 +135,7 @@ func stinge() -> void:
 func aprinde(durata := 2.2) -> void:
 	_scantei.emitting = true
 	Sunet.reda(SUNET_APRINS, Sunet.VOLUM_EFECTE - 6.0, 0.05)
-	await get_tree().create_timer(durata * 0.45).timeout
+	await get_tree().create_timer(durata * 0.45, false).timeout
 	_scantei.emitting = false
 	var t := create_tween().set_trans(Tween.TRANS_SINE)
 	t.tween_property(self, "_aprins", 0.35, durata * 0.2)

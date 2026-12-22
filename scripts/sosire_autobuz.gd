@@ -70,7 +70,7 @@ func _porneste() -> void:
 	# trebuie să treacă și dialogul (marcajul se pune după ultima replică, dar ne asigurăm)
 	while Dialog.activ:
 		await Dialog.terminat
-	await get_tree().create_timer(intarziere).timeout
+	await get_tree().create_timer(intarziere, false).timeout
 	_directie = autobuz.global_transform.basis.z.normalized()
 	_directie.y = 0.0
 	_directie = _directie.normalized()
@@ -107,7 +107,7 @@ func _process(delta: float) -> void:
 	autobuz.global_position += _directie * minf(_viteza * delta, ramas)
 
 func _opreste() -> void:
-	await get_tree().create_timer(pauza_usi).timeout
+	await get_tree().create_timer(pauza_usi, false).timeout
 	await autobuz.deschide_usi()
 
 func _urca() -> void:

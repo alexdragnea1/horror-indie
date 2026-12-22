@@ -143,7 +143,7 @@ func _ready() -> void:
 	Stare.marcheaza(venit)
 	while Tranzitie.activa:
 		await get_tree().process_frame
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	# de obicei o ai deja de afară („Go home and rest.”): atunci nu o mai anunță o dată
 	if sarcina_noua != "" and Stare.sarcina != sarcina_noua:
 		Stare.seteaza_sarcina(sarcina_noua)

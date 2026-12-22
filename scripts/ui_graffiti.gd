@@ -179,7 +179,7 @@ func _apasat(nume: String) -> void:
 			else:
 				_confirma_stergerea = true
 				_buton_sterge.text = "Sure?"
-				await get_tree().create_timer(2.5).timeout
+				await get_tree().create_timer(2.5, false).timeout
 				if is_instance_valid(_buton_sterge):
 					_confirma_stergerea = false
 					_buton_sterge.text = "Clear"

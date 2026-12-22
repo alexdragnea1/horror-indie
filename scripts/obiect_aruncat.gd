@@ -19,8 +19,13 @@ func interactioneaza() -> void:
 			Jetoane.adauga(valoare)
 		else:
 			Bani.adauga(valoare)
+	elif Stare.are_obiect(id_obiect):
+		Stare.spune_ca_ai_deja()  # ex. a doua bere: rămâne pe jos, altfel dispărea
+		return
 	elif not Stare.adauga_obiect(id_obiect, nume_obiect):
 		return  # inventarul e plin: rămâne pe jos
+	else:
+		Tigari.citeste_numele(id_obiect, nume_obiect)
 	Stare.uita_aruncat(cheie if cheie != "" else id_obiect)
 	folosit.emit()
 	queue_free()

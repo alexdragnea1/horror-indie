@@ -52,12 +52,14 @@ func mergi_la(cale: String, titlu := "", sunete: Array[AudioStream] = []) -> voi
 	if activa:
 		return
 	activa = true
+	_ascunde_titlu()  # numele locului din care pleci, dacă era încă pe ecran
 	var tween := create_tween()
 	tween.tween_property(_negru, "modulate:a", 1.0, DURATA_INTUNECARE)
 	tween.parallel().tween_method(_volum_general, 0.0, -40.0, DURATA_INTUNECARE)
 	await tween.finished
 
 	get_tree().change_scene_to_file(cale)
+	Dialog.inchide()  # o conversație întreruptă (ex. pauză → meniul principal) rămânea scrisă peste scena nouă
 	get_tree().paused = false  # dacă venim din meniul de pauză
 	await get_tree().process_frame
 	_volum_general(0.0)
@@ -113,6 +115,7 @@ func teleporteaza(tinta: Node3D, sunete: Array[AudioStream] = []) -> void:
 func _arata_titlu(text: String) -> void:
 	if Dialog.activ:
 		return  # a început deja o conversație: numele locului nu mai apare
+	_ascunde_titlu()
 	_titlu.text = text
 	_tween_titlu = create_tween()
 	_tween_titlu.tween_property(_titlu, "modulate:a", 1.0, 1.0)
@@ -120,14 +123,18 @@ func _arata_titlu(text: String) -> void:
 	_tween_titlu.tween_property(_titlu, "modulate:a", 0.0, 1.5)
 
 
+func _ascunde_titlu() -> void:
+	if _tween_titlu:
+		_tween_titlu.kill()
+		_tween_titlu = null
+	_titlu.modulate.a = 0.0
+
+
 func _process(_delta: float) -> void:
 	# o conversație începută cât e pe ecran numele locului îl face să dispară pe loc,
 	# altfel textele se suprapun
 	if Dialog.activ and _titlu.modulate.a > 0.0:
-		if _tween_titlu:
-			_tween_titlu.kill()
-			_tween_titlu = null
-		_titlu.modulate.a = 0.0
+		_ascunde_titlu()
 
 
 func _asteapta(secunde: float) -> void:

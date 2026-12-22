@@ -149,7 +149,7 @@ func _da_bere() -> void:
 	EfectBeat.porneste(jucator, durata_beat)
 	Realizari.deblocheaza(Realizari.BETIV)
 	# el își ia altă bere de pe jos
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	if sticle_pline:
 		for s in sticle_pline.get_children():
 			if s.visible:

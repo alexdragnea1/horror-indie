@@ -24,7 +24,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	while Tranzitie.activa:
 		await get_tree().process_frame
-	await get_tree().create_timer(pauza_inainte).timeout
+	await get_tree().create_timer(pauza_inainte, false).timeout
 	while Dialog.activ:
 		await Dialog.terminat
 	Dialog.spune(replici)

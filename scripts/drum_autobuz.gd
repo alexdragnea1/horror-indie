@@ -256,9 +256,9 @@ func _trece_pe_langa() -> void:
 func _clipeste_lumina() -> void:
 	for i in 3:
 		_aprinde(false)
-		await get_tree().create_timer(randf_range(0.05, 0.12)).timeout
+		await get_tree().create_timer(randf_range(0.05, 0.12), false).timeout
 		_aprinde(true)
-		await get_tree().create_timer(randf_range(0.06, 0.2)).timeout
+		await get_tree().create_timer(randf_range(0.06, 0.2), false).timeout
 
 
 func _aprinde(aprins: bool) -> void:
@@ -339,4 +339,4 @@ func _spune(replici: PackedStringArray) -> void:
 
 
 func _asteapta(secunde: float) -> void:
-	await get_tree().create_timer(secunde).timeout
+	await get_tree().create_timer(secunde, false).timeout

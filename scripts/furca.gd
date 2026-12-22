@@ -116,4 +116,4 @@ func _scantei(punct: Vector3, normala: Vector3) -> void:
 	get_tree().current_scene.add_child(p)
 	p.global_position = punct + normala * 0.02
 	p.emitting = true
-	get_tree().create_timer(0.7).timeout.connect(p.queue_free)
+	get_tree().create_timer(0.7, false).timeout.connect(p.queue_free)

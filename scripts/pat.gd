@@ -169,10 +169,10 @@ func interactioneaza() -> void:
 	tween.tween_property(cap, "position:y", ochi_sezut, 0.8)
 	tween.tween_property(jucator, "rotation:y", _unghi_spre(Vector3(0, 0, 1)), 0.8)
 	tween.tween_property(self, "_cap_poza", Vector2(-0.35, 0.0), 0.8)
-	await get_tree().create_timer(0.55).timeout
+	await get_tree().create_timer(0.55, false).timeout
 	Sunet.reda_la(sunet_scartait, to_global(loc_sezut), Sunet.VOLUM_EFECTE, 0.05, 1.25)
 	await tween.finished
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	var replici: PackedStringArray = replici_somn_liber if liber else [replici_somn, replici_somn_2, replici_somn_3][n - 1]
 	if liber and int(Stare.valoare_marcaj(marcaj_zile_liber, 0)) == 0:
 		replici = replici_somn_final
@@ -180,7 +180,7 @@ func interactioneaza() -> void:
 		Dialog.spune(replici)
 		if Dialog.activ:
 			await Dialog.terminat
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	# te întinzi: capul pe pernă (+X), picioarele spre -X, privirea spre tavan, capul puțin într-o parte
 	Sunet.reda_la(sunet_patura, to_global(loc_intins), Sunet.VOLUM_EFECTE, 0.05, 0.7)
 	tween = _tween()
@@ -188,18 +188,18 @@ func interactioneaza() -> void:
 	tween.tween_property(jucator, "rotation:y", jucator.rotation.y + angle_difference(jucator.rotation.y, _unghi_spre(Vector3(-1, 0, 0))), 1.3)
 	tween.tween_property(cap, "position:y", ochi_intins, 1.3)
 	tween.tween_property(self, "_cap_poza", Vector2(1.32, 0.0), 1.3)
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	Sunet.reda_la(sunet_scartait, to_global(loc_intins), Sunet.VOLUM_EFECTE, 0.05, 0.9)
 	await tween.finished
 	var lanterna: SpotLight3D = cap.get_node("Camera3D/Lanterna")
 	if lanterna.visible:
-		await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.4, false).timeout
 		lanterna.visible = false
 		Stare.lanterna = false
 		Sunet.reda(jucator.lanterna_oprita, Sunet.VOLUM_EFECTE, 0.05)
 	await c.opreste()
 	Stare.meniu_deschis = true
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	# capul alunecă pe pernă spre cameră, pleoapele se lasă
 	_tween().tween_property(self, "_cap_poza", Vector2(0.6, 1.1), 6.0)
 	_fa_pleoape(0.0)
@@ -213,7 +213,7 @@ func interactioneaza() -> void:
 	t.tween_method(_pleoape_la, 0.5, 1.0, 2.0)
 	t.parallel().tween_method(func(db: float) -> void: AudioServer.set_bus_volume_db(0, db), 0.0, -40.0, 3.0)
 	await t.finished
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	# pe negru: te pune lângă pat, ca salvarea să nu te lase înțepenit în saltea
 	jucator.global_position = to_global(loc_langa)
 	jucator.rotation.y = _unghi_spre(Vector3(0, 0, -1))
@@ -250,7 +250,7 @@ func _trezeste(jucator: Node3D, marcaj: String, replici: PackedStringArray = [],
 	_fa_pleoape(1.0)
 	while Tranzitie.activa:
 		await get_tree().process_frame
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	var t := create_tween().set_trans(Tween.TRANS_SINE)
 	t.tween_method(_pleoape_la, 1.0, 0.55, 0.9)
 	t.tween_method(_pleoape_la, 0.55, 0.95, 0.4)
@@ -258,7 +258,7 @@ func _trezeste(jucator: Node3D, marcaj: String, replici: PackedStringArray = [],
 	t.tween_method(_pleoape_la, 0.95, 0.0, 1.2)
 	t.parallel().tween_property(self, "_cap_poza", Vector2(1.32, 0.0), 1.2)
 	await t.finished
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	Sunet.reda_la(sunet_patura, to_global(loc_intins), Sunet.VOLUM_EFECTE, 0.05, 0.8)
 	var tween := _tween()
 	tween.tween_property(jucator, "global_position", to_global(loc_sezut), 1.2)
@@ -268,11 +268,11 @@ func _trezeste(jucator: Node3D, marcaj: String, replici: PackedStringArray = [],
 	await tween.finished
 	Sunet.reda_la(sunet_scartait, to_global(loc_sezut), Sunet.VOLUM_EFECTE, 0.05, 1.1)
 	if not replici.is_empty():
-		await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(0.6, false).timeout
 		Dialog.spune(replici)
 		if Dialog.activ:
 			await Dialog.terminat
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(0.3, false).timeout
 	tween = _tween()
 	tween.tween_property(jucator, "global_position", to_global(loc_langa), 0.9)
 	tween.tween_property(cap, "position:y", inaltime_ochi, 0.9)

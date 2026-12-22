@@ -558,7 +558,7 @@ static func explozie_verde(nod: Node, punct: Vector3, marime := 1.0) -> void:
 	lumina.global_position = punct + Vector3.UP * 0.2
 	var t := lumina.create_tween()
 	t.tween_property(lumina, "light_energy", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	nod.get_tree().create_timer(1.2).timeout.connect(func() -> void:
+	nod.get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
 		for x: Node in [flacari, scantei, lumina]:
 			if is_instance_valid(x):
 				x.queue_free())
@@ -647,7 +647,7 @@ static func unda_verde(nod: Node, punct: Vector3, raza: float) -> void:
 	lume.add_child(pietre)
 	pietre.global_position = punct + Vector3.UP * 0.1
 	pietre.emitting = true
-	nod.get_tree().create_timer(1.6).timeout.connect(func() -> void:
+	nod.get_tree().create_timer(1.6, false).timeout.connect(func() -> void:
 		for x: Node in [foc, pietre]:
 			if is_instance_valid(x):
 				x.queue_free())

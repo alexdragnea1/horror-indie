@@ -23,7 +23,7 @@ func interactioneaza() -> void:
 		Sunet.reda_la(SUNET_DESCUIAT, global_position + Vector3.UP, Sunet.VOLUM_EFECTE, 0.05)
 		Stare.marcheaza(MARCAJ_DESCHISA)
 		Stare.scoate_obiect(MasaSah.ID_CHEIE)  # cheia rămâne în broască
-		await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.45, false).timeout
 	super()
 
 

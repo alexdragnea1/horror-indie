@@ -117,11 +117,11 @@ func _se_screme() -> void:
 		Sunet.reda_la(icnit.pick_random(), sus, 0.0, 0.08)
 	var noroc := randf()
 	if noroc < 0.55 and not part.is_empty():
-		await get_tree().create_timer(randf_range(0.6, 0.9)).timeout
+		await get_tree().create_timer(randf_range(0.6, 0.9), false).timeout
 		if _stare == SE_SCREME:
 			Sunet.reda_la(part.pick_random(), global_position + Vector3.UP * 0.3, 0.0, 0.1)
 	if noroc < 0.3 and plop:
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 		if _stare == SE_SCREME:
 			Sunet.reda_la(plop, global_position, 0.0, 0.1)
 

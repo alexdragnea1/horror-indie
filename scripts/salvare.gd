@@ -4,6 +4,8 @@ extends CanvasLayer
 ##   - când intri într-o scenă (după ușă / tranziție),
 ##   - când se schimbă ceva în poveste (Stare.schimbat: un marcaj, o sarcină, un obiect),
 ##   - la fiecare minut (doar poziția, fără mesaj) și când închizi fereastra.
+## Cât rulează o scenă de film (Cutscena) sau o tranziție, salvarea automată așteaptă până se termină.
+## Fișierul se scrie întâi alături (.tmp), iar cel vechi rămâne ca .bak: o pană de curent nu-ți mai strică salvarea.
 ## Jos în dreapta apare „Saving...” cât se salvează.
 ##   Salvare.joc_nou()      -> șterge starea și pornește din camera ta (joc_nou(true) = family friendly)
 ##   Salvare.continua()     -> încarcă fișierul ales și te pune unde ai rămas
@@ -68,15 +70,22 @@ func _process(delta: float) -> void:
 		return
 	timp_jucat += delta
 	_ceas += delta
-	if _de_salvat and not Tranzitie.activa:
+	if not _moment_bun():
+		return
+	if _de_salvat:
 		_de_salvat = false
 		salveaza(true)
 	elif _ceas >= PAUZA_SALVARE:
 		salveaza(false)
 
 
+## Nu în mijlocul unei scene de film sau al unei tranziții: starea e pe jumătate schimbată.
+func _moment_bun() -> bool:
+	return not Tranzitie.activa and get_tree().get_first_node_in_group(Cutscena.GRUP) == null
+
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and in_joc:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and in_joc and _moment_bun():
 		salveaza(false)
 
 
@@ -85,20 +94,24 @@ func cale(loc: int) -> String:
 
 
 func exista(loc: int) -> bool:
-	return FileAccess.file_exists(cale(loc))
+	return not info(loc).is_empty()
 
 
-## Tot ce e în fișier ({} dacă e gol sau stricat).
+## Tot ce e în fișier; dacă lipsește sau e stricat, copia de dinainte (.bak). {} dacă nu se poate citi niciuna.
 func info(loc: int) -> Dictionary:
-	if not exista(loc):
-		return {}
-	var date = JSON.parse_string(FileAccess.get_file_as_string(cale(loc)))
-	return date if date is Dictionary else {}
+	for c in [cale(loc), cale(loc) + ".bak"]:
+		if not FileAccess.file_exists(c):
+			continue
+		var json := JSON.new()
+		if json.parse(FileAccess.get_file_as_string(c)) == OK and json.data is Dictionary and not json.data.is_empty():
+			return json.data
+	return {}
 
 
 func sterge(loc: int) -> void:
-	if exista(loc):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(cale(loc)))
+	for c in [cale(loc), cale(loc) + ".bak", cale(loc) + ".tmp"]:
+		if FileAccess.file_exists(c):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(c))
 
 
 ## `familie` = varianta family friendly aleasă în meniu (Stare.familie, vezi Limbaj).
@@ -142,26 +155,40 @@ func salveaza(cu_mesaj: bool) -> void:
 	var scena := get_tree().current_scene
 	if not in_joc or jucator == null or scena == null:
 		return
+	# așezat undeva (masa de poker, păcănele): locul de dinainte să te așezi, altfel la Continue apăreai în scaun
+	var loc: Vector3 = jucator.loc_de_salvat()
 	var date := {
 		"versiune": 1,
 		"scena": scena.scene_file_path,
 		"loc": NUME_LOCURI.get(scena.scene_file_path, ""),
 		"jucator": {
-			"x": jucator.global_position.x, "y": jucator.global_position.y, "z": jucator.global_position.z,
+			"x": loc.x, "y": loc.y, "z": loc.z,
 			"unghi": jucator.rotation.y, "privire": jucator.get_node("Cap").rotation.x,
 		},
 		"stare": Stare.exporta(),
 		"timp": timp_jucat,
 		"data": Time.get_datetime_string_from_system(false, true),
 	}
-	var fisier := FileAccess.open(cale(Setari.slot), FileAccess.WRITE)
-	if fisier == null:
+	if not _scrie(cale(Setari.slot), JSON.stringify(date, "\t")):
 		push_warning("Nu pot salva în " + cale(Setari.slot))
 		return
-	fisier.store_string(JSON.stringify(date, "\t"))
-	fisier.close()
 	if cu_mesaj:
 		_arata_mesaj()
+
+
+## Scrie întâi în .tmp, apoi salvarea veche devine .bak și .tmp îi ia locul: în orice clipă există o salvare întreagă.
+func _scrie(c: String, text: String) -> bool:
+	var fisier := FileAccess.open(c + ".tmp", FileAccess.WRITE)
+	if fisier == null:
+		return false
+	var scris := fisier.store_string(text)
+	fisier.close()
+	if not scris:
+		return false
+	var cale_abs := ProjectSettings.globalize_path(c)
+	if FileAccess.file_exists(c):
+		DirAccess.rename_absolute(cale_abs, cale_abs + ".bak")
+	return DirAccess.rename_absolute(cale_abs + ".tmp", cale_abs) == OK
 
 
 func _arata_mesaj() -> void:

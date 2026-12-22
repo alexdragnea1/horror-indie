@@ -900,6 +900,7 @@ func _seteaza_putere(k: float) -> void:
 func _transformare() -> void:
 	_lupta_activa = false
 	_runda += 1
+	_opreste_caderea()
 	_curata()
 	_forma_tinta.set_deferred("disabled", true)
 	var j := _jucator()

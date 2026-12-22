@@ -72,7 +72,7 @@ func _trage() -> void:
 	t.tween_property(self, "anim_poz", Vector3.ZERO, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.parallel().tween_property(self, "anim_rot", Vector3.ZERO, 0.45).set_trans(Tween.TRANS_SINE)
 	await t.finished
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	# reîncărcarea: tubul coboară puțin de pe umăr și se înclină spre mijloc (rămâne în cadru: înainte ieșea de tot
 	# din ecran și părea că bazooka a dispărut), racheta nouă intră din spate
 	t = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -119,4 +119,4 @@ func _flacara_spate() -> void:
 		get_tree().current_scene.add_child(p)
 		p.global_position = spate
 		p.emitting = true
-		get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+		get_tree().create_timer(2.0, false).timeout.connect(p.queue_free)

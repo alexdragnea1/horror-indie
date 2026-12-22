@@ -159,7 +159,10 @@ func interactioneaza() -> void:
 	if not _doar_jaf():
 		optiuni.append(optiune_plecare)
 	var ales := await Dialog.intreaba("", optiuni)
-	if poate_jefui and ales == 0:
+	if poate_jefui and ales == 0 and Stare.obiecte.size() >= Stare.LOCURI_INVENTAR and not Stare.are_obiect(Bani.ID):
+		# bancnota n-ar avea unde să intre: doar scrie „Inventory full” (ca la împrumut)
+		Stare.adauga_obiect(ID_BANI, NUME_BANI)
+	elif poate_jefui and ales == 0:
 		await _jefuieste()
 	else:
 		await _spune(replici_plecare_dupa_jaf if Stare.e_marcat(marcaj_jaf) else replici_plecare)
@@ -198,7 +201,7 @@ func _jefuieste() -> void:
 	await c.priveste(_la_ea(), 0.2)
 	# se sperie la jumătatea replicii și ridică mâinile
 	Dialog.spune(replici_jaf_inceput)
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	lexy.maini_sus()
 	if Dialog.activ:
 		await Dialog.terminat
@@ -208,7 +211,7 @@ func _jefuieste() -> void:
 	c.priveste(lexy.global_position + Vector3.UP * 0.75, 0.8)
 	var bancnota := await lexy.scoate_bancnota(predare)
 	await c.priveste(predare + Vector3.UP * 0.05, 0.35)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	lexy.du_mana("S", lexy.global_position + Vector3.UP * 0.35 + (predare - lexy.global_position) * 0.3, 0.6)
 	await _ia_bancnota(bancnota)
 	Stare.marcheaza(marcaj_jaf)
@@ -239,7 +242,7 @@ func _ia_bancnota(bancnota: Node3D, id := ID_BANI, nume := NUME_BANI) -> void:
 	t.tween_property(bancnota, "position", Vector3(-0.03, -0.06, -0.3), 0.55)
 	t.tween_property(bancnota, "basis", Basis(Vector3.RIGHT, PI / 2.0 - 0.25) * Basis(Vector3.UP, 0.05), 0.55)
 	await t.finished
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	t = _tween()
 	t.tween_property(bancnota, "position", Vector3(-0.2, -0.45, -0.18), 0.4)
 	t.tween_property(bancnota, "basis", Basis(Vector3.RIGHT, 0.4) * Basis(Vector3.FORWARD, 0.6), 0.4)
@@ -262,7 +265,7 @@ func _imprumuta() -> void:
 	c.priveste(lexy.global_position + Vector3.UP * 0.6, 0.8)
 	var bancnota := await lexy.scoate_bancnota(predare)
 	await c.priveste(predare + Vector3.UP * 0.05, 0.35)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	lexy.lasa_mana("S", 0.8)
 	await _ia_bancnota(bancnota, ID_BANI_IMPRUMUT, NUME_BANI_IMPRUMUT)
 	Stare.marcheaza(marcaj_imprumut)
@@ -339,12 +342,12 @@ func _moare(directie: Vector3, forta: float) -> void:
 	var impuls := (spate * 0.6 + orizontal * 0.4 + Vector3.UP * 0.15).normalized() * forta
 	_cadavru = lexy.omoara(impuls)
 	if forta > 0.0:
-		await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.45, false).timeout
 		if is_instance_valid(_cadavru):
 			Sunet.reda_la(sunet_cadere, _cadavru.centru(), Sunet.VOLUM_EFECTE, 0.05)
 	var asteptat := 0.0
 	while is_instance_valid(_cadavru) and asteptat < 3.0 and not (asteptat > 0.6 and _cadavru.s_a_oprit()):
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 		asteptat += 0.2
 	if is_instance_valid(_cadavru):
 		_cadavru.pune_ridicare(ID_CADAVRU, NUME_CADAVRU, indiciu_cadavru).folosit.connect(_luata)

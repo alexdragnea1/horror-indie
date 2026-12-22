@@ -205,12 +205,12 @@ func _moare(directie: Vector3, forta: float) -> void:
 	var impuls := (spate * 0.7 + orizontal * 0.3 + Vector3.UP * 0.15).normalized() * forta
 	_cadavru = Ragdoll.din_model(om.get_node("Model"), impuls, [], 30.0)
 	if forta > 0.0:
-		await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.45, false).timeout
 		if is_instance_valid(_cadavru):
 			Sunet.reda_la(SUNET_CADERE, _cadavru.centru(), Sunet.VOLUM_EFECTE, 0.05)
 	var asteptat := 0.0
 	while is_instance_valid(_cadavru) and asteptat < 3.0 and not (asteptat > 0.6 and _cadavru.s_a_oprit()):
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 		asteptat += 0.2
 	if is_instance_valid(_cadavru) and id_cadavru != "":
 		_cadavru.pune_ridicare(id_cadavru, nume_cadavru, indiciu_cadavru).folosit.connect(_luat)
@@ -246,7 +246,7 @@ func _mergi_om(unde: Transform3D, durata: float) -> void:
 	t.tween_method(misca, 0.0, 1.0, durata)
 	for i in pasi:
 		Sunet.reda_la(SUNET_PASI[i % SUNET_PASI.size()], om.global_position, Sunet.VOLUM_PASI - 3.0, 0.1)
-		await get_tree().create_timer(durata / pasi).timeout
+		await get_tree().create_timer(durata / pasi, false).timeout
 	if t.is_running():
 		await t.finished
 
@@ -258,7 +258,7 @@ func _teleporteaza_om(unde: Transform3D, durata := 0.25) -> void:
 	t.tween_method(func(v: float) -> void: ModelPS2.disparitie(model, v), 0.0, 1.0, durata)
 	await t.finished
 	om.transform = unde
-	await get_tree().create_timer(0.08).timeout
+	await get_tree().create_timer(0.08, false).timeout
 	t = create_tween()
 	t.tween_method(func(v: float) -> void: ModelPS2.disparitie(model, v), 1.0, 0.0, durata)
 	await t.finished
@@ -273,4 +273,4 @@ func _spune(replici: PackedStringArray) -> void:
 
 
 func _asteapta(secunde: float) -> void:
-	await get_tree().create_timer(secunde).timeout
+	await get_tree().create_timer(secunde, false).timeout

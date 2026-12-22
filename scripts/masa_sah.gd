@@ -337,7 +337,7 @@ func _meci() -> void:
 			break
 		if rez != Sah.REZ_NIMIC:
 			_scrie("Draw")
-			await get_tree().create_timer(1.0).timeout
+			await get_tree().create_timer(1.0, false).timeout
 			await _spune(["Jean: A draw. Again."])
 			_sah.reseteaza()
 			_aseaza_piesele()
@@ -365,7 +365,7 @@ func _meci() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if not _abandon:
 		_scrie("Checkmate")
-		await get_tree().create_timer(1.4).timeout
+		await get_tree().create_timer(1.4, false).timeout
 	await _vedere(false, 0.6)
 	_sterge_hud()
 	jean.priveste_punct = Vector3.INF
@@ -399,14 +399,14 @@ func _gandeste() -> int:
 	# fără mână pe piese (owner 16.11): se uită la piesă, apoi la pătratul în care o mută; restul îl face _anima_mutarea
 	var a := Sah.de_la(m)
 	jean.priveste_punct = _poz(a)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	jean.priveste_punct = _poz(Sah.la(m))
 	_priveste_tabla_dupa()
 	return m
 
 
 func _priveste_tabla_dupa() -> void:
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	jean.priveste_punct = centru_tabla.global_position
 
 
@@ -565,7 +565,7 @@ func _platesti() -> void:
 	var mana := jean.nod_mana("S")
 	nota.reparent(mana)
 	jean.du_mana("S", jean.global_position + Vector3(0.12, 1.0, 0.1), 0.6)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	nota.queue_free()
 	jean.lasa_mana("S", 0.5)
 
@@ -646,7 +646,7 @@ func _foc() -> void:
 	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	t.tween_property(pusca, "transform", t0.translated_local(Vector3(0, 0.03, 0.08)).rotated_local(Vector3.RIGHT, 0.25), 0.07)
 	t.tween_property(pusca, "transform", t0, 0.35)
-	await get_tree().create_timer(0.06).timeout
+	await get_tree().create_timer(0.06, false).timeout
 	flacara.queue_free()
 	var t2 := create_tween()
 	t2.tween_property(lumina, "light_energy", 0.0, 0.18)
@@ -680,7 +680,7 @@ func _fum(punct: Vector3) -> void:
 	get_parent().add_child(fum)
 	fum.global_position = punct
 	fum.emitting = true
-	get_tree().create_timer(2.0).timeout.connect(fum.queue_free)
+	get_tree().create_timer(2.0, false).timeout.connect(fum.queue_free)
 
 
 func _sange(punct: Vector3, directie: Vector3) -> void:
@@ -705,7 +705,7 @@ func _sange(punct: Vector3, directie: Vector3) -> void:
 	get_parent().add_child(s)
 	s.global_position = punct
 	s.emitting = true
-	get_tree().create_timer(1.6).timeout.connect(s.queue_free)
+	get_tree().create_timer(1.6, false).timeout.connect(s.queue_free)
 
 
 ## Te împușcă (la „No” sau când pierzi pe viață): pușca scoasă și îndreptată spre tine, pompa, focul; cazi pe spate,
@@ -721,10 +721,10 @@ func _te_impusca() -> void:
 	await _tine_pusca(gura_sus + b * Vector3(0.8, 0.6, 0.0), gura_sus, 0.55)
 	await _c.priveste(jean.global_position + Vector3.UP * 1.15, 0.2)
 	await _pompeaza()
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	var piept := jean.global_position + b * Vector3(0.05, 1.05, 0.38)
 	await _tine_pusca(_cap.global_position, piept + b.z * 0.42 + b.x * 0.06, 0.3)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	await _foc()
 	# lovitura: ecranul se face roșu, capul zboară pe spate, cazi
 	var strat := CanvasLayer.new()
@@ -763,7 +763,7 @@ func _se_impusca() -> void:
 	var de_jos := barbie + jean.global_basis * Vector3(0.0, -0.8, 0.32)
 	await _tine_pusca(barbie + (barbie - de_jos), barbie, 0.9)
 	await _c.priveste(barbie, 0.4)
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.1, false).timeout
 	await _foc()
 	Stare.marcheaza(MARCAJ_MORT)
 	activ = false
@@ -775,11 +775,11 @@ func _se_impusca() -> void:
 	_cadavru = Ragdoll.din_model(jean.get_node("Model"), (Vector3.UP * 0.35 - jean.global_basis.z).normalized() * 4.5)
 	# îi sare cheia din buzunarul de la piept și cade pe tablă
 	_pune_cheia(jean.global_position + jean.global_basis * Vector3(0.1, 1.0, 0.15))
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	Sunet.reda_la(SUNET_CADERE, jean.global_position + Vector3.UP * 0.6, Sunet.VOLUM_EFECTE, 0.05)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	await _dispare_jean(1.5)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	_ridica_te()
 
 

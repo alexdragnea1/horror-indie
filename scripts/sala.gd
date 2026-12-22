@@ -35,7 +35,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	while Tranzitie.activa:
 		await get_tree().process_frame
-	await get_tree().create_timer(intarziere_sarcina).timeout
+	await get_tree().create_timer(intarziere_sarcina, false).timeout
 	if not Stare.e_marcat(marcaj_antrenat) and Stare.sarcina != sarcina:
 		Stare.seteaza_sarcina(sarcina)
 

@@ -57,7 +57,7 @@ func interactioneaza() -> void:
 	var usa := to_global(Vector3(0.48, 1.45, 0.0))
 	Sunet.reda_la(SUNET_CIOCANIT, usa, Sunet.VOLUM_EFECTE, 0.05)
 	await c.priveste(usa, 0.5)
-	await get_tree().create_timer(asteptare).timeout
+	await get_tree().create_timer(asteptare, false).timeout
 	# se deschide: lumina de la oglinda de machiaj, demonul în prag
 	_demon.visible = true
 	_demon.privire = get_tree().get_first_node_in_group("jucator").get_node("Cap")
@@ -71,7 +71,7 @@ func interactioneaza() -> void:
 		Dialog.spune([replica])
 		Sunet.reda_la(SUNET_VOCE_DEMON, _demon.global_position + Vector3.UP * 1.7, Sunet.VOLUM_EFECTE, 0.0)
 		var taci := func() -> void: _demon.vorbeste = false
-		get_tree().create_timer(replica.length() / 45.0).timeout.connect(taci)
+		get_tree().create_timer(replica.length() / 45.0, false).timeout.connect(taci)
 		await Dialog.terminat
 		_demon.vorbeste = false
 	# trântește ușa
@@ -81,7 +81,7 @@ func interactioneaza() -> void:
 	Sunet.reda_la(SUNET_TRANTIT, usa, Sunet.VOLUM_EFECTE + 3.0, 0.05)
 	_lumina.light_energy = 0.0
 	_demon.visible = false
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	c.opreste()
 	_in_curs = false
 

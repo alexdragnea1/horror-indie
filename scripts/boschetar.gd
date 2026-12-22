@@ -92,7 +92,7 @@ func _vraja() -> void:
 	scantei.gravity = Vector3.ZERO
 	scantei.emitting = true
 	create_tween().tween_property(lumina, "light_energy", 3.0, 1.6)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	# globul zboară din palmă în pieptul tău
 	scantei.emitting = false
 	var piept := jucator.global_position + Vector3.UP * 1.1
@@ -126,11 +126,11 @@ func _vraja() -> void:
 	var stinge := create_tween()
 	stinge.tween_property(aura, "light_energy", 0.0, 1.4).set_trans(Tween.TRANS_SINE)
 	stinge.tween_callback(aura.queue_free)
-	get_tree().create_timer(2.0).timeout.connect(urca.queue_free)
+	get_tree().create_timer(2.0, false).timeout.connect(urca.queue_free)
 	# lasă mâna jos
 	var jos := create_tween().set_trans(Tween.TRANS_SINE)
 	jos.tween_property(brat, "rotation:x", repaus.x, 0.8)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	lumina.queue_free()
 	scantei.queue_free()
 	c.queue_free()

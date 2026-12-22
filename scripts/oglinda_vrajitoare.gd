@@ -149,7 +149,7 @@ func _scena() -> void:
 		var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		t.tween_property(jucator, "global_position", loc, 0.7)
 	await c.priveste(global_position, 0.7)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	# apare: oglinda se întunecă pe pixeli, iar fața vine din adânc spre sticlă
 	_vedere.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_ecran.visible = true
@@ -159,7 +159,7 @@ func _scena() -> void:
 	ap.tween_method(_seteaza_vizibil, 0.0, 1.0, 0.9)
 	ap.tween_property(_vrajitoare, "position:z", 0.0, 1.4).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	await ap.finished
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	Dialog.spune(replici_oglinda)
 	await Dialog.terminat
 	# dispare: se trage înapoi în adânc și se stinge pe pixeli
@@ -173,7 +173,7 @@ func _scena() -> void:
 	if lumina:
 		lumina.light_color = _culoare_lumina
 		lumina.light_energy = _energie_lumina
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	if jucator:
 		jucator.seteaza_purtat(false)
 	await c.opreste()

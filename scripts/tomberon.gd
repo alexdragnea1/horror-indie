@@ -45,11 +45,11 @@ func interactioneaza() -> void:
 		t.tween_property(_capac, "rotation:x", deschidere - 0.08, 0.12)
 		t.tween_property(_capac, "rotation:x", deschidere, 0.18)
 	await t.finished
-	await get_tree().create_timer(0.2).timeout
-	Stare.adauga_obiect(id_obiect, nume_obiect)
+	await get_tree().create_timer(0.2, false).timeout
+	Stare.da_obiect(id_obiect, nume_obiect)  # (dacă ți-ai umplut inventarul între timp, cade pe jos)
 	Stare.marcheaza(marcaj)
 	folosit.emit()
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	# îl lași să cadă: trântit
 	t = create_tween()
 	t.tween_property(_capac, "rotation:x", 0.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

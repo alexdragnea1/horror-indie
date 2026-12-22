@@ -70,7 +70,7 @@ func _ready() -> void:
 		while Tranzitie.activa:
 			await get_tree().process_frame
 		# cât se citește titlul cu ora
-		await get_tree().create_timer(3.5).timeout
+		await get_tree().create_timer(3.5, false).timeout
 		if sarcina_sosire != "" and not Stare.e_marcat(ScutJucator.MARCAJ):
 			Stare.seteaza_sarcina(sarcina_sosire)
 

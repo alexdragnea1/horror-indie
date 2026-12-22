@@ -151,5 +151,5 @@ func _explodeaza(punct: Vector3, normala: Vector3, tinta: Object) -> void:
 	_dara.reparent(get_tree().current_scene)
 	_dara.global_position = poz
 	_dara.emitting = false
-	get_tree().create_timer(_dara.lifetime + 0.2).timeout.connect(_dara.queue_free)
+	get_tree().create_timer(_dara.lifetime + 0.2, false).timeout.connect(_dara.queue_free)
 	queue_free()

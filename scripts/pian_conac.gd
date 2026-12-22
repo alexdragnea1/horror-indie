@@ -80,7 +80,7 @@ func interactioneaza() -> void:
 	t.tween_property(cap, "position:y", inaltime, 0.6)
 	t.tween_property(cap, "rotation:x", 0.0, 0.6)
 	t.tween_property(self, "acoperire", 0.0, 3.0)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	jucator.seteaza_purtat(false)
 	Stare.meniu_deschis = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

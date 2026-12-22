@@ -121,12 +121,12 @@ func _moare(directie: Vector3, forta: float) -> void:
 	var impuls := (spate * 0.8 + orizontal * 0.2 + Vector3.UP * 0.15).normalized() * forta
 	_cadavru = Ragdoll.din_model(_model, impuls, ["Ochi"])
 	if forta > 0.0:
-		await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.45, false).timeout
 		if is_instance_valid(_cadavru):
 			Sunet.reda_la(sunet_cadere, _cadavru.centru(), Sunet.VOLUM_EFECTE, 0.05)
 	var asteptat := 0.0
 	while is_instance_valid(_cadavru) and asteptat < 3.0 and not (asteptat > 0.6 and _cadavru.s_a_oprit()):
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 		asteptat += 0.2
 	if is_instance_valid(_cadavru):
 		_cadavru.pune_ridicare(id_cadavru, nume_cadavru, indiciu_cadavru).folosit.connect(_luata)

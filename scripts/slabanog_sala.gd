@@ -36,8 +36,8 @@ func _ciclu() -> void:
 		# tremură sus (1 kg!)
 		for k in 6:
 			tinta.position = Vector3(sus.x * s + randf_range(-0.012, 0.012), sus.y + randf_range(-0.015, 0.01), sus.z)
-			await get_tree().create_timer(0.07).timeout
+			await get_tree().create_timer(0.07, false).timeout
 		await om.lasa_mana(l, 1.0)
 		tinta.queue_free()
-		await get_tree().create_timer(randf_range(pauza.x, pauza.y)).timeout
+		await get_tree().create_timer(randf_range(pauza.x, pauza.y), false).timeout
 		l = "S" if l == "D" else "D"

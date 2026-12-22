@@ -133,7 +133,7 @@ func _incearca() -> void:
 	Sunet.reda_la(SUNET_PRINS, _sabie.global_position, Sunet.VOLUM_EFECTE - 4.0, 0.05)
 	for m in _maini:
 		m.visible = true
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	# minijocul
 	_fa_ui()
 	_progres = 0.0
@@ -252,7 +252,7 @@ func _praf(cu_scantei: bool) -> void:
 	get_tree().current_scene.add_child(p)
 	p.global_position = _fanta()
 	p.emitting = true
-	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
+	get_tree().create_timer(0.8, false).timeout.connect(p.queue_free)
 
 
 ## Unde intră lama în piatră (vârful pietrei, sub mâner).
@@ -264,14 +264,14 @@ func _esec(c: Cutscena, jucator: CharacterBody3D) -> void:
 	# alunecă la loc, cu bufnitură și praf
 	var t := create_tween()
 	t.tween_property(_sabie, "position", Vector3(0, inaltime_maner, 0), 0.18).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	await get_tree().create_timer(0.1).timeout
+	await get_tree().create_timer(0.1, false).timeout
 	Sunet.reda_la(SUNET_CADE, _sabie.global_position, Sunet.VOLUM_EFECTE, 0.05)
 	Zguduire.porneste(jucator.get_node("Cap/Camera3D") as Camera3D, 0.03, 0.35)
 	_praf(false)
 	_praf(false)
 	var stingere := create_tween()
 	stingere.tween_method(_crapaturi, _progres, 0.0, 0.6)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	for m in _maini:
 		m.visible = false
 	Dialog.spune(replici_esec)
@@ -317,7 +317,7 @@ func _succes(c: Cutscena, jucator: CharacterBody3D) -> void:
 	await t2.finished
 	c.priveste(global_position + sus + Vector3(0, 0.15, 0), 0.5)
 	# 2. plutește deasupra pietrei și se întoarce cu vârful în sus; focul verde o cuprinde, lumina pulsează
-	await get_tree().create_timer(0.15).timeout
+	await get_tree().create_timer(0.15, false).timeout
 	Sunet.reda(SUNET_BLESTEM, Sunet.VOLUM_EFECTE, 0.0)
 	var foc := SabieBlestemata.foc_pe_lama(_model_sabie, 90, 0.9)
 	(foc.mesh as QuadMesh).size = Vector2.ONE * 0.12
@@ -337,7 +337,7 @@ func _succes(c: Cutscena, jucator: CharacterBody3D) -> void:
 	var puls := create_tween().set_loops(8)
 	puls.tween_method(_rune, 0.6, 1.6, 0.22)
 	puls.tween_method(_rune, 1.6, 0.9, 0.23)
-	await get_tree().create_timer(3.75).timeout
+	await get_tree().create_timer(3.75, false).timeout
 	# 3. flacăra mare (odată cu sunetul de la 4,2 s): explozie, fulger verde, zguduire
 	SabieBlestemata.explozie_verde(self, _sabie.global_position, 2.2)
 	_fulger_ecran(VERDE, 0.6, 0.5)
@@ -345,7 +345,7 @@ func _succes(c: Cutscena, jucator: CharacterBody3D) -> void:
 	var f := create_tween()
 	f.tween_property(lumina, "light_energy", 8.0, 0.08)
 	f.tween_property(lumina, "light_energy", 3.0, 0.5)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	# 4. zboară în mâna ta
 	var tinta := camera.global_transform * Vector3(0.25, -0.32, -0.6)
 	var zbor := create_tween().set_parallel()
@@ -365,7 +365,7 @@ func _succes(c: Cutscena, jucator: CharacterBody3D) -> void:
 	_porneste_fum()
 	var stins := create_tween()
 	stins.tween_method(_crapaturi, 1.0, 0.35, 2.0)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	Dialog.spune(replici_succes)
 	await Dialog.terminat
 	Arma.in_scena = false

@@ -113,7 +113,7 @@ func _process(delta: float) -> void:
 	# după ce a ieșit de tot ultimul rând pe sus
 	if not _plecat and _coloana.position.y + _coloana.size.y < -10.0:
 		_plecat = true
-		await get_tree().create_timer(pauza_final).timeout
+		await get_tree().create_timer(pauza_final, false).timeout
 		_la_meniu()
 
 

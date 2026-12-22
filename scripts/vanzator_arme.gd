@@ -225,7 +225,7 @@ func _vinde(o: Dictionary, jaf := false) -> void:
 		arma.add_child(prinza_s)
 		prinza_s.position = PRINZA_S[o.raft]
 		om.du_mana(mana_teava, prinza_s, 0.6)
-	await get_tree().create_timer(0.65).timeout
+	await get_tree().create_timer(0.65, false).timeout
 	t = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_property(arma, "global_position", arma.global_position + Vector3(0, 0.06, 0.18), 0.35)
 	await t.finished
@@ -251,7 +251,7 @@ func _vinde(o: Dictionary, jaf := false) -> void:
 	om.lasa_mana(mana_maner, 0.5)
 	if prinza_s:
 		om.lasa_mana(mana_teava, 0.5)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	await _spune(replici_dupa_jaf if jaf else replici_dupa)
 	# 6. o iei: vine spre tine și intră în inventar, deja în mână (la jaf, Fireball-ul de până acum o lasă locul)
 	_coboara_fireball()
@@ -312,7 +312,7 @@ func _mergi(unde: Vector3, unghi: float, durata: float) -> void:
 	t.tween_method(misca, 0.0, 1.0, durata)
 	for i in pasi:
 		Sunet.reda_la(SUNET_PASI[i % SUNET_PASI.size()], om.global_position, Sunet.VOLUM_PASI - 2.0, 0.1)
-		await get_tree().create_timer(durata / pasi).timeout
+		await get_tree().create_timer(durata / pasi, false).timeout
 	if t.is_running():
 		await t.finished
 

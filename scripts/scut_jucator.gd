@@ -229,7 +229,7 @@ func _ridica_stapanit() -> void:
 	forma.tween_property(self, "_tremur", 0.2, 0.08)
 	forma.chain().tween_property(self, "_tremur", 0.0, 0.15)
 	await forma.finished
-	await get_tree().create_timer(maxf(durata - 0.6, 0.1)).timeout
+	await get_tree().create_timer(maxf(durata - 0.6, 0.1), false).timeout
 	if not is_inside_tree():
 		return
 	var stins := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
@@ -278,13 +278,13 @@ func _ridica_prima_data() -> void:
 	var ramas := durata - 0.4
 	while ramas > 0.45:
 		var pas := randf_range(0.35, 0.7)
-		await get_tree().create_timer(minf(pas, ramas - 0.4)).timeout
+		await get_tree().create_timer(minf(pas, ramas - 0.4), false).timeout
 		ramas -= pas
 		if not is_inside_tree():
 			return
 		if randf() < 0.55:
 			_seteaza_parametru(putere * randf_range(0.25, 0.5), "putere")
-			await get_tree().create_timer(0.05).timeout
+			await get_tree().create_timer(0.05, false).timeout
 			_seteaza_parametru(putere, "putere")
 	# 4. nu mai poți: pâlpâie, crapă și se sparge
 	var final := create_tween()
@@ -327,7 +327,7 @@ func _scapa() -> void:
 	_sfera.visible = false
 	_lumina.visible = false
 	_mat.set_shader_parameter("lovit", 0.0)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 
 
 ## O vrajă / un glonț a lovit scutul: fulgeră alb o clipă.
@@ -357,7 +357,7 @@ func _cioburi() -> void:
 	c.radial_accel_max = 10.0
 	c.gravity = Vector3(0, -5.0, 0)
 	c.emitting = true
-	get_tree().create_timer(1.5).timeout.connect(c.queue_free)
+	get_tree().create_timer(1.5, false).timeout.connect(c.queue_free)
 
 
 # ---------------------------------------------------------------- „Press Ctrl to use shield”

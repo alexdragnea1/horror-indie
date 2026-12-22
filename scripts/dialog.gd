@@ -50,6 +50,8 @@ var _optiuni: HBoxContainer
 var _optiuni_sus: HBoxContainer
 var _flag_text: int  # cum stă replica în casetă (pe două rânduri de butoane o urcăm sus)
 var _cu_optiuni := false
+## Crește la `inchide()`: o întrebare rămasă fără răspuns știe că nu mai e a ei.
+var _generatie := 0
 ## Stilul casetei: cu butoane, replica coboară sub eticheta cu numele (marginea de sus crește).
 var _stil: StyleBoxFlat
 const MARGINE := 6
@@ -226,8 +228,11 @@ func intreaba(replica: String, optiuni: PackedStringArray, dezactivate: Array = 
 	else:
 		spune(PackedStringArray([replica]))
 	_cu_optiuni = true
+	var generatie := _generatie
 	while _text.visible_ratio < 1.0:
 		await get_tree().process_frame
+		if generatie != _generatie:
+			return -1
 	for copil in _optiuni.get_children() + _optiuni_sus.get_children():
 		# scos imediat: altfel butonul vechi (șters abia la sfârșitul cadrului) e încă primul și primește focusul
 		copil.get_parent().remove_child(copil)
@@ -267,18 +272,35 @@ func intreaba(replica: String, optiuni: PackedStringArray, dezactivate: Array = 
 			(b as Button).grab_focus.call_deferred()
 			break
 	var ales: int = await _ales
+	if generatie != _generatie:
+		return ales  # întrebarea veche, închisă cu `inchide()`: răspunsul e al alteia
+	Stare.meniu_deschis = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_ascunde_tot()
+	terminat.emit()
+	return ales
+
+
+func _ascunde_tot() -> void:
 	_optiuni.hide()
 	_optiuni_sus.hide()
 	_text.size_flags_vertical = _flag_text
 	_stil.content_margin_top = MARGINE
 	_cu_optiuni = false
-	Stare.meniu_deschis = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_panou.hide()
 	_eticheta.hide()
 	_panou.offset_top = -64
 	_eticheta.offset_top = -79
 	_eticheta.offset_bottom = -64
 	activ = false
-	terminat.emit()
-	return ales
+
+
+## Oprește conversația fără să anunțe pe nimeni (o cheamă Tranzitie la schimbarea scenei: cine o aștepta nu mai e).
+func inchide() -> void:
+	if not activ:
+		return
+	_generatie += 1
+	if _tween:
+		_tween.kill()
+	_text.visible_ratio = 1.0
+	_ascunde_tot()

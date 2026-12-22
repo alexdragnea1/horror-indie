@@ -379,8 +379,8 @@ func _scrie_tu(continut: String) -> void:
 		var pauza := 1.0 / LITERE_PE_SECUNDA * randf_range(0.6, 1.5)
 		if continut[i] == " ":
 			pauza *= 1.6
-		await get_tree().create_timer(pauza).timeout
-	await get_tree().create_timer(0.35).timeout
+		await get_tree().create_timer(pauza, false).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	# apeși pe săgeată
 	var t := create_tween()
 	t.tween_property(_trimite, "scale", Vector2(0.8, 0.8), 0.06)
@@ -395,7 +395,7 @@ func _scrie_tu(continut: String) -> void:
 
 
 func _asteapta(secunde: float) -> void:
-	await get_tree().create_timer(secunde).timeout
+	await get_tree().create_timer(secunde, false).timeout
 
 
 # ---------------------------------------------------------------- toată scena

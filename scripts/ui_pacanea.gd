@@ -422,7 +422,7 @@ func _gamble() -> void:
 	for k in 8:
 		_carte_gamble.texture = Carti.textura(randi() % 52) if k % 2 else Carti.spate()
 		Sunet.reda(SUNET_CARTE, Sunet.VOLUM_EFECTE - 6.0, 0.1, &"Interfata")
-		await get_tree().create_timer(0.07).timeout
+		await get_tree().create_timer(0.07, false).timeout
 	_carte_gamble.texture = Carti.textura(carte)
 	if Carti.e_rosie(carte) == (alegere == 0):
 		_castig *= 2
@@ -434,7 +434,7 @@ func _gamble() -> void:
 		_eticheta_mesaj.text = "Lost."
 	_linii_castig.clear()
 	_linii_desen.queue_redraw()
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	_panou_gamble.hide()
 	_ruleaza = false
 	_actualizeaza()

@@ -123,12 +123,12 @@ func _cumpara(id: String) -> void:
 		Sunet.reda_la(SUNET_CADAVRU, tinta.origin, Sunet.VOLUM_EFECTE, 0.05)
 	else:
 		Sunet.reda_la(SUNET_ARMA if id in ARME else SUNET_OBIECT, tinta.origin, Sunet.VOLUM_EFECTE - 1.0, 0.05)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	# 2. se uită la el: obiectul îl ridică în fața ochilor, cadavrul doar îl privește lung
 	om.priveste_punct = tinta.origin
 	om.privire = null
 	if cadavru:
-		await get_tree().create_timer(1.4).timeout
+		await get_tree().create_timer(1.4, false).timeout
 		await _trage_dupa_tejghea(obiect)
 	elif id == "bomboana":
 		await _mananca_bomboana(obiect, jucator)
@@ -137,7 +137,7 @@ func _cumpara(id: String) -> void:
 	om.priveste_punct = Vector3.INF
 	om.privire = jucator.get_node("Cap")
 	# 3. numără banii (de sub tejghea) și ți-i pune pe tejghea
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.2, false).timeout
 	var teanc := _teanc(clampi(pret / 20 + 1, 1, 6))
 	var sub := om.global_position + om.global_basis * Vector3(0.22, 0.8, 0.12)
 	await om.du_mana("S", sub, 0.45)
@@ -150,7 +150,7 @@ func _cumpara(id: String) -> void:
 	t.tween_property(teanc, "global_transform", Transform3D(Basis(Vector3.UP, 0.3), plata.global_position + Vector3.UP * 0.004), 0.15)
 	Sunet.reda_la(SUNET_BANI, plata.global_position, Sunet.VOLUM_EFECTE, 0.05)
 	om.lasa_mana("S", 0.5)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	await _spune(replici_cadavru if cadavru else (replici_bomboana if id == "bomboana" else replici_dupa))
 	# 4. iei banii: vin spre tine și intră în cash
 	teanc.reparent(camera, true)
@@ -214,7 +214,7 @@ func _mananca_bomboana(obiect: Node3D, jucator: Node3D) -> void:
 	var ochi := om.gura() + om.global_basis * Vector3(0.04, 0.06, 0.3)
 	om.priveste_punct = ochi
 	await om.du_mana("D", ochi, 0.6)
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	# în gură, cu ambalaj cu tot, cu ochii la tine
 	om.priveste_punct = Vector3.INF
 	om.privire = jucator.get_node("Cap")
@@ -223,11 +223,11 @@ func _mananca_bomboana(obiect: Node3D, jucator: Node3D) -> void:
 	Sunet.reda_la(SUNET_RONTA, om.gura(), Sunet.VOLUM_EFECTE, 0.05, 0.85)
 	om.lasa_mana("D", 0.5)
 	for pas in [[0.4, 0.8, -3.0], [0.4, 0.75, -6.0], [0.45, 0.7, -9.0]]:  # [pauză, înălțime, volum]
-		await get_tree().create_timer(pas[0]).timeout
+		await get_tree().create_timer(pas[0], false).timeout
 		Sunet.reda_la(SUNET_RONTA, om.gura(), Sunet.VOLUM_EFECTE + pas[2], 0.0, pas[1])
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	Voma.sunet(Voma.SUNET_STOMAC, om.gura(), 2.0, 0.85)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	# greața: trunchiul se smucește de două ori în față
 	Voma.sunet(Voma.SUNET_GREATA, om.gura(), 0.0, 0.85)
 	await _apleaca(0.3, 0.12)
@@ -246,7 +246,7 @@ func _mananca_bomboana(obiect: Node3D, jucator: Node3D) -> void:
 		sus.tween_property(om, "aplecare", 0.55, 0.13)
 		await v.jet(om.gura() + om.global_basis * Vector3(0, -0.04, 0.06), om.global_basis * Vector3(0, -0.5, 0.35) * val[1], val[0])
 		sus.kill()
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 	v.opreste()
 	Voma.sunet(Voma.SUNET_TUSE, om.gura(), 0.0, 0.85)
 	await _apleaca(0.0, 0.8)
@@ -273,7 +273,7 @@ func _trage_dupa_tejghea(obiect: Node3D) -> void:
 		prinze.append(m)
 	om.du_mana("D", prinze[0], 0.55)
 	await om.du_mana("S", prinze[1], 0.55)
-	await get_tree().create_timer(0.15).timeout
+	await get_tree().create_timer(0.15, false).timeout
 	# „spre el” = spre spatele tejghelei: jumătatea drumului dintre tejghea și el
 	var margine := pe_tejghea.global_position.lerp(om.global_position, 0.75)
 	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

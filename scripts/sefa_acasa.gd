@@ -29,7 +29,7 @@ func interactioneaza() -> void:
 	if Dialog.activ:
 		await Dialog.terminat
 	Stare.marcheaza(marcaj_dupa)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	await _dispare()
 	if sarcina_noua != "":
 		Stare.seteaza_sarcina(sarcina_noua)
@@ -41,7 +41,7 @@ func _dispare() -> void:
 	var tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(brat, "rotation", Vector3(-1.1, 0.0, -0.35), 0.45)
 	await tween.finished
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	Sunet.reda_la(SUNET_MATURA, global_position + Vector3.UP, Sunet.VOLUM_EFECTE, 0.05)
 	for inaltime in [0.3, 0.9, 1.5]:
 		_fum(global_position + Vector3.UP * inaltime)

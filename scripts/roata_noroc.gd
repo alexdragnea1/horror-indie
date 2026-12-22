@@ -5,10 +5,12 @@ extends Interactabil
 ## se oprește pe una din cele 5 felii, cu șanse egale (`randi() % 5`):
 ##   Gri = Knife, Verde = Shotgun, Albastru = Swift Boots (`ID_GHETE`: cât le ai în inventar mergi și fugi cu
 ##   `BONUS_GHETE` = 30% mai repede, vezi jucator.gd), Mov = AK-47, Portocaliu = Gauntlet (350 pe lovitură la bossi).
-## Arma intră în inventar și o ții în mână (ghetele doar în inventar); cu inventarul plin rămâne pe jos în fața roții.
+## Arma intră în inventar și o ții în mână (ghetele doar în inventar); cu inventarul plin îți cade la picioare.
 ## Modelul: roata.glb (`Disc` se rotește pe Z, feliile `Seg*` primesc culorile `CULORI`, `Limba`).
 
 const MARCAJ := "a_invartit_roata"
+## Pus cât se învârte și scos când ai primit premiul: dacă închizi jocul la mijloc, îl primești când revii în pivniță.
+const MARCAJ_DE_DAT := "roata_premiu_de_dat"
 const FELII := ["SegGri", "SegVerde", "SegAlbastru", "SegMov", "SegPortocaliu"]
 const CULORI := [Color(0.48, 0.48, 0.5), Color(0.2, 0.62, 0.26), Color(0.2, 0.36, 0.86), Color(0.56, 0.24, 0.78),
 	Color(0.96, 0.5, 0.14)]
@@ -52,6 +54,8 @@ func _ready() -> void:
 	if Stare.e_marcat(MARCAJ):
 		# rămâne oprită pe felia ieșită
 		_disc.rotation.z = int(Stare.valoare_marcaj(MARCAJ, 0)) * FELIE
+		if Stare.e_marcat(MARCAJ_DE_DAT):
+			_da_premiul_ramas()
 
 
 func poate_fi_folosit() -> bool:
@@ -66,6 +70,8 @@ func interactioneaza() -> void:
 	var rezultat := randi() % 5
 	# marcat înainte să se învârtă: dacă ieși din joc la mijloc, nu mai primești încă o încercare
 	Stare.marcheaza(MARCAJ, rezultat)
+	Stare.marcheaza(MARCAJ_DE_DAT)
+	Salvare.salveaza(false)  # acum, nu după scenă (salvarea automată așteaptă Cutscena)
 	var c := Cutscena.porneste(self)
 	await c.priveste(_disc.global_position, 0.6)
 	Sunet.reda_la(SUNET_START, _disc.global_position, Sunet.VOLUM_EFECTE - 4.0, 0.05)
@@ -83,14 +89,24 @@ func interactioneaza() -> void:
 			_limba_tresare = 1.0
 			Sunet.reda_la(SUNET_CLIC, _limba.global_position, Sunet.VOLUM_EFECTE - 8.0, 0.15), 0.0, 1.0, durata)
 	await t.finished
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	Sunet.reda(SUNET_CASTIG, Sunet.VOLUM_EFECTE - 3.0, 0.0)
 	await _arata_rezultat(rezultat)
 	var premiu: Array = PREMII[rezultat]
 	_da_arma(premiu[0], premiu[1])
-	await get_tree().create_timer(0.4).timeout
+	Stare.marcaje.erase(MARCAJ_DE_DAT)
+	await get_tree().create_timer(0.4, false).timeout
 	await c.opreste()
 	_in_curs = false
+
+
+func _da_premiul_ramas() -> void:
+	await get_tree().process_frame  # (scena încă se construiește)
+	while Tranzitie.activa:
+		await get_tree().process_frame
+	var premiu: Array = PREMII[int(Stare.valoare_marcaj(MARCAJ, 0))]
+	Stare.marcaje.erase(MARCAJ_DE_DAT)
+	_da_arma(premiu[0], premiu[1])
 
 
 ## A câta țintă (între felii) a trecut de limbă, după rotație: se schimbă la fiecare 72°.
@@ -128,34 +144,13 @@ func _arata_rezultat(i: int) -> void:
 	var t := create_tween().set_parallel()
 	t.tween_property(e, "modulate:a", 1.0, 0.25)
 	t.tween_property(e, "scale", Vector2.ONE, 0.35).from(Vector2.ONE * 1.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	await get_tree().create_timer(1.8).timeout
+	await get_tree().create_timer(1.8, false).timeout
 	var t2 := create_tween()
 	t2.tween_property(e, "modulate:a", 0.0, 0.5)
 	t2.tween_callback(strat.queue_free)
 
 
 func _da_arma(id: String, nume: String) -> void:
-	if Stare.adauga_obiect(id, nume):
-		if id != ID_GHETE:  # ghetele nu se țin în mână: merg cât le ai în inventar
-			Stare.tine_in_mana(id)
-		return
-	# inventarul plin: arma rămâne pe jos, în fața roții
-	var obiect := ObiectLuat.new()
-	obiect.id_obiect = id
-	obiect.nume_obiect = nume
-	obiect.indiciu = "[E] Take the %s" % nume
-	var forma := CollisionShape3D.new()
-	var cutie := BoxShape3D.new()
-	cutie.size = Vector3(0.5, 0.15, 0.3)
-	forma.shape = cutie
-	forma.position.y = 0.07
-	obiect.add_child(forma)
-	var model := ObiecteLume.model(id)
-	obiect.add_child(model)
-	var jos: Vector3 = ObiecteLume.MODELE.get(id, {}).get("jos", Vector3.ZERO)
-	model.rotation = jos
-	model.position.y = ObiecteLume.MODELE.get(id, {}).get("ridicare", 0.03)
-	get_parent().add_child(obiect)
-	obiect.global_position = global_position + global_basis.z * 0.8
-	obiect.global_rotation.y = global_rotation.y + 0.4
-
+	# cu inventarul plin îți cade la picioare (Stare.da_obiect o ține minte: înainte dispărea dacă plecai din pivniță)
+	if Stare.da_obiect(id, nume) and id != ID_GHETE:  # ghetele nu se țin în mână: merg cât le ai în inventar
+		Stare.tine_in_mana(id)

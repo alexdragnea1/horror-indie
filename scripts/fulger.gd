@@ -118,10 +118,10 @@ func _pilpaie(putere: float) -> void:
 	for pas in [[true, e, 0.06], [false, e * 0.2, 0.05], [true, e * 0.8, 0.07], [false, e * 0.1, 0.04], [true, e * 0.6, 0.05]]:
 		_mesh.visible = pas[0]
 		_lumina.light_energy = pas[1]
-		await get_tree().create_timer(pas[2]).timeout
+		await get_tree().create_timer(pas[2], false).timeout
 	var t := create_tween().set_parallel()
 	t.tween_property(_lumina, "light_energy", 0.0, 0.4)
 	t.tween_property(_mat, "albedo_color:a", 0.0, 0.3)
 	await t.finished
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	queue_free()

@@ -7,6 +7,9 @@ extends CanvasLayer
 ##   c.opreste()
 ## Dacă se schimbă scena (Tranzitie), benzile pleacă odată cu ea; `opreste()` nu mai e nevoie.
 
+## Grupul în care stă cât e pe ecran: salvarea automată o așteaptă să se termine (Salvare), altfel ai putea relua jocul
+## din mijlocul ei, cu obiectele deja luate și fără ce primeai la sfârșit.
+const GRUP := &"cutscena"
 ## Cât din înălțimea ecranului acoperă fiecare bandă.
 const BANDA := 0.11
 
@@ -23,10 +26,12 @@ static func porneste(nod: Node) -> Cutscena:
 
 
 func _ready() -> void:
+	add_to_group(GRUP)
 	layer = 9  # sub dialog (10), peste HUD (5): replicile se văd peste benzi
 	_jucator = get_tree().get_first_node_in_group("jucator") as Node3D
 	if _jucator:
 		_cap = _jucator.get_node("Cap")
+	Stare.inchide_ferestrele()
 	Stare.meniu_deschis = true
 	_sus = _banda(true)
 	_jos = _banda(false)

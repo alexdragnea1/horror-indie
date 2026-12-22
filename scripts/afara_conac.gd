@@ -137,10 +137,10 @@ func _felinare() -> void:
 func stinge_felinarele(animat: bool) -> void:
 	for i in _flacari.size():
 		if animat:
-			await get_tree().create_timer(randf_range(0.12, 0.3)).timeout
+			await get_tree().create_timer(randf_range(0.12, 0.3), false).timeout
 			for k in 3:  # pâlpâie de câteva ori înainte să se stingă
 				_flacari[i].visible = k % 2 == 1
-				await get_tree().create_timer(0.06).timeout
+				await get_tree().create_timer(0.06, false).timeout
 		_flacari[i].visible = false
 		var model := _modele_felinare[i]
 		var flacara := model.get_node_or_null("Lumini") as GeometryInstance3D

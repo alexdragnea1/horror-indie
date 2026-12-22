@@ -88,16 +88,26 @@ const JAR_NORMAL := 1.6
 const JAR_TRAS := 4.0
 ## O scenă din cod îl poate ține la vedere cât e Stare.meniu_deschis (ex. mătura pusă jos la antrenament).
 static var in_scena := false
+## Adevărat cât mănânci / bei / fumezi: inventarul (Stare) și E (jucator.gd) așteaptă, altfel puteai arunca sau pune pe
+## raft obiectul în timp ce îl consumi.
+static var foloseste := false
 
 var _id := ""
 var _model: Node3D
 var _jos := 1.0  # 0 = în mână, 1 = lăsat jos (nu se vede)
 var _timp := 0.0
-var _mananca := false
+var _mananca := false:
+	set(v):
+		_mananca = v
+		foloseste = v
 ## Țigara din mână e aprinsă (o stingi când o pui deoparte: data viitoare aprinzi alta).
 var _aprinsa := false
 var _lumina_jar: OmniLight3D
 var _fum_jar: CPUParticles3D
+
+
+func _exit_tree() -> void:
+	foloseste = false
 
 
 func _process(delta: float) -> void:
@@ -155,7 +165,7 @@ func _schimba(id: String) -> void:
 	_aprinsa = false
 	if is_instance_valid(_fum_jar):
 		_fum_jar.emitting = false
-		get_tree().create_timer(2.0).timeout.connect(_fum_jar.queue_free)
+		get_tree().create_timer(2.0, false).timeout.connect(_fum_jar.queue_free)
 	_fum_jar = null
 	_lumina_jar = null
 	_id = id
@@ -248,7 +258,7 @@ func _mananca_acum() -> void:
 		c.tween_property(ambalaj, "global_position", cadere, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		c.tween_property(ambalaj, "rotation", ambalaj.rotation + Vector3(2.0, 1.0, 3.0), 0.5)
 		c.chain().tween_callback(ambalaj.hide)
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	# 3. două mușcături: la gură, cronț (bomboana scade, capul tresare), înapoi puțin
 	for i in 2:
 		t = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -267,7 +277,7 @@ func _mananca_acum() -> void:
 	_model.hide()
 	# 4. o molfăi: încă două ronțăieli, tot mai înfundate
 	for pas in [[0.85, -5.0], [0.75, -9.0]]:  # [înălțime, volum]
-		await get_tree().create_timer(0.38).timeout
+		await get_tree().create_timer(0.38, false).timeout
 		Sunet.reda(SUNET_RONTA, Sunet.VOLUM_EFECTE + pas[1], 0.0, &"Efecte", pas[0])
 		_tresare(camera, 0.5)
 	var voma: bool = _date(id).get("voma", false)
@@ -275,6 +285,7 @@ func _mananca_acum() -> void:
 	_jos = 1.0
 	_schimba("")
 	visible = false
+	foloseste = false  # de aici mâinile sunt goale (greața vine abia peste câteva secunde)
 	if voma:
 		await _vomita(camera)
 	_mananca = false
@@ -286,15 +297,18 @@ func _vomita(camera: Camera3D) -> void:
 	var jucator := get_tree().get_first_node_in_group("jucator") as CharacterBody3D
 	if jucator == null:
 		return
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	Voma.sunet(Voma.SUNET_STOMAC)
-	await get_tree().create_timer(1.8).timeout
+	await get_tree().create_timer(1.8, false).timeout
+	# nu peste o conversație, un meniu, o tranziție sau altă scenă: vomiți după ce se termină
+	while Dialog.activ or Stare.meniu_deschis or Tranzitie.activa or not jucator.is_physics_processing():
+		await get_tree().process_frame
 	var c := Cutscena.porneste(self)
 	Voma.sunet(Voma.SUNET_GREATA)
 	_tresare(camera, 3.0)
-	await get_tree().create_timer(0.65).timeout
+	await get_tree().create_timer(0.65, false).timeout
 	_tresare(camera, 4.0)
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	await c.roteste(jucator.rotation.y, deg_to_rad(-50), 0.3)
 	var v := Voma.porneste(get_tree().current_scene, [jucator.get_rid()])
 	var inainte := -jucator.global_basis.z
@@ -308,10 +322,10 @@ func _vomita(camera: Camera3D) -> void:
 		tremur.tween_interval(0.2)
 		await v.jet(gura, (inainte * 1.3 + Vector3.DOWN * 0.6) * val[1], val[0])
 		tremur.kill()
-		await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.45, false).timeout
 	v.opreste()
 	Voma.sunet(Voma.SUNET_TUSE)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	await c.roteste(jucator.rotation.y, 0.0, 0.8)
 	Dialog.spune(PackedStringArray(["You: That wasn't very yummy.."]))
 	if Dialog.activ:
@@ -344,7 +358,7 @@ func _bea_acum() -> void:
 		c.tween_property(capac, "position", capac.position + Vector3(0.04, 0.12, 0.0), 0.25).set_ease(Tween.EASE_OUT)
 		c.tween_property(capac, "rotation", Vector3(2.5, 1.0, 3.0), 0.25)
 		c.chain().tween_callback(capac.hide)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	# la gură: sticla vine cu gâtul la buze și fundul în sus, spre dreapta (ca la bar, barman.gd)
 	var axa := Vector3(-0.28, -0.62, 0.73).normalized()
 	var buza := Vector3(0.02, -0.075, -0.1)
@@ -355,7 +369,7 @@ func _bea_acum() -> void:
 	await t.finished
 	for i in 2:
 		Sunet.reda(SUNET_INGHITITURA, Sunet.VOLUM_EFECTE - 1.0, 0.1)
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 	t = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_parallel()
 	t.tween_property(_model, "position", Vector3(0.06, -0.3, -0.3), 0.45)
 	t.tween_property(_model, "basis", Basis.IDENTITY, 0.45)
@@ -371,7 +385,7 @@ func _bea_acum() -> void:
 		EfectBeat.porneste(jucator, 6.0)
 	_mananca = false
 	if randf() < 0.6:
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 		Sunet.reda(SUNET_RAGAIT, Sunet.VOLUM_EFECTE - 3.0, 0.05)
 
 
@@ -387,7 +401,7 @@ func _fumeaza_acum() -> void:
 		t.tween_property(_model, "position", date.pozitie + JOS, 0.35)
 		await t.finished
 		Sunet.reda(SUNET_BRICHETA, Sunet.VOLUM_EFECTE, 0.05)
-		await get_tree().create_timer(0.38).timeout
+		await get_tree().create_timer(0.38, false).timeout
 		# flacăra brichetei, sub cadru: o lumină portocalie care pâlpâie de jos
 		var flacara := OmniLight3D.new()
 		flacara.light_color = Color(1.0, 0.62, 0.3)
@@ -401,7 +415,7 @@ func _fumeaza_acum() -> void:
 			p.tween_property(flacara, "light_energy", randf_range(0.6, 1.3), 0.1)
 		p.tween_property(flacara, "light_energy", 0.0, 0.15)
 		p.tween_callback(flacara.queue_free)
-		await get_tree().create_timer(0.55).timeout
+		await get_tree().create_timer(0.55, false).timeout
 		_aprinsa = true
 		_arata_varful()
 		t = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -422,7 +436,7 @@ func _fumeaza_acum() -> void:
 			create_tween().tween_method(aprinde, JAR_NORMAL, JAR_TRAS, 0.9)
 		if is_instance_valid(_lumina_jar):
 			create_tween().tween_property(_lumina_jar, "light_energy", 0.7, 0.9)
-		await get_tree().create_timer(1.1).timeout
+		await get_tree().create_timer(1.1, false).timeout
 		t = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_parallel()
 		t.tween_property(_model, "position", date.pozitie, 0.45)
 		t.tween_property(_model, "rotation", date.rotatie, 0.45)
@@ -431,7 +445,7 @@ func _fumeaza_acum() -> void:
 		if is_instance_valid(_lumina_jar):
 			t.tween_property(_lumina_jar, "light_energy", 0.25, 0.6)
 		await t.finished
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 		Sunet.reda(SUNET_SUFLAT, Sunet.VOLUM_EFECTE - 2.0, 0.05)
 		_sufla_fum(camera)
 	_mananca = false
@@ -489,7 +503,7 @@ func _sufla_fum(camera: Camera3D) -> void:
 	nor.damping_max = 0.6
 	nor.gravity = Vector3(0.0, 0.08, 0.0)
 	nor.emitting = true
-	get_tree().create_timer(2.0).timeout.connect(nor.queue_free)
+	get_tree().create_timer(2.0, false).timeout.connect(nor.queue_free)
 
 
 ## Particule de fum în lume (nu lipite de cameră): cercul moale de 16 px al armelor, gri, care se stinge.

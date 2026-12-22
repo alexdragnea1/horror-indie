@@ -119,16 +119,16 @@ func _lectia_ei() -> void:
 	var creste := create_tween().set_trans(Tween.TRANS_SINE)
 	creste.tween_property(minge, "marime_vizibila", 1.0, 1.1)
 	await creste.finished
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	# trage brațul puțin înapoi și îl aruncă înainte
 	var arunca := create_tween().set_trans(Tween.TRANS_SINE)
 	arunca.tween_property(brat, "rotation:x", ridicare_brat + 0.35, 0.22)
 	arunca.tween_property(brat, "rotation:x", ridicare_brat - 0.2, 0.09)
-	await get_tree().create_timer(0.27).timeout
+	await get_tree().create_timer(0.27, false).timeout
 	Sunet.reda_la(SUNET_ARUNCA, palma.global_position, Sunet.VOLUM_EFECTE, 0.05)
 	minge.lanseaza(_tinta() - minge.global_position, [get_rid(), jucator.get_rid()])
 	await _urmareste(minge)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	var coboara := create_tween().set_trans(Tween.TRANS_SINE)
 	coboara.tween_property(brat, "rotation", Vector3.ZERO, 0.6)
 	distanta_privire = privire_dupa
@@ -153,14 +153,14 @@ func _incercarea_ta() -> void:
 	await _c.priveste(_tinta() + Vector3.UP * 0.05, 0.6)
 	vraja.stinge()
 	VrajaFoc.demonstratie = true
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	await vraja.aprinde(2.4)
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	var minge: MingeFoc = await vraja.arunca_acum()
 	var gata := [false]
 	minge.explodat.connect(func(_p: Vector3) -> void: gata[0] = true)
 	while not gata[0] and is_instance_valid(minge):
 		await get_tree().process_frame
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	VrajaFoc.demonstratie = false
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout

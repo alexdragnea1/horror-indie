@@ -46,6 +46,8 @@ var deschisa_acum := false
 
 var _unghi_inchis := 0.0
 var _tween: Tween
+## Ai deschis-o și pleci în `scena_urmatoare`: încă un E n-o mai închide.
+var _pleaca := false
 
 
 func _ready() -> void:
@@ -54,6 +56,8 @@ func _ready() -> void:
 
 
 func interactioneaza() -> void:
+	if _pleaca:
+		return
 	if marcaj_necesar != "" and not Stare.e_marcat(marcaj_necesar):
 		Sunet.reda_la(sunet_incuiata, global_position + Vector3.UP, volum_db, 0.05)
 		Dialog.spune(replici_fara_marcaj)
@@ -71,8 +75,9 @@ func interactioneaza() -> void:
 	_misca(not deschisa_acum)
 	folosit.emit()
 	if deschisa_acum and scena_urmatoare != "":
+		_pleaca = true
 		# ușa apucă să se deschidă puțin, apoi se întunecă ecranul
-		await get_tree().create_timer(0.35).timeout
+		await get_tree().create_timer(0.35, false).timeout
 		Tranzitie.mergi_la(scena_urmatoare, titlu_locatie, sunete_tranzitie)
 
 

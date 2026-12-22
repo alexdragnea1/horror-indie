@@ -57,9 +57,9 @@ func _pleaca_din_statie() -> void:
 	autobuz.usi_deschise_deja()
 	while Tranzitie.activa:
 		await get_tree().process_frame
-	await get_tree().create_timer(intarziere).timeout
+	await get_tree().create_timer(intarziere, false).timeout
 	await autobuz.inchide_usi()
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	_pleaca = true
 
 

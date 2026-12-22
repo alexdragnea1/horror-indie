@@ -38,6 +38,13 @@ static func foloseste() -> bool:
 	return false
 
 
+## Ai luat înapoi un pachet (de pe jos, de pe raft): câte au rămas scrie în numele lui, deci două pachete începute nu se
+## încurcă între ele (marcajul e al celui din inventar).
+static func citeste_numele(id: String, nume_: String) -> void:
+	if id == ID and "(" in nume_:
+		Stare.marcaje[MARCAJ] = clampi(FOLOSIRI - int(nume_.get_slice("(", 1)), 0, FOLOSIRI - 1)
+
+
 # ---------------------------------------------------------------- boost-ul de la fumat (owner 18.11)
 ## Când tragi dintr-o țigară, un minut mergi și fugi cu 10% mai repede (jucator.gd). Nu se adună: fiecare fum doar
 ## repornește minutul de la capăt. Ține și când schimbi scena (e static), dar nu intră în salvare.
@@ -48,6 +55,10 @@ static var _bonus_pana_la := -1
 
 static func porneste_bonus() -> void:
 	_bonus_pana_la = Time.get_ticks_msec() + DURATA_BONUS_MS
+
+
+static func opreste_bonus() -> void:
+	_bonus_pana_la = -1
 
 
 static func bonus_viteza() -> float:

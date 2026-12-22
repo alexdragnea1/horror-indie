@@ -71,7 +71,7 @@ func _ready() -> void:
 	_suflu()
 	if jucator:
 		_pe_jucator(jucator, distanta)
-	get_tree().create_timer(12.0).timeout.connect(queue_free)
+	get_tree().create_timer(12.0, false).timeout.connect(queue_free)
 
 
 # ---------------------------------------------------------------- straturile
@@ -288,7 +288,7 @@ func _praf_cerc() -> void:
 
 ## Coloana de fum negru care urcă (pornește puțin după foc) și focul mic care mai arde pe jos.
 func _fum() -> void:
-	await get_tree().create_timer(0.12).timeout
+	await get_tree().create_timer(0.12, false).timeout
 	var p := _particule(46, 6.0, 1.6 * putere, false)
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
@@ -324,7 +324,7 @@ func _fum() -> void:
 	foc.gravity = Vector3(0, 1.5, 0)
 	foc.scale_amount_curve = _curba(1.0, 0.2)
 	_porneste(foc, 7.0)
-	await get_tree().create_timer(4.5).timeout
+	await get_tree().create_timer(4.5, false).timeout
 	if is_instance_valid(foc):
 		foc.emitting = false
 
@@ -445,7 +445,7 @@ func _particule(cate: int, viata: float, marime: float, aditiv: bool) -> CPUPart
 func _porneste(p: CPUParticles3D, cat_traieste := 3.0) -> void:
 	add_child(p)
 	p.emitting = true
-	get_tree().create_timer(cat_traieste + p.lifetime).timeout.connect(p.queue_free)
+	get_tree().create_timer(cat_traieste + p.lifetime, false).timeout.connect(p.queue_free)
 
 
 func _curba(de_la: float, pana_la: float) -> Curve:

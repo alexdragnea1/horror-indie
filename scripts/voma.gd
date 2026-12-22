@@ -63,7 +63,7 @@ func jet(gura: Vector3, viteza: Vector3, durata: float) -> void:
 	_jet.emitting = true
 	_pune_emitatorul(_stropi, lovit.punct + lovit.normala * 0.03)
 	_stropi.direction = lovit.normala
-	get_tree().create_timer(timp).timeout.connect(func() -> void: if is_instance_valid(_stropi): _stropi.emitting = true)
+	get_tree().create_timer(timp, false).timeout.connect(func() -> void: if is_instance_valid(_stropi): _stropi.emitting = true)
 	# balta: apare când ajunge primul strop jos și se lățește cât curge
 	if _balta == null:
 		_balta = _fa_balta(lovit.punct, lovit.normala)
@@ -73,7 +73,7 @@ func jet(gura: Vector3, viteza: Vector3, durata: float) -> void:
 	t.tween_interval(timp)
 	t.tween_method(_creste, _raza, raza_noua, durata).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_raza = raza_noua
-	await get_tree().create_timer(durata).timeout
+	await get_tree().create_timer(durata, false).timeout
 	if is_instance_valid(_jet):
 		_jet.emitting = false
 		_stropi.emitting = false
@@ -90,7 +90,7 @@ func _pune_emitatorul(p: CPUParticles3D, punct: Vector3) -> void:
 
 ## Gata: particulele se sting, balta rămâne în scenă (urcă la părinte).
 func opreste() -> void:
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	if _balta:
 		_balta.reparent(get_parent(), true)
 	queue_free()

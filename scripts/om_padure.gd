@@ -186,11 +186,11 @@ func _se_screme() -> void:
 	Sunet.reda_la(icnit.pick_random(), sus, 0.0, 0.06)
 	var noroc := randf()
 	if noroc < 0.55 and not part.is_empty():
-		await get_tree().create_timer(randf_range(0.7, 1.0)).timeout
+		await get_tree().create_timer(randf_range(0.7, 1.0), false).timeout
 		if _stare == SE_SCREME:
 			Sunet.reda_la(part.pick_random(), global_position + Vector3.UP * 0.4, 0.0, 0.08)
 	if noroc < 0.3:
-		await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(0.6, false).timeout
 		if _stare == SE_SCREME:
 			Sunet.reda_la(plop, global_position, 0.0, 0.1)
 
@@ -226,7 +226,7 @@ func _fugi(jucator: Node3D) -> void:
 	_sarit.tween_property(self, "rotation:y", atan2(_directie.x, _directie.z), 0.35)
 	_sarit.tween_property(_cap, "rotation", Vector3.ZERO, 0.3)
 	Sunet.reda_la(crengi, global_position + _directie * 4.0 + Vector3.UP)
-	await get_tree().create_timer(durata_fuga * 0.45).timeout
+	await get_tree().create_timer(durata_fuga * 0.45, false).timeout
 	if _stare == FUGE:
 		Sunet.reda_la(part.back(), global_position + Vector3.UP * 0.4)
 		Sunet.reda_la(crengi, global_position + Vector3.UP)
@@ -340,12 +340,12 @@ func _omoara(directie: Vector3, forta: float) -> void:
 	var impuls := (spate * 0.8 + orizontal * 0.2 + Vector3.UP * 0.15).normalized() * forta
 	_cadavru = Ragdoll.din_model(_model, impuls)
 	if forta > 0.0:
-		await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.45, false).timeout
 		if is_instance_valid(_cadavru):
 			Sunet.reda_la(sunet_cadere, _cadavru.centru(), Sunet.VOLUM_EFECTE, 0.05)
 	var asteptat := 0.0
 	while is_instance_valid(_cadavru) and asteptat < 3.0 and not (asteptat > 0.6 and _cadavru.s_a_oprit()):
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 		asteptat += 0.2
 	if is_instance_valid(_cadavru):
 		_cadavru.pune_ridicare(id_cadavru, nume_cadavru, indiciu_cadavru).folosit.connect(_luat)

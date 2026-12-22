@@ -39,7 +39,8 @@ var meniu_deschis := false
 var in_mana := ""
 ## Ce e pe raftul din camera ta: id -> nume, în ordine.
 var raft: Dictionary = {}
-## Ce ai aruncat pe jos: id -> {scena, nume, poz: [x, y, z], unghi}.
+## Ce ai aruncat pe jos: cheie -> {id, scena, nume, poz: [x, y, z], unghi, valoare}. Cheia e id-ul; al doilea obiect de
+## același fel (două beri) primește „bere_2” etc., ca să nu-l șteargă pe primul.
 var aruncate: Dictionary = {}
 ## Lanterna aprinsă sau stinsă; rămâne așa și în scena următoare, și în salvare.
 var lanterna := false
@@ -112,6 +113,22 @@ func reseteaza() -> void:
 	if not schimbat.is_connected(Realizari.verifica):
 		schimbat.connect(Realizari.verifica)
 	_mesaj.show()
+	_uita_steagurile()
+
+
+## Steagurile `static` ale scripturilor trăiesc cât e pornit jocul: dacă ai ieșit în meniu în mijlocul unei scene, ar
+## rămâne aprinse și în jocul următor (ex. pistolul la vedere peste meniuri).
+func _uita_steagurile() -> void:
+	Pistol.in_scena = false
+	Pistol.inclinare = 0.0
+	Arma.in_scena = false
+	ObiectInMana.in_scena = false
+	ObiectInMana.foloseste = false
+	VrajaFoc.demonstratie = false
+	UsaScena.sosire_urmatoare = ""
+	ZiBloc.din_casa = false
+	OrarAutobuz.cu_autobuzul = false
+	Tigari.opreste_bonus()
 
 
 ## Șterge de pe ecran „Task: …” și „Picked up: …” (la ieșirea în meniul principal).
@@ -173,6 +190,18 @@ func adauga_obiect(id: String, nume: String) -> bool:
 	Sunet.reda(SUNET_OBIECT, Sunet.VOLUM_EFECTE, 0.0, &"Interfata")
 	schimbat.emit()
 	return true
+
+
+## Ca `adauga_obiect`, dar pentru ce primești sigur (premii, bani dați de cineva): cu inventarul plin nu se pierde, ci
+## îți cade la picioare și îl iei cu E. `valoare` = suma, pentru cash și jetoane. Întoarce true dacă a intrat în inventar.
+func da_obiect(id: String, nume: String, valoare := 0) -> bool:
+	if obiecte.size() < LOCURI_INVENTAR or obiecte.has(id) or not ObiecteLume.se_poate_arunca(id):
+		return adauga_obiect(id, nume)
+	if not _lasa_jos(id, nume, valoare):
+		return adauga_obiect(id, nume)
+	schimbat.emit()
+	_arata_mesaj("Inventory full. You dropped: " + nume)
+	return false
 
 
 func are_obiect(id: String) -> bool:
@@ -238,7 +267,8 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("inventar") or event.is_action_pressed("ui_cancel"):
 			_inchide_inventar()
 			get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("inventar") and not meniu_deschis and not Dialog.activ and not Tranzitie.activa:
+	elif event.is_action_pressed("inventar") and not meniu_deschis and not Dialog.activ and not Tranzitie.activa \
+			and not ObiectInMana.foloseste:  # cât mănânci / bei / fumezi, obiectul nu se poate arunca sau pune pe raft
 		_deschide_inventar()
 		get_viewport().set_input_as_handled()
 
@@ -258,6 +288,17 @@ func _inchide_inventar() -> void:
 	meniu_deschis = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Sunet.reda(SUNET_INCHIDE, Sunet.VOLUM_EFECTE, 0.05, &"Interfata")
+
+
+## Ascunde inventarul și raftul dacă erau deschise când pornește o scenă din cod (Cutscena, „YOU DIED”): rămâneau peste
+## ea, iar când le închideai îți dădeau controlul înapoi la mijloc. `meniu_deschis` îl ține mai departe scena.
+func inchide_ferestrele() -> void:
+	if not _inventar.visible and not _panou_raft.visible:
+		return
+	_inventar.hide()
+	_panou_raft.hide()
+	_mesaj.show()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 ## Pune în mână obiectul `id` din inventar ('' sau un obiect pe care nu-l ai = mâinile goale).
@@ -286,13 +327,28 @@ func _arunca(index: int) -> void:
 		return
 	var id: String = obiecte.keys()[index]
 	var nume: String = obiecte[id]
-	var jucator := get_tree().get_first_node_in_group("jucator") as CharacterBody3D
-	if jucator == null:
-		return
 	if not ObiecteLume.se_poate_arunca(id):
 		_arata_mesaj("You can't drop a spell." if id == VrajaFoc.ID else "Can't drop that.")
 		_mesaj.show()
 		return
+	# banii își duc suma cu ei. Întâi în `aruncate`, apoi scos din inventar (cine ascultă `schimbat` îl vede deja pe jos,
+	# ex. mătura de pe perete)
+	if not _lasa_jos(id, nume, Jetoane.suma() if id == Jetoane.ID else Bani.suma() if id == Bani.ID else 0):
+		return
+	if id == Jetoane.ID:
+		Jetoane.seteaza(0)
+	elif id == Bani.ID:
+		Bani.seteaza(0)
+	else:
+		scoate_obiect(id)
+	_inventar.actualizeaza(obiecte, sarcina, in_mana)
+
+
+## Pune obiectul pe jos în fața ta și îl notează în `aruncate` (nu umblă la inventar). False dacă nu e jucător în scenă.
+func _lasa_jos(id: String, nume: String, valoare: int) -> bool:
+	var jucator := get_tree().get_first_node_in_group("jucator") as CharacterBody3D
+	if jucator == null:
+		return false
 	# în fața ta, pe podea (nu în perete: dacă e unul aproape, cade lângă el)
 	var spatiu := jucator.get_world_3d().direct_space_state
 	var fata := -jucator.global_basis.z
@@ -318,35 +374,36 @@ func _arunca(index: int) -> void:
 		# îl lași să cadă din brațe în fața ta, culcat de-a curmezișul
 		a.unghi = jucator.rotation.y + PI / 2.0
 		impuls = fata * 25.0 * float(Cadavre.MODELE[id].get("masa", 30.0)) / 30.0  # pisica e de 10 ori mai ușoară
-	# banii își duc suma cu ei; dacă ai mai aruncat bani, cheia e alta (fiecare grămadă e a ei)
+	if valoare > 0:
+		a.valoare = valoare
+	# dacă mai e unul la fel pe jos, cheia e alta (fiecare grămadă de bani, fiecare bere e a ei)
 	var cheie := id
-	if id == Jetoane.ID or id == Bani.ID:
-		a.valoare = Jetoane.suma() if id == Jetoane.ID else Bani.suma()
-		var n := 2
-		while aruncate.has(cheie):
-			cheie = "%s_%d" % [id, n]
-			n += 1
-	# întâi în `aruncate`, apoi scos din inventar (cine ascultă `schimbat` îl vede deja pe jos, ex. mătura de pe perete)
+	var n := 2
+	while aruncate.has(cheie):
+		cheie = "%s_%d" % [id, n]
+		n += 1
 	aruncate[cheie] = a
-	if id == Jetoane.ID:
-		Jetoane.seteaza(0)
-	elif id == Bani.ID:
-		Bani.seteaza(0)
-	else:
-		scoate_obiect(id)
 	ObiecteLume.pune_jos(get_tree().current_scene, cheie, a, impuls)
 	Sunet.reda_la(SUNET_ARUNCAT, punct, Sunet.VOLUM_EFECTE, 0.08)
-	_inventar.actualizeaza(obiecte, sarcina, in_mana)
+	return true
 
 
 ## L-ai luat înapoi de pe jos (ObiectAruncat).
-func uita_aruncat(id: String) -> void:
-	aruncate.erase(id)
+func uita_aruncat(cheie: String) -> void:
+	aruncate.erase(cheie)
+
+
+## Mai ai unul la fel în inventar: al doilea nu încape (un singur obiect din fiecare fel).
+func spune_ca_ai_deja() -> void:
+	_arata_mesaj("You already have one of those.")
 
 
 ## Adevărat dacă `id` e aruncat pe jos undeva.
 func e_aruncat(id: String) -> bool:
-	return aruncate.has(id)
+	for cheie: String in aruncate:
+		if aruncate[cheie].get("id", cheie) == id:
+			return true
+	return false
 
 
 ## Pune înapoi pe jos ce ai aruncat în scena de acum (o cheamă jucătorul când intră în scenă).
@@ -372,8 +429,7 @@ func deschide_raft() -> void:
 
 func inchide_raft() -> void:
 	_panou_raft.hide()
-	Realizari.porneste()
-	schimbat.connect(Realizari.verifica)
+	_mesaj.show()
 	meniu_deschis = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Sunet.reda(SUNET_INCHIDE, Sunet.VOLUM_EFECTE, 0.05, &"Interfata", 1.2)
@@ -392,6 +448,8 @@ func _pune_pe_raft(index: int) -> void:
 		_arata_mesaj("The shelf is full")
 	elif not ObiecteLume.are_model(id) or id == Jetoane.ID or id == Bani.ID:
 		_arata_mesaj("That doesn't go on a shelf.")
+	elif raft.has(id):
+		_arata_mesaj("There's already one of those on the shelf.")
 	else:
 		raft[id] = obiecte[id]
 		scoate_obiect(id)
@@ -407,10 +465,13 @@ func _ia_de_pe_raft(index: int) -> void:
 		# bancnota pusă pe raft într-o salvare veche: intră în cash
 		if adauga_obiect(id, raft[id]):
 			raft.erase(id)
+	elif obiecte.has(id):
+		spune_ca_ai_deja()
 	elif obiecte.size() >= LOCURI_INVENTAR:
 		_arata_mesaj("Inventory full")
 	else:
 		obiecte[id] = raft[id]
+		Tigari.citeste_numele(id, raft[id])
 		raft.erase(id)
 		Sunet.reda(SUNET_OBIECT, Sunet.VOLUM_EFECTE, 0.0, &"Interfata")
 		schimbat.emit()

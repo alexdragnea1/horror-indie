@@ -170,7 +170,7 @@ func _fulger() -> void:
 	_flacara.rotation.z = randf() * TAU
 	_flacara.scale = Vector3.ONE * randf_range(0.8, 1.3)
 	_lumina.light_energy = 2.5
-	await get_tree().create_timer(0.05).timeout
+	await get_tree().create_timer(0.05, false).timeout
 	_flacara.hide()
 	var tween := create_tween()
 	tween.tween_property(_lumina, "light_energy", 0.0, 0.08)
@@ -201,4 +201,4 @@ func _praf(punct: Vector3, normala: Vector3) -> void:
 	get_tree().current_scene.add_child(p)
 	p.global_position = punct + normala * 0.03
 	p.emitting = true
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)

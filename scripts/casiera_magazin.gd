@@ -98,7 +98,7 @@ func _vinde(produs: Dictionary) -> void:
 	t.tween_property(obiect, "global_transform", Transform3D(Basis(Vector3.UP, 0.4), pe_tejghea.global_position + Vector3.UP * 0.002), 0.15)
 	Sunet.reda_la(SUNET_STICLA if produs.id == Tigari.ID_BERE else SUNET_PACHET, pe_tejghea.global_position, Sunet.VOLUM_EFECTE - 2.0, 0.05)
 	om.lasa_mana("D", 0.5)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	# 2. tu pui bancnota pe tejghea (banii ies din cash)
 	var bancnota := _bancnota()
 	camera.add_child(bancnota)
@@ -109,7 +109,7 @@ func _vinde(produs: Dictionary) -> void:
 	await t.finished
 	Sunet.reda_la(SUNET_BANI, plata.global_position, Sunet.VOLUM_EFECTE - 1.0, 0.05)
 	Bani.seteaza(Bani.suma() - int(produs.pret) * 100)
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	# 3. ea ia bancnota cu stânga și o bagă în casa de marcat
 	await om.du_mana("S", plata.global_position + Vector3.UP * 0.02, 0.5)
 	bancnota.reparent(om.nod_mana("S"), true)
@@ -117,7 +117,7 @@ func _vinde(produs: Dictionary) -> void:
 	await om.du_mana("S", casa.global_position, 0.5)
 	bancnota.queue_free()
 	om.lasa_mana("S", 0.5)
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.2, false).timeout
 	await _spune(replici_dupa)
 	# 4. iei produsul: vine spre tine și intră în inventar
 	obiect.reparent(camera, true)

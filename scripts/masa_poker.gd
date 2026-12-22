@@ -182,6 +182,9 @@ func _aseaza_te() -> void:
 
 
 func _ridica_te() -> void:
+	# cărțile ultimei mâini se strâng: rămâneau pe masă, iar la următoarea așezare „Rig cards” umbla la ele
+	await _strange_cartile()
+	_aratate = 0
 	_hud.queue_free()
 	_hud = null
 	_eticheta_plecare = null
@@ -750,7 +753,7 @@ func _aduna_pariurile() -> void:
 
 
 func _asteapta(secunde: float) -> void:
-	await get_tree().create_timer(secunde).timeout
+	await get_tree().create_timer(secunde, false).timeout
 
 
 # ---------------------------------------------------------------- 3D: cărți și jetoane
@@ -1264,7 +1267,7 @@ func _rig() -> void:
 	var stinge := create_tween()
 	stinge.tween_property(lumina, "light_energy", 0.0, 0.6)
 	stinge.tween_callback(lumina.queue_free)
-	get_tree().create_timer(1.5).timeout.connect(scantei.queue_free)
+	get_tree().create_timer(1.5, false).timeout.connect(scantei.queue_free)
 	_mesaj("Your cards look... different.")
 
 

@@ -36,6 +36,6 @@ func interactioneaza() -> void:
 		om.set("privire", jucator.get_node("Cap"))
 	Dialog.spune(replici)
 	await Dialog.terminat
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	_la_carte()
 	_vorbeste = false

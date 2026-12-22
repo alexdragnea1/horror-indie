@@ -120,7 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_lanterna.visible = not _lanterna.visible
 		Stare.lanterna = _lanterna.visible
 		Sunet.reda(lanterna_pornita if _lanterna.visible else lanterna_oprita, Sunet.VOLUM_EFECTE, 0.05)
-	elif event.is_action_pressed("interact") and not _ocupat():
+	elif event.is_action_pressed("interact") and not _ocupat() and not ObiectInMana.foloseste:
 		var tinta := _tinta_privita()
 		if tinta:
 			tinta.interactioneaza()
@@ -220,6 +220,14 @@ func _noteaza_loc_sigur(delta: float) -> void:
 	_locuri_sigure.append(aici)
 	if _locuri_sigure.size() > LOCURI_SIGURE_MAX:
 		_locuri_sigure.remove_at(1)  # păstrează locul de la intrare
+
+
+## Unde te pune Continue (Salvare): unde ești, iar cât ești purtat de o scenă din cod (așezat, în zbor), ultimul loc
+## bun pe unde ai mers.
+func loc_de_salvat() -> Vector3:
+	if is_physics_processing() or _locuri_sigure.is_empty():
+		return global_position
+	return _locuri_sigure.back()
 
 
 ## Corpul încape aici (nu intră în nimic) și dedesubt e podea?

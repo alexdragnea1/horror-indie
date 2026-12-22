@@ -129,13 +129,13 @@ func _prinsi(jucator: Node3D) -> void:
 	_gafait.stop()
 	_o_el.model.position.z = 0.0
 	Sunet.reda_la(gasp_ea, _o_ea.cap.global_position, 0.0, 0.05)
-	await get_tree().create_timer(0.15).timeout
+	await get_tree().create_timer(0.15, false).timeout
 	Sunet.reda_la(gasp_el, _o_el.cap.global_position, -2.0, 0.05)
 	# ea se îndreaptă de spate, el face un pas înapoi
 	var t := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(_o_ea.corp, "basis", _o_ea.corp_repaus, 0.35)
 	t.tween_property(_o_el.nod, "position:z", _el_spre - 0.35, 0.35)
-	await get_tree().create_timer(0.75).timeout
+	await get_tree().create_timer(0.75, false).timeout
 	_fugi(jucator)
 
 
@@ -169,7 +169,7 @@ func _fugi(jucator: Node3D) -> void:
 		t.tween_property(om.nod, "global_position", om.nod.global_position - global_basis.z * departare_usa, 0.45)
 		t.tween_property(om.corp, "basis", om.corp_repaus.rotated(Vector3.RIGHT, deg_to_rad(16.0)), 0.3)
 	# el își trage fermoarul din fugă
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	if is_inside_tree():
 		Sunet.reda_la(fermoar, _o_el.corp.global_position, 0.0, 0.05)
 

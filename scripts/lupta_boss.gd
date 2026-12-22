@@ -117,6 +117,8 @@ var _faza_doi := false
 var _faza_doi_ceruta := false
 var _ascuns := false
 var _jos := false
+## Căderea / ridicatul de jos în curs (`_cazi_jos`).
+var _tween_jos: Tween
 var _ultimul_atac := ""
 var _proiectile: Array = []  # [VrajaAtac, damage, raza, runda]
 var _globuri: Array = []  # {nod, viteza, damage, timp, runda}
@@ -700,12 +702,14 @@ func _raneste(damage: float, dinspre: Vector3, doboara: bool, impins := 4.0) -> 
 ## Cazi pe spate (camera jos, privirea spre cer) și te ridici. `in_lupta` = jocul merge mai departe după.
 func _cazi_jos(dinspre: Vector3, cat_stai: float, in_lupta: bool) -> void:
 	_jos = true
+	var r := _runda
 	var j := _jucator()
 	var cap: Node3D = j.get_node("Cap")
 	var cap_inainte := cap.position
 	var era_purtat := not j.is_physics_processing()
 	j.seteaza_purtat(true)
 	if in_lupta:
+		Stare.inchide_ferestrele()
 		Stare.meniu_deschis = true
 	var spate := j.global_position - dinspre
 	spate.y = 0.0
@@ -719,6 +723,7 @@ func _cazi_jos(dinspre: Vector3, cat_stai: float, in_lupta: bool) -> void:
 		departe = maxf(j.global_position.distance_to(lovit.position) - 0.5, 0.0)
 	Sunet.reda(SUNET_CAZI, Sunet.VOLUM_EFECTE, 0.05)
 	var t := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tween_jos = t
 	t.tween_property(j, "global_position", j.global_position + spate * departe, 0.4).set_ease(Tween.EASE_OUT)
 	t.tween_property(cap, "position:y", 0.3, 0.4)
 	t.tween_property(cap, "rotation:x", 0.75, 0.4)
@@ -726,14 +731,15 @@ func _cazi_jos(dinspre: Vector3, cat_stai: float, in_lupta: bool) -> void:
 	await t.finished
 	Zguduire.porneste(_camera_jucator, 0.03, 0.3)
 	await get_tree().create_timer(cat_stai, false).timeout
-	if in_lupta and _viata_jucator <= 0.0:
-		return  # ai murit cât erai jos: „YOU DIED” se ocupă de cameră
+	if in_lupta and r != _runda:
+		return  # ai murit (sau l-ai omorât) cât erai jos: „YOU DIED” / finalul se ocupă de cameră și de control
 	var sus := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween_jos = sus
 	sus.tween_property(cap, "position", cap_inainte, 0.6)
 	sus.tween_property(cap, "rotation:x", 0.0, 0.6)
 	sus.tween_property(_camera_jucator, "rotation:z", 0.0, 0.6)
 	await sus.finished
-	if in_lupta and _viata_jucator <= 0.0:
+	if in_lupta and r != _runda:
 		return
 	if not era_purtat:
 		j.seteaza_purtat(false)
@@ -742,15 +748,24 @@ func _cazi_jos(dinspre: Vector3, cat_stai: float, in_lupta: bool) -> void:
 	_jos = false
 
 
+## Runda s-a terminat cât erai jos: căderea se oprește, ca să nu miște camera peste scena care urmează.
+func _opreste_caderea() -> void:
+	if _tween_jos:
+		_tween_jos.kill()
+		_tween_jos = null
+
+
 ## „YOU DIED”: cazi, totul se oprește, mesajul roșu, negru, `_reia_lupta()` (fiecare boss pune locurile ca la
 ## început), apoi lupta de la capăt.
 func _ai_murit() -> void:
 	_lupta_activa = false
 	_runda += 1
+	_opreste_caderea()
 	_curata()
 	var j := _jucator()
 	var cap: Node3D = j.get_node("Cap")
 	j.seteaza_purtat(true)
+	Stare.inchide_ferestrele()
 	Stare.meniu_deschis = true
 	_hud(false)
 	create_tween().tween_property(_muzica, "volume_db", -40.0, 1.5)
@@ -816,6 +831,7 @@ func _curata() -> void:
 func _invins() -> void:
 	_lupta_activa = false
 	_runda += 1
+	_opreste_caderea()
 	_curata()
 	_la_invins()
 	_finalul(true)

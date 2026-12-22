@@ -51,7 +51,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	while Tranzitie.activa:
 		await get_tree().process_frame
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	await _antrenament()
 
 
@@ -96,7 +96,7 @@ func _cu_matura(c: Cutscena) -> void:
 	# o iei în mână
 	ObiectInMana.in_scena = true
 	Stare.tine_in_mana(ID_MATURA)
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.1, false).timeout
 	# te apleci și o pui jos între tine și ea, culcată de-a curmezișul
 	var d := global_position - jucator.global_position
 	d.y = 0.0
@@ -126,13 +126,13 @@ func _cu_matura(c: Cutscena) -> void:
 	c.priveste(punct, 0.9)
 	await tween.finished
 	Sunet.reda_la(sunet_pus_jos, punct, Sunet.VOLUM_EFECTE, 0.05, 1.3)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	# te ridici, cu ochii pe ea
 	tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(cap_jucator, "position:y", inaltime_ochi, 0.8)
 	c.priveste(punct + Vector3.UP * (inaltime_ochi * 0.25), 0.8)
 	await tween.finished
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 
 	# trei încercări: scântei, mătura tresare tot mai tare... și cade la loc
 	var centru := punct + Vector3.UP * 0.1
@@ -152,13 +152,13 @@ func _cu_matura(c: Cutscena) -> void:
 		tween.parallel().tween_property(_matura_ta, "global_basis", culcata, 0.16)
 		await tween.finished
 		Sunet.reda_la(sunet_pus_jos, punct, Sunet.VOLUM_EFECTE, 0.05, 1.1 + incercare * 0.1)
-		await get_tree().create_timer(0.75 if incercare < 2 else 0.2).timeout
+		await get_tree().create_timer(0.75 if incercare < 2 else 0.2, false).timeout
 	# vraja se dezumflă: un fum gri și o ultimă scânteie
 	Sunet.reda_la(sunet_esuat, centru, Sunet.VOLUM_EFECTE, 0.0)
 	_fum_culoare(centru, Color(0.55, 0.55, 0.55, 0.8), 14, 0.5)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	_scantei(centru, 0.15)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 
 	await c.priveste(cap.global_position, 0.7)
 	await _spune(replici_dupa_incercare.slice(0, 1))
@@ -171,7 +171,7 @@ func _cu_matura(c: Cutscena) -> void:
 	var matura := _matura_ta
 	create_tween().tween_method(func(v: float) -> void: ModelPS2.disparitie(matura, v), 0.0, 1.0, 0.5)
 	Stare.scoate_obiect(ID_MATURA)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	matura.queue_free()
 
 
@@ -180,7 +180,7 @@ func _fara_matura() -> void:
 	# „I got this glock.”: îl scoți și îl întorci pe o parte; fără pistol (aruncat, pe raft) replica asta se sare
 	if Stare.are_obiect(Pistol.ID):
 		_scoate_pistolul()
-		await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.45, false).timeout
 		Pistol.inclinare = 1.25
 		await _spune(replici_glock)
 		Pistol.inclinare = 0.0
@@ -220,7 +220,7 @@ func _pleaca(c: Cutscena) -> void:
 	_fum(mana)
 	var tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_matura, "scale", Vector3.ONE, 0.35)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	# 2. se întoarce în direcția zborului; mătura se culcă în aer, cât șoldul ei
 	var unghi := atan2(d.x, d.z)
 	var mijloc := Vector3(global_position.x, sol + inaltime_matura, global_position.z) - d * loc_ea
@@ -270,7 +270,7 @@ func _pleaca(c: Cutscena) -> void:
 	matura.queue_free()
 	hide()
 	_dezactiveaza_coliziunea()
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	await c.roteste(_jucator().rotation.y, 0.0, 0.8)
 
 
@@ -337,7 +337,7 @@ func _scantei(unde: Vector3, putere: float) -> void:
 	var tween := lumina.create_tween()
 	tween.tween_property(lumina, "light_energy", 0.0, 0.35)
 	tween.tween_callback(lumina.queue_free)
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
 
 
 ## Un pufăit de fum de o culoare dată (gri = vraja s-a dezumflat).
@@ -371,7 +371,7 @@ func _fum_culoare(unde: Vector3, culoare: Color, cate: int, raza: float) -> void
 	get_tree().current_scene.add_child(p)
 	p.global_position = unde
 	p.emitting = true
-	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+	get_tree().create_timer(2.0, false).timeout.connect(p.queue_free)
 
 
 ## Dâra de scântei mov din spatele măturii cât zboară.

@@ -110,7 +110,7 @@ func _schimba() -> void:
 	t.tween_property(b, "position", Vector3(0.03, -0.08, -0.32), 0.5)
 	t.tween_property(b, "basis", Basis(Vector3.RIGHT, PI / 2.0 - 0.25), 0.5)
 	await t.finished
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	# o întinzi până la ghișeu
 	b.reparent(get_tree().current_scene, true)
 	var predare := ghiseu.global_position + Vector3.UP * 0.12
@@ -127,7 +127,7 @@ func _schimba() -> void:
 	await om.du_mana("D", cutie_bani.global_position + Vector3.UP * 0.12, 0.6)
 	b.queue_free()
 	Sunet.reda_la(sunet_bancnota, cutie_bani.global_position, Sunet.VOLUM_EFECTE - 6.0, 0.1)
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.2, false).timeout
 	# ia un teanc de jetoane din tavă și ți-l împinge pe tejghea, până la ghișeu
 	await om.du_mana("D", tava.global_position + Vector3.UP * 0.05, 0.6)
 	var teanc := _teanc()
@@ -142,7 +142,7 @@ func _schimba() -> void:
 	Sunet.reda_la(sunet_jetoane, pe_tejghea, Sunet.VOLUM_EFECTE, 0.05)
 	om.lasa_mana("D", 0.8)
 	await c.priveste(pe_tejghea, 0.4)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	# le iei: vin spre tine și dispar în buzunar
 	teanc.reparent(camera, true)
 	t = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
@@ -190,7 +190,7 @@ func _cash_out() -> void:
 	await om.du_mana("D", tava.global_position + Vector3.UP * 0.05, 0.6)
 	teanc.queue_free()
 	Sunet.reda_la(sunet_jetoane, tava.global_position, Sunet.VOLUM_EFECTE - 4.0, 0.05)
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.2, false).timeout
 	# 3. scoate banii din cutie și ți-i întinde prin ghișeu
 	await om.du_mana("D", cutie_bani.global_position + Vector3.UP * 0.12, 0.6)
 	var b := MODEL_BANCNOTA.instantiate() as Node3D

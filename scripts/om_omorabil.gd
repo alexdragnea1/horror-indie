@@ -59,6 +59,6 @@ func _moare(directie: Vector3, forta: float) -> void:
 	var impuls := (spate * 0.7 + orizontal * 0.3 + Vector3.UP * 0.15).normalized() * forta
 	_cadavru = Ragdoll.din_model(om.get_node("Model"), impuls, [], 30.0)
 	if forta > 0.0:
-		await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.45, false).timeout
 		if is_instance_valid(_cadavru):
 			Sunet.reda_la(SUNET_CADERE, _cadavru.centru(), Sunet.VOLUM_EFECTE, 0.05)

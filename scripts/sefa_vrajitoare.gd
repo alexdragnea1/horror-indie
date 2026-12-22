@@ -120,7 +120,7 @@ func _ia_pistolul(pistol: Node3D) -> void:
 		pistol.global_position = start.lerp(tinta, t), 0.0, 1.0, 0.35).set_trans(Tween.TRANS_SINE)
 	await tween.finished
 	pistol.queue_free()
-	Stare.adauga_obiect(Pistol.ID, "Pink pistol")
+	Stare.da_obiect(Pistol.ID, "Pink pistol")
 	Stare.tine_in_mana(Pistol.ID)
 	create_tween().set_trans(Tween.TRANS_SINE).tween_property(brat, "rotation:x", 0.0, 0.8)
 
@@ -180,7 +180,7 @@ func _urcati_pe_matura(c: Cutscena, d: Vector3) -> Vector3:
 	_fum(mana)
 	var tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_matura, "scale", Vector3.ONE, 0.35)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 
 	# 2. se întoarce cu spatele la tine; mătura se culcă în aer, de-a lungul zborului, cât șoldul ei
 	var unghi := atan2(d.x, d.z)
@@ -251,7 +251,7 @@ func _decolare(c: Cutscena, d: Vector3, camera: Camera3D, scena_noua: String, ti
 		# vârful cozii se ridică la decolare
 		_matura.global_basis = baza * Basis(Vector3.RIGHT, minf(t * 0.25, 0.3))
 		_tremur = clampf(t * 0.6, 0.0, 1.0), 0.0, dupa_decolare + 2.0, dupa_decolare + 2.0)
-	await get_tree().create_timer(dupa_decolare).timeout
+	await get_tree().create_timer(dupa_decolare, false).timeout
 
 	# 5. ecran negru și scena următoare (de la coven: te trezești în fața blocului, cu o bufnitură pe negru)
 	Stare.marcheaza(marcaj)
@@ -301,7 +301,7 @@ func _fum(unde: Vector3) -> void:
 	get_tree().current_scene.add_child(p)
 	p.global_position = unde
 	p.emitting = true
-	get_tree().create_timer(1.5).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.5, false).timeout.connect(p.queue_free)
 
 
 # ---------------------------------------------------------------------------------------------------------------

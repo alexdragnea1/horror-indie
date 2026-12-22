@@ -230,8 +230,8 @@ func _atacul() -> void:
 		create_tween().tween_property(vant, "volume_db", Sunet.VOLUM_AMBIANTA + 6.0, 6.0)
 	if sperieturi:
 		sperieturi.process_mode = Node.PROCESS_MODE_DISABLED
-	get_tree().create_timer(1.2).timeout.connect(func() -> void: Sunet.reda(SUNET_TUNET, Sunet.VOLUM_EFECTE + 2.0))
-	get_tree().create_timer(2.4).timeout.connect(func() -> void: _fulger_departe(Vector3(-60, 0, 120)))
+	get_tree().create_timer(1.2, false).timeout.connect(func() -> void: Sunet.reda(SUNET_TUNET, Sunet.VOLUM_EFECTE + 2.0))
+	get_tree().create_timer(2.4, false).timeout.connect(func() -> void: _fulger_departe(Vector3(-60, 0, 120)))
 	_c.priveste(loc_warlock + Vector3.UP * 4.0, 2.5)
 	await _mergi(jucator, [jucator.global_position, Vector3(0.6, 0.95, -6.6), Vector3(1.0, 0.05, -3.4), loc_jucator], 5.0)
 	await _c.priveste(loc_warlock + Vector3.UP * 2.0, 1.0)
@@ -239,18 +239,18 @@ func _atacul() -> void:
 	# felinarele se sting unul câte unul, vântul tace, cornul de război
 	if afara and afara.has_method("stinge_felinarele"):
 		_afara.stinge_felinarele(true)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	if vant:
 		create_tween().tween_property(vant, "volume_db", Sunet.VOLUM_AMBIANTA - 10.0, 2.0)
 	Sunet.reda(SUNET_CORN, Sunet.VOLUM_EFECTE - 2.0)
 	_fulger_departe(Vector3(40, 0, 140))
-	await get_tree().create_timer(2.2).timeout
+	await get_tree().create_timer(2.2, false).timeout
 
 	# 2. armata apare din fulgere: primii trei îi vezi tu, restul în planul larg
 	var locuri := _locuri_armata()
 	for i in 3:
 		_aduce_vrajitor(locuri[i], i)
-		await get_tree().create_timer(0.55).timeout
+		await get_tree().create_timer(0.55, false).timeout
 	_film(Vector3(-13.0, 6.5, 17.0), Vector3(-1.0, 2.0, 38.0), 50.0, Vector3(-9.0, 5.0, 20.5), 5.2)
 	_tobe = AudioStreamPlayer.new()
 	_tobe.stream = SUNET_TOBE
@@ -261,8 +261,8 @@ func _atacul() -> void:
 	create_tween().tween_property(_tobe, "volume_db", Sunet.VOLUM_EFECTE - 2.0, 2.0)
 	for i in range(3, locuri.size()):
 		_aduce_vrajitor(locuri[i], i)
-		await get_tree().create_timer(0.22).timeout
-	await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(0.22, false).timeout
+	await get_tree().create_timer(1.0, false).timeout
 
 	# 3. Warlock-ul coboară din cer, într-un stâlp de lumină roșie
 	var sol := _sol(loc_warlock)
@@ -277,23 +277,23 @@ func _atacul() -> void:
 	var stalp := _stalp_lumina(sol, 30.0, 1.3, Color(1.0, 0.18, 0.12))
 	var coboara := create_tween()
 	coboara.tween_property(_warlock, "global_position", sol, 3.0).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	await get_tree().create_timer(2.9).timeout
+	await get_tree().create_timer(2.9, false).timeout
 	# aterizarea: cutremurul (valul de praf fuge pe jos, pământul huruie câteva secunde)
 	Sunet.reda(SUNET_CUTREMUR, Sunet.VOLUM_EFECTE + 3.0)
 	_zguduie(2.2, 3.5)
 	_inel_praf(sol + Vector3.UP * 0.2, 9.0, Color(0.45, 0.2, 0.18))
 	_lumina_scurta(sol + Vector3.UP * 2.0, Color(1.0, 0.25, 0.15), 18.0, 25.0, 1.0)
 	create_tween().tween_method(func(v: float) -> void: (stalp.material_override as ShaderMaterial).set_shader_parameter("putere", v), 1.0, 0.0, 1.5)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	# ridică privirea spre conac, ochii se aprind
 	_warlock.furie = 0.6
 	_warlock.ridica_toiagul(-0.9, 0.8)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 
 	# prima vrajă sparge poarta (o vezi cu ochii tăi)
 	_camera_jucator.make_current()
 	_c.priveste(sol + Vector3.UP * 2.0, 0.01)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	_warlock.ridica_mana(-1.6, 0.3)
 	var poarta := Vector3(0.0, 1.4, 31.2)
 	var v := VrajaAtac.trage(self, _warlock.palma(), poarta, "rosu", 1.6, 0.9, 1.0)
@@ -312,33 +312,33 @@ func _atacul() -> void:
 			var tinta: Vector3 = TINTE[k % TINTE.size()] + Vector3(randf_range(-1.2, 1.2), randf_range(-1.0, 1.0), 0.0)
 			vr.arunca(tinta, randf_range(0.8, 1.2), randf_range(1.2, 1.7))
 			k += 1
-			await get_tree().create_timer(randf_range(0.18, 0.34)).timeout
+			await get_tree().create_timer(randf_range(0.18, 0.34), false).timeout
 	# zeci de impacturi deodată: mai încet, ca vraja mare de la final să fie vârful scenei
 	VrajaAtac.volum_impact = -5.0
 	trage.call()
 	_stinge_conacul(7.0)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	await _c.priveste(Vector3(4.0, 7.0, -10.0), 1.4)
-	get_tree().create_timer(0.8).timeout.connect(func() -> void: _fulger_in(Vector3(-15.8, 19.5, -10.4)))
-	await get_tree().create_timer(2.2).timeout
+	get_tree().create_timer(0.8, false).timeout.connect(func() -> void: _fulger_in(Vector3(-15.8, 19.5, -10.4)))
+	await get_tree().create_timer(2.2, false).timeout
 	_film(Vector3(27.0, 5.5, 6.0), Vector3(0.0, 7.0, -9.0), 55.0, Vector3(25.0, 6.5, 2.5), 4.2)
-	get_tree().create_timer(1.3).timeout.connect(func() -> void: _fulger_in(Vector3(15.9, 16.0, -10.7)))
-	await get_tree().create_timer(4.2).timeout
+	get_tree().create_timer(1.3, false).timeout.connect(func() -> void: _fulger_in(Vector3(15.9, 16.0, -10.7)))
+	await get_tree().create_timer(4.2, false).timeout
 
 	# 5. vrăjitoarele coven-ului apar în curte și trag înapoi: plan de pe podestul scării, din spatele lor, spre armată
 	bombardament[0] = false
-	get_tree().create_timer(1.6).timeout.connect(func() -> void: VrajaAtac.volum_impact = 0.0)
+	get_tree().create_timer(1.6, false).timeout.connect(func() -> void: VrajaAtac.volum_impact = 0.0)
 	var scut_warlock := _scut(sol + Vector3.UP * 1.6, 3.4, Color(1.0, 0.2, 0.15))
 	_film(plan_aparatoare, loc_warlock + Vector3.UP * 2.5, 58.0, plan_aparatoare + Vector3(0.6, 0.15, 1.2), 9.5)
 	for i in 4:
 		_aparatoare.append(_vrajitoare_lupta(MORTI[i][0]))
-		await get_tree().create_timer(0.3).timeout
-	await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.3, false).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	for i in 6:
 		var w: Node3D = _aparatoare[i % _aparatoare.size()]
 		_trage_aparatoare(w, sol + Vector3(randf_range(-1.5, 1.5), randf_range(1.0, 3.0), randf_range(-3.6, -2.6)), scut_warlock)
-		await get_tree().create_timer(0.35).timeout
-	await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(0.35, false).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	# armata le doboară pe rând: zboară pe spate, spre conac (spre cameră)
 	for i in _aparatoare.size():
 		var w: Node3D = _aparatoare[i]
@@ -346,16 +346,16 @@ func _atacul() -> void:
 		var vraja: VrajaAtac = await vr.arunca(w.global_position + Vector3.UP * 1.2, 1.1, 1.0)
 		vraja.piatra = false
 		vraja.lovit.connect(func(_p: Vector3) -> void: _doboara(w, vr.global_position))
-		await get_tree().create_timer(0.45).timeout
-	await get_tree().create_timer(1.6).timeout
+		await get_tree().create_timer(0.45, false).timeout
+	await get_tree().create_timer(1.6, false).timeout
 
 	# Head Witch apare lângă tine (te întorci spre ea), apoi te uiți iar la Warlock
 	_camera_jucator.make_current()
 	_c.priveste(loc_sefa + Vector3.UP * 1.4, 0.01)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	if _sefa:
 		_sefa.apari_langa(loc_sefa, loc_warlock)
-	await get_tree().create_timer(1.3).timeout
+	await get_tree().create_timer(1.3, false).timeout
 	await _c.priveste(loc_warlock + Vector3.UP * 2.0, 0.9)
 
 	# 6. vraja mare
@@ -389,7 +389,7 @@ func _vraja_mare(jucator: CharacterBody3D, cap: Node3D, sol: Vector3, scut_warlo
 		glob.scale = Vector3.ONE * lerpf(0.1, 3.4, k * k)
 		_zguduit = maxf(_zguduit, k * 0.5), 0.0, 1.0, 7.5)
 	# vrăjitorii îi trimit raze, fulgere în toiag
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	for vr in _armata:
 		vr.canalizeaza(_warlock.varf_toiag() + Vector3.UP * 2.0)
 	var fulgere := [true]
@@ -399,10 +399,10 @@ func _vraja_mare(jucator: CharacterBody3D, cap: Node3D, sol: Vector3, scut_warlo
 				var varf := _warlock.varf_toiag()
 				Fulger.loveste(self, varf + Vector3(randf_range(-8, 8), 30, randf_range(-4, 8)), varf, Color(1.0, 0.35, 0.3), 0.3, true, 0.6)
 				_tuna()
-			await get_tree().create_timer(randf_range(0.5, 0.9)).timeout
+			await get_tree().create_timer(randf_range(0.5, 0.9), false).timeout
 	loveste_toiagul.call()
 	# Head Witch ridică scutul în jurul vostru
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	var mijloc := (loc_jucator + loc_sefa) * 0.5 + Vector3.UP * 1.0
 	var scut := _scut(mijloc, 2.6, Color(0.7, 0.42, 1.0))
 	(scut.material_override as ShaderMaterial).set_shader_parameter("putere", 0.0)
@@ -411,10 +411,10 @@ func _vraja_mare(jucator: CharacterBody3D, cap: Node3D, sol: Vector3, scut_warlo
 	Sunet.reda(SUNET_SCUT, Sunet.VOLUM_EFECTE - 2.0)
 	create_tween().tween_method(func(v: float) -> void: (scut.material_override as ShaderMaterial).set_shader_parameter("putere", v),
 		0.0, 0.7, 0.8)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	# plan peste umărul Warlock-ului: globul imens, iar departe conacul și voi
 	_film(sol + Vector3(3.2, ridicare_warlock + 3.0, 6.5), Vector3(0.0, 4.0, -6.0), 58.0, sol + Vector3(2.4, ridicare_warlock + 3.6, 5.0), 2.6)
-	await get_tree().create_timer(2.6).timeout
+	await get_tree().create_timer(2.6, false).timeout
 	_camera_jucator.make_current()
 	_c.priveste(glob.global_position, 0.01)
 	await crestere.finished
@@ -450,12 +450,12 @@ func _vraja_mare(jucator: CharacterBody3D, cap: Node3D, sol: Vector3, scut_warlo
 	_schimba_conacul()
 	_explozie_mare(tinta_vraja_mare)
 	_inel_praf(Vector3(tinta_vraja_mare.x, 0.3, tinta_vraja_mare.z), 40.0, Color(0.5, 0.32, 0.25))
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	# scutul crapă și se sparge
 	var mat_scut := scut.material_override as ShaderMaterial
 	create_tween().tween_method(func(v: float) -> void: mat_scut.set_shader_parameter("crapat", v), 0.0, 1.0, 0.18)
 	mat_scut.set_shader_parameter("lovit", 1.0)
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.2, false).timeout
 	Sunet.reda(SUNET_SCUT_SPART, Sunet.VOLUM_EFECTE)
 	_cioburi_scut(scut.global_position, 2.6, Color(0.75, 0.5, 1.0))
 	scut.queue_free()
@@ -477,7 +477,7 @@ func _vraja_mare(jucator: CharacterBody3D, cap: Node3D, sol: Vector3, scut_warlo
 	_zguduie(0.8, 0.6)
 
 	# 8. leșini: inima încetinește, ochii se închid
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	Sunet.reda(SUNET_INIMA, Sunet.VOLUM_EFECTE, 0.0, &"Interfata")
 	var ochi := create_tween()
 	ochi.tween_method(_pleoape_la, 0.0, 0.55, 1.2)
@@ -489,7 +489,7 @@ func _vraja_mare(jucator: CharacterBody3D, cap: Node3D, sol: Vector3, scut_warlo
 	_volum_coborat = true
 	ochi.parallel().tween_method(func(db: float) -> void: AudioServer.set_bus_volume_db(0, db), 0.0, -40.0, 2.5)
 	await ochi.finished
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 
 	# pe negru: armata pleacă, rămâne ruina
 	for n in _de_sters:
@@ -515,7 +515,7 @@ func _vraja_mare(jucator: CharacterBody3D, cap: Node3D, sol: Vector3, scut_warlo
 	_zguduit = 0.0
 	Stare.marcheaza(marcaj_atac)
 	_c.queue_free()
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	await _trezire(true)
 
 
@@ -705,7 +705,7 @@ func _trezire(din_atac: bool) -> void:
 			await get_tree().process_frame
 	AudioServer.set_bus_volume_db(0, 0.0)
 	_volum_coborat = false
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	_porneste_muzica(8.0)
 	Sunet.reda(SUNET_TIUIT, Sunet.VOLUM_EFECTE - 18.0, 0.0, &"Interfata")
 	# clipești: ochii se deschid greu, se închid la loc, apoi rămân deschiși
@@ -717,12 +717,12 @@ func _trezire(din_atac: bool) -> void:
 	t.tween_method(_pleoape_la, 0.35, 0.8, 0.3)
 	t.tween_method(_pleoape_la, 0.8, 0.0, 1.0)
 	await t.finished
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	# lași capul în jos, spre picioare: dincolo de ele, conacul arde
 	t = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_property(cap, "rotation", Vector3(0.28, 0.0, 0.15), 2.2)
 	await t.finished
-	await get_tree().create_timer(2.4).timeout
+	await get_tree().create_timer(2.4, false).timeout
 	# te ridici: întâi în capul oaselor, apoi în picioare
 	t = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_property(cap, "rotation", Vector3(0.05, 0.0, 0.05), 1.0)
@@ -734,12 +734,12 @@ func _trezire(din_atac: bool) -> void:
 	_hud(true)
 	# te uiți în jur: vrăjitoarele moarte, Head Witch pe jos
 	await _c.priveste(MORTI[0][0] + Vector3.UP * 0.3, 1.6)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	if sefa:
 		# fața ei: culcată, capul e spre -Z-ul nodului, la vreo 1,5 m de tălpi
 		var fata_ei := sefa.global_position - sefa.global_basis.z * 1.5 + Vector3.UP * 0.3
 		await _c.priveste(fata_ei, 1.2)
-		await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(0.6, false).timeout
 		_c.priveste(sefa.global_position + Vector3.UP * 1.5, 2.6)
 		await _sefa.ridica_te()
 	Stare.marcheaza(marcaj_trezit)
@@ -825,7 +825,7 @@ func _aduce_vrajitor(loc: Vector3, i: int) -> void:
 	_tuna()
 	var vr := VrajitorArmata.creeaza(self, loc, i % 3, Vector3(0.0, 4.0, -8.0))
 	_armata.append(vr)
-	await get_tree().create_timer(0.08).timeout
+	await get_tree().create_timer(0.08, false).timeout
 	vr.apare()
 
 
@@ -837,7 +837,7 @@ func _fulger_departe(p: Vector3) -> void:
 	var t := create_tween()
 	t.tween_property(_env, "ambient_light_energy", e + 0.7, 0.05)
 	t.tween_property(_env, "ambient_light_energy", e, 0.4)
-	get_tree().create_timer(0.9).timeout.connect(func() -> void: Sunet.reda(SUNET_TUNET, Sunet.VOLUM_EFECTE + 2.0, 0.1))
+	get_tree().create_timer(0.9, false).timeout.connect(func() -> void: Sunet.reda(SUNET_TUNET, Sunet.VOLUM_EFECTE + 2.0, 0.1))
 
 
 ## Fulger în conac (turnul, turela): lovește, pocnește piatra.
@@ -1060,7 +1060,7 @@ func _explozie_mare(p: Vector3) -> void:
 	fum.damping_max = 1.0
 	fum.emitting = true
 	for n in [foc, bucati, fum]:
-		get_tree().create_timer(9.0).timeout.connect((n as Node).queue_free)
+		get_tree().create_timer(9.0, false).timeout.connect((n as Node).queue_free)
 
 
 ## Un inel de praf care fuge pe pământ din `centru` până la `raza` (suflul).
@@ -1102,7 +1102,7 @@ func _inel_praf(centru: Vector3, raza: float, culoare: Color) -> void:
 	praf.damping_max = raza * 0.8
 	praf.gravity = Vector3(0, 0.5, 0)
 	praf.emitting = true
-	get_tree().create_timer(3.0).timeout.connect(praf.queue_free)
+	get_tree().create_timer(3.0, false).timeout.connect(praf.queue_free)
 
 
 ## Scutul se sparge: cioburi mov care zboară în toate părțile.
@@ -1116,7 +1116,7 @@ func _cioburi_scut(centru: Vector3, raza: float, culoare: Color) -> void:
 	c.radial_accel_max = 40.0
 	c.gravity = Vector3(0, -6.0, 0)
 	c.emitting = true
-	get_tree().create_timer(2.0).timeout.connect(c.queue_free)
+	get_tree().create_timer(2.0, false).timeout.connect(c.queue_free)
 
 
 func _fum_mov(unde: Vector3) -> void:
@@ -1130,7 +1130,7 @@ func _fum_mov(unde: Vector3) -> void:
 	p.gravity = Vector3(0, 0.4, 0)
 	p.emission_sphere_radius = 0.2
 	p.emitting = true
-	get_tree().create_timer(1.5).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.5, false).timeout.connect(p.queue_free)
 
 
 func _lumina_scurta(p: Vector3, culoare: Color, energie: float, raza: float, durata: float) -> void:

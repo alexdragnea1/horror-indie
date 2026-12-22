@@ -68,31 +68,35 @@ func _ready() -> void:
 func _lucreaza() -> void:
 	while is_inside_tree():
 		await _rafala()
+		if not is_inside_tree():
+			return  # ai ieșit din primărie cât scria
 		# pauza dintre rafale: se uită la ecran, la tine sau dă click
 		var r := randf()
 		if r < 0.3:
 			await _click()
 		elif r < 0.55 and _aproape():
 			om.privire = _jucator.get_node("Cap")
-			await get_tree().create_timer(randf_range(1.2, 2.5)).timeout
+			await get_tree().create_timer(randf_range(1.2, 2.5), false).timeout
 			om.privire = null
 		else:
-			await get_tree().create_timer(randf_range(0.6, 2.2)).timeout
+			await get_tree().create_timer(randf_range(0.6, 2.2), false).timeout
 
 
 func _rafala() -> void:
 	_sunet.play(randf_range(0.0, 2.5))
 	var n := randi_range(6, 18)
 	for i in n:
-		if not is_inside_tree():
-			break
 		var l := "D" if i % 2 == 0 else "S"
 		# o tastă: deasupra ei, apoi jos (dreapta = -X la om, în față = +Z)
 		var tasta: Vector3 = _baza[l] + om.global_basis.x * randf_range(-0.05, 0.05) + om.global_basis.z * randf_range(-0.02, 0.03)
 		om.du_mana(l, tasta + Vector3.UP * 0.035, 0.05)
-		await get_tree().create_timer(0.06).timeout
+		await get_tree().create_timer(0.06, false).timeout
+		if not is_inside_tree():
+			return
 		om.du_mana(l, tasta, 0.04)
-		await get_tree().create_timer(randf_range(0.04, 0.1)).timeout
+		await get_tree().create_timer(randf_range(0.04, 0.1), false).timeout
+		if not is_inside_tree():
+			return
 		if i % 3 == 2:
 			_scrie()
 	_sunet.stop()
@@ -110,8 +114,12 @@ func _click() -> void:
 		await om.du_mana("D", mouse, 0.05)
 		_cursor = Vector2i(randi() % _coloane(), randi() % _randuri())
 		_deseneaza_cursor()
-		await get_tree().create_timer(0.25).timeout
-	await get_tree().create_timer(randf_range(0.3, 0.9)).timeout
+		await get_tree().create_timer(0.25, false).timeout
+		if not is_inside_tree():
+			return
+	await get_tree().create_timer(randf_range(0.3, 0.9), false).timeout
+	if not is_inside_tree():
+		return
 	await om.du_mana("D", _baza["D"], 0.3)
 
 

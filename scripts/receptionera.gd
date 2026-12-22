@@ -51,7 +51,7 @@ func interactioneaza() -> void:
 		var arma := _arma_de_aratat()
 		if arma != "":
 			Stare.tine_in_mana(arma)
-			await get_tree().create_timer(0.55).timeout  # cât urcă arma în cadru
+			await get_tree().create_timer(0.55, false).timeout  # cât urcă arma în cadru
 		await _maini_sus(true)
 		await _spune(replici_adevar_final)
 		_maini_sus(false)

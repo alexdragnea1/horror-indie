@@ -50,7 +50,7 @@ func _trezeste(jucator: Node3D) -> void:
 	strat.add_child(_negru)
 	while Tranzitie.activa:
 		await get_tree().process_frame
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	# clipești: ochii se deschid greu, se închid la loc, apoi rămân deschiși
 	var tween := create_tween().set_trans(Tween.TRANS_SINE)
 	tween.tween_property(_negru, "modulate:a", 0.45, 0.5)
@@ -60,7 +60,7 @@ func _trezeste(jucator: Node3D) -> void:
 	tween.tween_property(_negru, "modulate:a", 0.9, 0.2)
 	tween.tween_property(_negru, "modulate:a", 0.0, 0.7)
 	await tween.finished
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	# te ridici: întâi în capul oaselor, apoi în picioare
 	tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(cap, "rotation", Vector3(0.1, 0.0, 0.08), 0.9)

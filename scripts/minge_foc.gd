@@ -230,5 +230,5 @@ func _explodeaza(punct: Vector3, normala: Vector3, tinta: Object) -> void:
 	var t := create_tween()
 	t.tween_property(_lumina, "light_energy", 0.0, 0.45).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	explodat.emit(punct)
-	await get_tree().create_timer(1.3).timeout
+	await get_tree().create_timer(1.3, false).timeout
 	queue_free()

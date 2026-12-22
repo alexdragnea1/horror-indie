@@ -254,7 +254,7 @@ func _fulger(gura: Vector3, marime := 1.0, durata := 0.05) -> void:
 	var al_meu := _nr_fulger
 	_lumina.position = gura
 	_lumina.light_energy = 3.0 * marime
-	await get_tree().create_timer(durata).timeout
+	await get_tree().create_timer(durata, false).timeout
 	if al_meu != _nr_fulger or not is_instance_valid(_lumina):
 		return
 	_flacara.hide()
@@ -275,7 +275,7 @@ func _fum_gura(gura: Vector3, cat := 1.0) -> void:
 	get_tree().current_scene.add_child(p)
 	p.global_position = _model.global_transform * gura
 	p.emitting = true
-	get_tree().create_timer(1.5).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.5, false).timeout.connect(p.queue_free)
 
 
 ## Tubul gol care sare din fereastra de evacuare (`unde`, în coordonatele modelului) spre dreapta-sus și cade.
@@ -335,7 +335,7 @@ func _praf(punct: Vector3, normala: Vector3) -> void:
 	get_tree().current_scene.add_child(p)
 	p.global_position = punct + normala * 0.03
 	p.emitting = true
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
 
 
 ## Particule-pătrățele întoarse spre cameră (fum, praf, scântei), oprite: le pornește cine le folosește.

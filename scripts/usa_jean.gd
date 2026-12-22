@@ -23,17 +23,17 @@ func interactioneaza() -> void:
 	_in_curs = true
 	indiciu = ""
 	Sunet.reda_la(SUNET_CIOCANIT, global_position + Vector3.UP * 1.3, Sunet.VOLUM_EFECTE, 0.03)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	Dialog.spune(PackedStringArray(["You: Is there anyone home?"]))
 	if Dialog.activ:
 		await Dialog.terminat
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	# ușa se deschide încet, singură
 	Sunet.reda_la(sunet_usa, global_position, Sunet.VOLUM_EFECTE, 0.05)
 	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	t.tween_property(self, "rotation:y", rotation.y + deg_to_rad(70), 1.4)
 	$Coliziune.set_deferred("disabled", true)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	folosit.emit()
 	sosire_urmatoare = sosire
 	Tranzitie.mergi_la(scena, titlu, sunete_tranzitie)

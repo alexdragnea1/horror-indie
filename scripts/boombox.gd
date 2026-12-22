@@ -154,7 +154,7 @@ func _aprins(da: bool) -> void:
 
 func _scantei(unde: Vector3, cate: int, intarziere: float) -> void:
 	if intarziere > 0.0:
-		await get_tree().create_timer(intarziere).timeout
+		await get_tree().create_timer(intarziere, false).timeout
 	var p := CPUParticles3D.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.02, 0.08)
@@ -190,7 +190,7 @@ func _scantei(unde: Vector3, cate: int, intarziere: float) -> void:
 	l.omni_range = 2.5
 	p.add_child(l)
 	create_tween().tween_property(l, "light_energy", 0.0, 0.15)
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
 
 
 ## Fum gri care iese încet din difuzorul spart câteva secunde.
@@ -233,6 +233,6 @@ func _fum(unde: Vector3) -> void:
 	get_tree().current_scene.add_child(p)
 	p.global_position = unde
 	p.emitting = true
-	await get_tree().create_timer(7.0).timeout
+	await get_tree().create_timer(7.0, false).timeout
 	p.emitting = false
-	get_tree().create_timer(3.0).timeout.connect(p.queue_free)
+	get_tree().create_timer(3.0, false).timeout.connect(p.queue_free)

@@ -123,12 +123,12 @@ func aparitie(durata := 2.6) -> void:
 	t.tween_method(func(v: float) -> void: ModelPS2.disparitie(_model, v), 0.6, 0.0, durata * 0.7)
 	t.tween_property(_lumina, "light_energy", _lumina.light_energy, durata).from(0.0)
 	await t.finished
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	Sunet.reda(SUNET_RAGET, Sunet.VOLUM_EFECTE)  # stereo, cu ecoul camerei: 2D
 	t = create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(self, "_furie", 1.0, 0.35)
 	t.tween_property(self, "_aripi", 0.0, 0.5)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	t = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	t.tween_property(self, "_furie", 0.0, 0.9)
 	t.tween_property(self, "_aripi", 0.4, 1.2)
@@ -187,7 +187,7 @@ func dezintegreaza() -> void:
 	add_child(jar)
 	jar.position = Vector3(0, 1.3, 0.1)
 	jar.emitting = true
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	# se face scrum: dispare pe pixeli, cenușa cade, ultimele scântei zboară
 	var cenusa := _particule(70, 2.2, 0.05, PackedColorArray([Color(0.35, 0.32, 0.32), Color(0.2, 0.2, 0.2, 0.0)]), false)
 	cenusa.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -204,13 +204,13 @@ func dezintegreaza() -> void:
 	t = create_tween().set_parallel()
 	t.tween_method(func(v: float) -> void: ModelPS2.disparitie(_model, v), 0.0, 1.0, 1.4)
 	t.tween_property(_lumina, "light_energy", 0.0, 1.8).set_delay(0.6)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	jar.emitting = false
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	cenusa.emitting = false
 	_model.hide()
 	_tremur = 0.0
-	await get_tree().create_timer(2.2).timeout
+	await get_tree().create_timer(2.2, false).timeout
 	queue_free()
 
 
@@ -234,7 +234,7 @@ func teleporteaza() -> void:
 	fum.position = Vector3.UP * 1.2
 	fum.emitting = true
 	# pocnitura din sunet (la ~0,3 s) cade când dispare
-	get_tree().create_timer(0.22).timeout.connect(Sunet.reda_la.bind(SUNET_TELEPORT, global_position + Vector3.UP * 1.3,
+	get_tree().create_timer(0.22, false).timeout.connect(Sunet.reda_la.bind(SUNET_TELEPORT, global_position + Vector3.UP * 1.3,
 		Sunet.VOLUM_EFECTE, 0.0))
 	await t.finished
 	fum.emitting = false
@@ -263,7 +263,7 @@ func teleporteaza() -> void:
 	bum.position = Vector3.UP * 1.2
 	bum.emitting = true
 	create_tween().tween_property(_lumina, "light_energy", 0.0, 0.7).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(2.0, false).timeout
 	queue_free()
 
 
@@ -310,4 +310,4 @@ func _unic(p: CPUParticles3D, punct: Vector3) -> void:
 	get_tree().current_scene.add_child(p)
 	p.global_position = punct
 	p.emitting = true
-	get_tree().create_timer(p.lifetime + 0.5).timeout.connect(p.queue_free)
+	get_tree().create_timer(p.lifetime + 0.5, false).timeout.connect(p.queue_free)

@@ -30,9 +30,9 @@ func _process(_delta: float) -> void:
 	if Engine.get_process_frames() % 6 != 0 or not Stare.e_marcat(marcaj_dupa_care):
 		return
 	set_process(false)
-	await get_tree().create_timer(intarziere).timeout
+	await get_tree().create_timer(intarziere, false).timeout
 	while Dialog.activ or Stare.meniu_deschis or Tranzitie.activa:
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 	if not is_inside_tree():
 		return
 	await Telefon.stiri(self, sursa, notificare, titlu_articol, ora)

@@ -94,7 +94,7 @@ func _sperie(jucator: Node3D) -> void:
 	_coboara_lumea(true, 0.3)
 	var nod := _papusa.global_position
 	Sunet.reda_la(sunet_sfoara, nod + Vector3.DOWN * 0.6)
-	await get_tree().create_timer(RUPERE).timeout
+	await get_tree().create_timer(RUPERE, false).timeout
 	# 2. cade (cu o răsucire), bufnește în frunze: lovitura
 	_desprinde()
 	var viteza := 0.0
@@ -120,7 +120,7 @@ func _sperie(jucator: Node3D) -> void:
 		.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	culcat.tween_property(_pivot, "global_position:y", jos + 0.12, 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	# 3. prin fața ta, creatura trece în goană prin pădure
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	Sunet.reda(sunet_inima, -4.0)
 	await _goana(jucator)
 	# 4. lumea revine încet
@@ -193,7 +193,7 @@ func _goana(jucator: Node3D) -> void:
 	c.set("alearga", false)
 	c.visible = false
 	# sunetele de pe ea se mai aud o clipă
-	get_tree().create_timer(2.0).timeout.connect(c.queue_free)
+	get_tree().create_timer(2.0, false).timeout.connect(c.queue_free)
 
 
 func _pe_teren(p: Vector3) -> Vector3:

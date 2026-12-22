@@ -105,7 +105,7 @@ func _supara(animat: bool) -> void:
 	if animat:
 		while lexy.mana_ocupata("D"):
 			await get_tree().process_frame
-		await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.4, false).timeout
 		await _stinge(null)
 		await lexy.ridica_te()
 	else:
@@ -175,7 +175,7 @@ func interactioneaza() -> void:
 	t.tween_property(_cap, "position:y", ochi_sezut, 0.75)
 	t.tween_property(_jucator, "rotation:y", _jucator.rotation.y + angle_difference(_jucator.rotation.y, global_rotation.y + PI), 0.75)
 	t.tween_property(_cap, "rotation:x", -0.1, 0.75)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	Sunet.reda_la(sunet_asezat, to_global(loc_jucator), Sunet.VOLUM_EFECTE, 0.05)
 	await t.finished
 	lexy.privire = _cap
@@ -211,7 +211,7 @@ func _la_bucatarie(drum: Array[Vector3]) -> void:
 	if lexy.mort:
 		return
 	await lexy.asaza_te(scaun_bucatarie.global_position, scaun_bucatarie.rotation.y)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	await lexy.incepe_pizza(cutie_pizza.global_position)
 
 
@@ -249,7 +249,7 @@ func _paseaza(c: Cutscena) -> void:
 	t.tween_property(_cap, "rotation:x", -0.05, 0.5)
 	t.tween_property(_jucator, "rotation:y", _jucator.rotation.y + angle_difference(_jucator.rotation.y, global_rotation.y + PI), 0.5)
 	await t.finished
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	# la gură; tragi: jarul se aprinde, capul se dă puțin pe spate
 	t = _tween()
 	t.tween_property(j, "position", LA_GURA, 0.6)
@@ -261,13 +261,13 @@ func _paseaza(c: Cutscena) -> void:
 	t.parallel().tween_property(_cap, "rotation:x", 0.05, 1.2).set_trans(Tween.TRANS_SINE)
 	t.tween_interval(0.5)
 	t.tween_method(lexy.jar, 1.0, 0.0, 0.6)
-	await get_tree().create_timer(1.3).timeout
+	await get_tree().create_timer(1.3, false).timeout
 	t = _tween()
 	t.tween_property(j, "position", IN_MANA, 0.55)
 	t.tween_property(j, "basis", in_mana, 0.55)
 	await t.finished
 	# ții fumul o clipă, apoi sufli (norul iese în fața ta și se ridică)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	Sunet.reda(SUNET_SUFLAT, Sunet.VOLUM_EFECTE - 2.0, 0.03)
 	var fum := Lexy.fum(_camera, 1.0)
 	fum.position = Vector3(0.0, -0.07, -0.24)
@@ -278,22 +278,22 @@ func _paseaza(c: Cutscena) -> void:
 	fum.finished.connect(fum.queue_free)
 	var cap_jos := create_tween().set_trans(Tween.TRANS_SINE)
 	cap_jos.tween_property(_cap, "rotation:x", -0.08, 1.2)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	# i-l dai înapoi: mâna ta spre ea, mâna ei spre a ta
 	await c.priveste(lexy.gura() + Vector3.UP * 0.04, 0.4)
 	var predare := _predare()
 	j.reparent(get_tree().current_scene, true)
 	t = _tween()
 	t.tween_property(j, "global_position", predare, 0.7)
-	await get_tree().create_timer(0.1).timeout
+	await get_tree().create_timer(0.1, false).timeout
 	await lexy.du_mana("D", predare, 0.6)
 	if t.is_running():  # (poate s-a terminat deja: un await pe un tween terminat ar aștepta la nesfârșit)
 		await t.finished
 	lexy.tine_in_mana(j, "D")
 	await lexy.lasa_mana("D", 0.7)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	await lexy.trage_un_fum()
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 
 
 ## Îl stinge în scrumieră: se apleacă, îl strivește (sfârâie, un fir de fum), îl lasă acolo și se lasă pe spate.
@@ -323,7 +323,7 @@ func _stinge(c: Cutscena) -> void:
 	await lexy.du_mana("D", deasupra, 0.25)
 	lexy.lasa_mana("D", 0.7)
 	await lexy.apleaca(0.0, 0.8)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 
 
 ## Jointul rămâne în scrumieră, culcat pe margine.

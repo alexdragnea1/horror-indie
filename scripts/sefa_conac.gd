@@ -64,7 +64,7 @@ func interactioneaza() -> void:
 	var ridica := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	ridica.tween_property(brat, "rotation", Vector3(-1.1, 0.0, -0.35), 0.35)
 	await ridica.finished
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	var unde := global_position + Vector3.UP * 1.0
 	Sunet.reda_la(SUNET_MATURA, unde, Sunet.VOLUM_EFECTE, 0.05)
 	for k in 3:
@@ -87,7 +87,7 @@ func interactioneaza() -> void:
 	Stare.marcheaza(marcaj_intrat)
 	if Stare.sarcina != sarcina_intra:  # de la aterizare e deja „Go inside the manor.”
 		Stare.seteaza_sarcina(sarcina_intra)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	await c.opreste()
 	queue_free()
 
@@ -174,7 +174,7 @@ func _aterizare() -> void:
 	# ai ajuns: sarcina vine pe loc, la atingerea pământului (owner, 08.10: „Go inside the manor.”)
 	if sarcina_noua != "":
 		Stare.seteaza_sarcina(sarcina_noua)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 
 	# ea sare jos și face un pas în față
 	_pe_matura = false

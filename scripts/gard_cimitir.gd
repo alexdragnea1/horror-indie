@@ -108,13 +108,13 @@ func interactioneaza() -> void:
 		if not auzit and cadavru.centru().y < 0.45:
 			auzit = true
 			Sunet.reda_la(sunet_cadere, cadavru.centru(), Sunet.VOLUM_EFECTE, 0.05)
-		await get_tree().create_timer(0.15).timeout
+		await get_tree().create_timer(0.15, false).timeout
 		asteptat += 0.15
 	# unde a rămas (la Continue o pui la loc acolo)
 	var corp := cadavru.centru()
 	var ax := cadavru.trunchi.global_basis.y
 	Stare.marcheaza(marcaj_aruncata, [corp.x, corp.z, atan2(ax.x, ax.z)])
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	_in_curs = false
 	await c.opreste()
 

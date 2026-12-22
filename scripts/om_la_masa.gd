@@ -263,18 +263,18 @@ func trage_un_fum() -> void:
 	Sunet.reda_la(SUNET_TRAS, gura(), Sunet.VOLUM_EFECTE - 10.0, 0.1)
 	var t := create_tween()
 	t.tween_method(jar, 0.0, 1.0, 0.5)
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.1, false).timeout
 	jar(0.4)
 	await lasa_mana("D", 0.8)
 	la_gura.queue_free()
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	jar(0.0)
 	Sunet.reda_la(SUNET_SUFLAT, gura(), Sunet.VOLUM_EFECTE - 12.0, 0.1)
 	var nor := Node3D.new()
 	get_tree().current_scene.add_child(nor)
 	nor.global_position = gura() + global_basis.z * 0.06
 	Lexy.fum(nor, 0.7)
-	get_tree().create_timer(4.0).timeout.connect(nor.queue_free)
+	get_tree().create_timer(4.0, false).timeout.connect(nor.queue_free)
 
 
 ## Întinde mâna până la `punct` (ex. pune jetoane în pot) și o retrage. Folosește mâna liberă (fumătorii, stânga).
@@ -283,7 +283,7 @@ func gest(punct: Vector3, durata := 0.55) -> void:
 	if _ocupata[l]:
 		return
 	await du_mana(l, punct, durata)
-	await get_tree().create_timer(0.15).timeout
+	await get_tree().create_timer(0.15, false).timeout
 	await lasa_mana(l, durata)
 
 

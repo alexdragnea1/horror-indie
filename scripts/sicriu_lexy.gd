@@ -117,13 +117,13 @@ func interactioneaza() -> void:
 	await c.priveste(to_global(Vector3(-0.1, 0.45, 0.0)), 0.6)
 	if pas.is_running():
 		await pas.finished
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	# ciocănește de două ori dinăuntru (bătăile din sicriu_bataie.ogg: la 0 și la ~0,38 s), capacul tresare
 	Sunet.reda_la(sunet_bataie, to_global(Vector3(-0.3, 0.4, 0.0)))
 	_tresare_capac()
-	await get_tree().create_timer(0.38).timeout
+	await get_tree().create_timer(0.38, false).timeout
 	_tresare_capac()
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 
 	# 2. capacul sare, scheletul îți sare în față și urlă
 	Stare.marcheaza(marcaj)
@@ -137,7 +137,7 @@ func interactioneaza() -> void:
 	var tresarire := create_tween().set_trans(Tween.TRANS_SINE)
 	var cap_jucator: Node3D = _jucator.get_node("Cap")
 	tresarire.tween_property(cap_jucator, "rotation:x", cap_jucator.rotation.x + 0.12, 0.08)
-	await get_tree().create_timer(0.75).timeout
+	await get_tree().create_timer(0.75, false).timeout
 	Sunet.reda(sunet_icnet, Sunet.VOLUM_EFECTE - 2.0)
 
 	# 3. se trage înapoi, se ridică în picioare în sicriu și sare afară, spre capătul cu picioarele
@@ -163,7 +163,7 @@ func interactioneaza() -> void:
 	_schelet.visible = false
 
 	# 4. înapoi la tine
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	if _film:
 		_film.queue_free()
 		_film = null

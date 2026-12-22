@@ -33,7 +33,7 @@ static func seteaza(centi: int) -> void:
 		Stare.obiecte[ID] = nume(centi)
 		Stare.schimbat.emit()
 	else:
-		Stare.adauga_obiect(ID, nume(centi))
+		Stare.da_obiect(ID, nume(centi), centi)  # cu inventarul plin cad pe jos, nu se pierd
 
 
 static func adauga(centi: int) -> void:

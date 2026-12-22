@@ -122,7 +122,7 @@ func _sparge(local: Vector3, efecte: bool) -> void:
 	_fum(pe_ecran)
 	# mai pârâie de câteva ori, tot mai rar
 	for i in 4:
-		await get_tree().create_timer(randf_range(0.4, 1.1) * (i + 1)).timeout
+		await get_tree().create_timer(randf_range(0.4, 1.1) * (i + 1), false).timeout
 		if not is_inside_tree():
 			return
 		Sunet.reda_la(sunet_scantei, pe_ecran, Sunet.VOLUM_EFECTE - 6.0 - i * 2.0, 0.15)
@@ -153,7 +153,7 @@ func _scantei(unde: Vector3, cate: int, putere: float) -> void:
 	add_child(p)
 	p.global_position = unde
 	p.emitting = true
-	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+	get_tree().create_timer(2.0, false).timeout.connect(p.queue_free)
 
 
 ## Fumul subțire și gri care iese de după ecran câteva secunde.
@@ -179,10 +179,10 @@ func _fum(unde: Vector3) -> void:
 	add_child(p)
 	p.global_position = unde + Vector3.UP * 0.25 - global_basis.z * 0.08
 	p.emitting = true
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(5.0, false).timeout
 	if is_instance_valid(p):
 		p.emitting = false
-		get_tree().create_timer(3.0).timeout.connect(p.queue_free)
+		get_tree().create_timer(3.0, false).timeout.connect(p.queue_free)
 
 
 ## Ecranul spart: negru, crăpături care pleacă din locul glonțului (raze strâmbe + două inele rupte), o gaură în mijloc

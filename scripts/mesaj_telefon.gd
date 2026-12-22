@@ -47,10 +47,10 @@ func _process(_delta: float) -> void:
 		return
 	_pornit = true
 	set_process(false)
-	await get_tree().create_timer(intarziere).timeout
+	await get_tree().create_timer(intarziere, false).timeout
 	# nu în mijlocul unui dialog, al unui meniu sau al unei tranziții
 	while Dialog.activ or Stare.meniu_deschis or Tranzitie.activa:
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(0.3, false).timeout
 	if not is_inside_tree():
 		return
 	await Telefon.conversatie(self, contact, mesaje, ora)

@@ -140,7 +140,7 @@ func impuscat(directie: Vector3, punct := Vector3.ZERO) -> void:
 	sange.gravity = Vector3(0, -9.8, 0)
 	sange.reparent(get_parent())  # rămâne acolo, chiar dacă pisica pleacă (ia-o din inventar)
 	sange.global_position = punct if punct != Vector3.ZERO else global_position + Vector3.UP * 0.25
-	get_tree().create_timer(1.0).timeout.connect(sange.queue_free)
+	get_tree().create_timer(1.0, false).timeout.connect(sange.queue_free)
 	_moare(directie, forta_glont, false)
 
 
@@ -173,12 +173,12 @@ func _moare(directie: Vector3, forta: float, arsa: bool) -> void:
 	if arsa:
 		_arde(_cadavru.trunchi)
 	if forta > 0.0:
-		await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.4, false).timeout
 		if is_instance_valid(_cadavru):
 			Sunet.reda_la(SUNET_CADERE, _cadavru.centru(), Sunet.VOLUM_EFECTE - 6.0, 0.05, 1.7)
 	var asteptat := 0.0
 	while is_instance_valid(_cadavru) and asteptat < 3.0 and not (asteptat > 0.6 and _cadavru.s_a_oprit()):
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 		asteptat += 0.2
 	if is_instance_valid(_cadavru):
 		var ridicare := _cadavru.pune_ridicare(ID_CADAVRU, nume_cadavru, indiciu_cadavru)
@@ -231,7 +231,7 @@ func _arde(corp: Node3D) -> void:
 	foc.emitting = false
 	sunet.stop()
 	lumina.queue_free()
-	await get_tree().create_timer(3.0).timeout
+	await get_tree().create_timer(3.0, false).timeout
 	if is_instance_valid(fum):
 		fum.emitting = false
 
@@ -339,7 +339,7 @@ func _mangaie() -> void:
 	Stare.meniu_deschis = false
 	_ocupata = false
 	# mai toarce puțin, apoi se oprește (dacă nu o mângâi din nou între timp)
-	await get_tree().create_timer(tors_dupa).timeout
+	await get_tree().create_timer(tors_dupa, false).timeout
 	if a_mea != _mangaiere or _ocupata:
 		return
 	var ts := create_tween().set_parallel()

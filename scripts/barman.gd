@@ -513,7 +513,7 @@ func _mergi(unde: Vector3, unghi: float, durata: float) -> void:
 	t.tween_method(misca, 0.0, 1.0, durata)
 	for i in pasi:
 		Sunet.reda_la(SUNET_PASI[i % SUNET_PASI.size()], om.global_position, Sunet.VOLUM_PASI - 3.0, 0.1)
-		await get_tree().create_timer(durata / pasi).timeout
+		await get_tree().create_timer(durata / pasi, false).timeout
 	if t.is_running():
 		await t.finished
 
@@ -599,7 +599,7 @@ func _spune(replici: PackedStringArray) -> void:
 
 
 func _asteapta(secunde: float) -> void:
-	await get_tree().create_timer(secunde).timeout
+	await get_tree().create_timer(secunde, false).timeout
 
 
 func _tween() -> Tween:

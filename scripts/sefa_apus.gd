@@ -87,7 +87,7 @@ func interactioneaza() -> void:
 	var arma := _arma_de_scos()
 	if arma != "":
 		Stare.tine_in_mana(arma)
-		await get_tree().create_timer(0.5).timeout  # cât urcă arma în cadru
+		await get_tree().create_timer(0.5, false).timeout  # cât urcă arma în cadru
 	var raspuns := replica_bazooka if arma == "bazooka" else (replica_arma if arma != "" else replica_fara_arme)
 	await _spune(PackedStringArray([raspuns]))
 	# îți arată scutul (arma ta rămâne ridicată spre ea)
@@ -156,7 +156,7 @@ func _arata_scutul() -> void:
 	Sunet.reda_la(SUNET_ADUNARE, palma.global_position, Sunet.VOLUM_EFECTE - 3.0, 0.05)
 	create_tween().tween_property(lumina, "light_energy", 1.4, 0.9)
 	_c.priveste(palma.global_position.lerp(piept, 0.5), 0.9)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	adunare.emitting = false
 	# 3. scutul crește din palma ei până o învelește
 	var scut := _sfera_scut()
@@ -171,18 +171,18 @@ func _arata_scutul() -> void:
 	creste.tween_method(func(v: float) -> void: mat.set_shader_parameter("lovit", v), 1.0, 0.0, 0.6)
 	creste.tween_property(lumina, "light_energy", 0.6, 0.5)
 	_c.priveste(piept + Vector3.UP * 0.1, 0.5)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	_unda(global_position + Vector3.UP * 0.04)
 	# brațul coboară în față, cu palma spre tine: ține scutul
 	var tine := create_tween().set_trans(Tween.TRANS_SINE)
 	tine.tween_property(brat, "rotation", Vector3(-1.45, 0.0, 0.25), 0.5)
 	await creste.finished
 	# 4. îl ține; un puls, ca să vezi că e solid
-	await get_tree().create_timer(durata_scut * 0.5).timeout
+	await get_tree().create_timer(durata_scut * 0.5, false).timeout
 	var puls := create_tween()
 	puls.tween_method(func(v: float) -> void: mat.set_shader_parameter("lovit", v), 0.0, 0.45, 0.12)
 	puls.tween_method(func(v: float) -> void: mat.set_shader_parameter("lovit", v), 0.45, 0.0, 0.4)
-	await get_tree().create_timer(durata_scut * 0.5).timeout
+	await get_tree().create_timer(durata_scut * 0.5, false).timeout
 	# 5. îl lasă să se destrame și coboară brațul
 	var stinge := create_tween().set_parallel()
 	stinge.tween_method(func(v: float) -> void: mat.set_shader_parameter("putere", v), 0.9, 0.0, 0.7)

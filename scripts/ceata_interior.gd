@@ -23,7 +23,9 @@ func _ready() -> void:
 		var sus: Node = self
 		while sus.get_parent() != get_tree().root:
 			sus = sus.get_parent()
-		mediu = sus.find_children("*", "WorldEnvironment", true, false)[0]
+		mediu = sus.find_children("*", "WorldEnvironment", true, false).pop_front()
+		if mediu == null:  # scena deschisă singură (F6), fără mediu: n-are ce schimba
+			return
 	_ceata = mediu.environment.fog_density
 	_ceata_volum = mediu.environment.volumetric_fog_density
 	_lumina = mediu.environment.ambient_light_energy

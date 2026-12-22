@@ -85,7 +85,7 @@ func _foc() -> void:
 
 func _reincarca() -> void:
 	ocupata = true
-	await get_tree().create_timer(0.15).timeout
+	await get_tree().create_timer(0.15, false).timeout
 	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	# arma înclinată spre tine, cu încărcătorul în față
 	t.tween_property(self, "anim_rot", Vector3(0.3, -0.25, 0.6), 0.3)
@@ -99,7 +99,7 @@ func _reincarca() -> void:
 		t.parallel().tween_property(_inc, "rotation", Vector3(0.6, 0.0, 0.3), 0.3)
 		await t.finished
 		_inc.hide()
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(0.3, false).timeout
 		# cel nou vine de jos și intră la loc
 		_inc.transform = _inc_repaus
 		_inc.position += Vector3(0.0, -0.3, 0.08)

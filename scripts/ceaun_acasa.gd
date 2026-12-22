@@ -90,18 +90,18 @@ func interactioneaza() -> void:
 
 	# 1. arunci pisica
 	await _pisica_in_ceaun(gura)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 
 	# 2. se încinge
 	await _incinge(c, gura)
 
 	# 3. explodează
 	_explodeaza()
-	await get_tree().create_timer(2.8).timeout
+	await get_tree().create_timer(2.8, false).timeout
 
 	# 4. demonul
 	var demon := await _cheama_demonul(c)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 
 	# 5. ce-i spune și ce-i răspunzi (ChemareDemon)
 	await _vorbeste_cu_demonul(c, demon)
@@ -168,7 +168,7 @@ func _incinge(c: Cutscena, gura: Vector3) -> void:
 	t.tween_property(self, "_tremur", 1.0, durata_incingere).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 	t.tween_property(aburi, "speed_scale", 2.5, durata_incingere)
 	# după o clipă îți dai seama ce urmează și te dai înapoi, cu ochii pe el
-	await get_tree().create_timer(durata_incingere * 0.3).timeout
+	await get_tree().create_timer(durata_incingere * 0.3, false).timeout
 	var loc := (get_parent() as Node3D).to_global(loc_jucator)
 	loc.y = _jucator.global_position.y
 	var pas := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -179,7 +179,7 @@ func _incinge(c: Cutscena, gura: Vector3) -> void:
 	if t.is_running():  # poate s-a terminat deja (await pe un tween terminat așteaptă la nesfârșit)
 		await t.finished
 	aburi.emitting = false
-	get_tree().create_timer(2.0).timeout.connect(aburi.queue_free)
+	get_tree().create_timer(2.0, false).timeout.connect(aburi.queue_free)
 
 
 func _incins_ceaun(v: float) -> void:
@@ -260,7 +260,7 @@ func _explodeaza() -> void:
 	_asurzeste(3.5)
 	Stare.marcheaza(marcaj_explodat, {})
 	# după ce se liniștesc, ții minte unde au rămas
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(5.0, false).timeout
 	_tine_minte_cioburile()
 
 
@@ -301,7 +301,7 @@ func _cheama_demonul(c: Cutscena) -> Demon:
 	inel.emitting = true
 	# lumânările, una câte una, cu flăcări roșii
 	for lumanare in _lumanari():
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(0.3, false).timeout
 		var l: OmniLight3D = lumanare.get_node("Lumina")
 		l.light_color = culoare_pentagrama
 		l.show()
@@ -343,7 +343,7 @@ func _stinge_chemarea() -> void:
 	if lumina:
 		lumina.queue_free()
 	if inel:
-		get_tree().create_timer(3.0).timeout.connect(inel.queue_free)
+		get_tree().create_timer(3.0, false).timeout.connect(inel.queue_free)
 
 
 # ---------------------------------------------------------------- ceaunul spart

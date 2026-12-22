@@ -27,6 +27,8 @@ const ID_PISICA := "cadavru_pisica"
 
 var _jucator: CharacterBody3D
 var _camera: Camera3D
+## Filtrele care înfundă sunetul cât îți țiuie urechile: [canalul, efectul].
+var _filtre := []
 
 
 ## Pisica pleacă din brațele tale și zboară în arc (moale, dându-se peste cap) până deasupra lui `tinta`.
@@ -62,7 +64,7 @@ func _ridica_demonul(c: Cutscena, centru: Vector3, parinte: Node) -> Demon:
 	demon.rotation.y = atan2(spre.x, spre.z)
 	demon.privire = _camera
 	c.priveste(centru + Vector3.UP * 2.0, 2.6)
-	get_tree().create_timer(2.9).timeout.connect(_zguduie.bind(0.35, 1.6))
+	get_tree().create_timer(2.9, false).timeout.connect(_zguduie.bind(0.35, 1.6))
 	await demon.aparitie(2.6)
 	return demon
 
@@ -79,7 +81,7 @@ func _vorbeste_cu_demonul(c: Cutscena, demon: Demon) -> void:
 	var taci := func() -> void:
 		if is_instance_valid(demon):
 			demon.vorbeste = false
-	get_tree().create_timer(replica_demon.length() / 45.0).timeout.connect(taci)
+	get_tree().create_timer(replica_demon.length() / 45.0, false).timeout.connect(taci)
 	await Dialog.terminat
 	demon.vorbeste = false
 	var id_pistol := _pistolul()
@@ -90,9 +92,9 @@ func _vorbeste_cu_demonul(c: Cutscena, demon: Demon) -> void:
 		Dialog.spune([replica_fara_pistol])
 		await Dialog.terminat
 		demon.mareste_furia(0.25, 0.4)
-		await get_tree().create_timer(0.9).timeout
+		await get_tree().create_timer(0.9, false).timeout
 		demon.teleporteaza()
-		await get_tree().create_timer(1.2).timeout
+		await get_tree().create_timer(1.2, false).timeout
 		Stare.marcheaza(marcaj_demon, "teleportat")
 
 
@@ -100,7 +102,7 @@ func _vorbeste_cu_demonul(c: Cutscena, demon: Demon) -> void:
 func _impusca_demonul(c: Cutscena, demon: Demon, id_pistol: String) -> void:
 	Stare.tine_in_mana(id_pistol)
 	Pistol.in_scena = true
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	Dialog.spune([replica_cu_pistol])
 	await Dialog.terminat
 	demon.mareste_furia(0.6, 0.3)
@@ -110,11 +112,11 @@ func _impusca_demonul(c: Cutscena, demon: Demon, id_pistol: String) -> void:
 		await c.priveste(tinta, 0.35 if i == 0 else 0.12)
 		if pistol:
 			pistol.trage_acum()
-		await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.4, false).timeout
 	demon.mareste_furia(0.0, 0.2)
 	demon.dezintegreaza()
 	await c.priveste(demon.global_position + Vector3.UP * 1.6, 0.8)
-	await get_tree().create_timer(3.0).timeout
+	await get_tree().create_timer(3.0, false).timeout
 	Pistol.in_scena = false
 
 
@@ -155,8 +157,7 @@ func _zguduie(putere: float, durata: float) -> void:
 ## `durata` secunde; peste, un țiuit (pe canalul Interfata, nefiltrat).
 func _asurzeste(durata: float) -> void:
 	# pocnetul exploziei se aude curat (0,35 s), abia apoi se înfundă: rămân basul și vuietul
-	await get_tree().create_timer(0.35).timeout
-	var filtre := []
+	await get_tree().create_timer(0.35, false).timeout
 	for nume in [&"Efecte", &"Ambianta", &"Muzica"]:
 		var i := AudioServer.get_bus_index(nume)
 		if i < 0:
@@ -164,18 +165,29 @@ func _asurzeste(durata: float) -> void:
 		var f := AudioEffectLowPassFilter.new()
 		f.cutoff_hz = 300.0
 		AudioServer.add_bus_effect(i, f)
-		filtre.append([i, f])
+		_filtre.append([i, f])
 	Sunet.reda(SUNET_TIUIT, Sunet.VOLUM_EFECTE - 10.0, 0.0, &"Interfata")
 	var t := create_tween()
 	t.tween_method(func(v: float) -> void:
-		for x in filtre:
+		for x in _filtre:
 			(x[1] as AudioEffectLowPassFilter).cutoff_hz = v, 300.0, 20000.0, durata).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 	await t.finished
-	for x in filtre:
+	_scoate_filtrele()
+
+
+## Filtrele sunt pe canalele de sunet ale jocului, nu ale scenei: dacă pleci cât îți țiuie urechile, le scoatem oricum
+## (altfel tot jocul rămânea înfundat până îl închideai).
+func _exit_tree() -> void:
+	_scoate_filtrele()
+
+
+func _scoate_filtrele() -> void:
+	for x in _filtre:
 		var i: int = x[0]
 		for k in range(AudioServer.get_bus_effect_count(i) - 1, -1, -1):
 			if AudioServer.get_bus_effect(i, k) == x[1]:
 				AudioServer.remove_bus_effect(i, k)
+	_filtre.clear()
 
 
 ## Stâlpul de lumină de pe locul chemării (ca unda de la cazanul din pădure, raza_vraja.gdshader), `inaltime` metri.
@@ -240,4 +252,4 @@ func _unic(p: CPUParticles3D, punct: Vector3) -> void:
 	get_tree().current_scene.add_child(p)
 	p.global_position = punct
 	p.emitting = true
-	get_tree().create_timer(p.lifetime + 0.5).timeout.connect(p.queue_free)
+	get_tree().create_timer(p.lifetime + 0.5, false).timeout.connect(p.queue_free)

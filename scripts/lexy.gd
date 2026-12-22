@@ -365,10 +365,10 @@ func trage_un_fum() -> void:
 	t.tween_method(jar, 0.0, 1.0, 0.5)
 	t.tween_interval(0.6)
 	t.tween_method(jar, 1.0, 0.0, 0.8)
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.1, false).timeout
 	await lasa_mana("D", 0.8)
 	gura_nod.queue_free()
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	sufla()
 	a_tras.emit()
 
@@ -494,7 +494,7 @@ func _musca() -> void:
 	_muscaturi += 1
 	if is_instance_valid(felie):
 		felie.scale.x = maxf(1.0 - _muscaturi * 0.22, 0.1)
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	if _oprita:
 		gura_nod.queue_free()
 		return
@@ -510,7 +510,7 @@ func _musca() -> void:
 		await du_mana("D", _cutie_pizza + Vector3(0.08, 0.04, 0.0), 0.7)
 		coaja.queue_free()
 		await lasa_mana("D", 0.5)
-		await get_tree().create_timer(1.5).timeout
+		await get_tree().create_timer(1.5, false).timeout
 		await incepe_pizza(_cutie_pizza)
 
 
@@ -541,14 +541,14 @@ func maini_sus(durata := 0.35) -> void:
 			_corp.add_child(m)
 			_sus[l] = m
 		du_mana(l, _sus[l], durata)
-	await get_tree().create_timer(durata).timeout
+	await get_tree().create_timer(durata, false).timeout
 
 
 ## Lasă mâinile jos, încet (încă speriată).
 func maini_jos(durata := 1.2) -> void:
 	for l in ["D", "S"]:
 		lasa_mana(l, durata)
-	await get_tree().create_timer(durata).timeout
+	await get_tree().create_timer(durata, false).timeout
 	for l: String in _sus:
 		(_sus[l] as Node3D).queue_free()
 	_sus.clear()
@@ -574,7 +574,7 @@ func scoate_bancnota(spre: Vector3) -> Node3D:
 	b.basis = Basis(Vector3.UP, 0.25) * Basis(Vector3.RIGHT, PI / 2.0)
 	b.position = MANA["S"] + Vector3(0.0, -0.035, 0.0)
 	Sunet.reda_la(SUNET_BANCNOTA, punct_mana("S"), Sunet.VOLUM_EFECTE - 4.0, 0.05)
-	await get_tree().create_timer(0.15).timeout
+	await get_tree().create_timer(0.15, false).timeout
 	buzunar.queue_free()
 	await du_mana("S", spre, 0.85)
 	return b

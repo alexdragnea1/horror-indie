@@ -85,7 +85,7 @@ func _plateste() -> void:
 	await t.finished
 	Sunet.reda_la(SUNET_BANI, plata.global_position, Sunet.VOLUM_EFECTE - 1.0, 0.05)
 	Bani.plateste(pret * 100)
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	# ea o ia cu stânga și o bagă în sertar
 	await om.du_mana("S", plata.global_position + Vector3.UP * 0.02, 0.5)
 	bancnota.reparent(om.nod_mana("S"), true)
@@ -97,6 +97,6 @@ func _plateste() -> void:
 	var sala := get_tree().get_first_node_in_group("sala")
 	if sala:
 		sala.deschide()
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.2, false).timeout
 	await _spune(replici_platit)
 	await c.opreste()

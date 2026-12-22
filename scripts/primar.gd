@@ -142,6 +142,7 @@ func _scena() -> void:
 	while true:
 		await _spune(linii.slice(0, linii.size() - 1))
 		var ales := await Dialog.intreaba(linii[linii.size() - 1], PackedStringArray([optiune_haggle, optiune_accept]))
+		Stare.meniu_deschis = true  # întrebarea dă drumul controalelor, dar scena continuă
 		if ales != 0:
 			await _spune(replici_accept)
 			break
@@ -178,17 +179,17 @@ func _da_banii(c: Cutscena, suma: int, grosime: float) -> void:
 	c.priveste(om.global_transform * Vector3(-0.3, 0.75, 0.3), 0.6)
 	await om.du_mana("D", om.global_transform * loc_sertar, 0.6)
 	Sunet.reda_la(SUNET_SERTAR, om.global_transform * loc_sertar, Sunet.VOLUM_EFECTE - 2.0, 0.05, 0.7)
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	var bani: Node3D = teanc.instantiate()
 	om.nod_mana("D").add_child(bani)
 	bani.global_basis = om.global_basis * Basis.from_scale(Vector3(1.0, grosime, 1.0))
 	bani.global_position = om.punct_mana("D") + Vector3.UP * 0.02
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.2, false).timeout
 	# ți-l întinde: brațul peste birou, spre tine; te uiți la mâna lui
 	var predare := om.global_transform * loc_predare
 	c.priveste(predare, 0.8)
 	await om.du_mana("D", predare, 0.9)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	# îl iei: ți-l aduci în fața ochilor, apoi în buzunar
 	bani.reparent(_camera, true)
 	for m in bani.find_children("*", "MeshInstance3D", true, false):
@@ -199,7 +200,7 @@ func _da_banii(c: Cutscena, suma: int, grosime: float) -> void:
 	t.tween_property(bani, "position", Vector3(0.0, -0.07, -0.32), 0.55)
 	t.tween_property(bani, "basis", Basis(Vector3.RIGHT, 1.1) * Basis.from_scale(Vector3(1.0, grosime, 1.0)), 0.55)
 	await t.finished
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	t = _tween()
 	t.tween_property(bani, "position", Vector3(-0.2, -0.45, -0.18), 0.4)
 	await t.finished

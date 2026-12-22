@@ -69,18 +69,18 @@ func interactioneaza() -> void:
 
 	# 1. arunci pisica în foc
 	await _pisica_in_foc()
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 
 	# 2. focul se face roșu și crește
 	await _creste_focul(c)
 
 	# 3. țâșnește în sală
 	_tasneste()
-	await get_tree().create_timer(2.6).timeout
+	await get_tree().create_timer(2.6, false).timeout
 
 	# 4. demonul, pe pentagrama de pe covorul mare
 	var demon := await _cheama_demonul(c)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 
 	# 5. ce-i spune și ce-i răspunzi
 	await _vorbeste_cu_demonul(c, demon)
@@ -147,7 +147,7 @@ func _creste_focul(c: Cutscena) -> void:
 		_camera.v_offset = randf_range(-1.0, 1.0) * 0.012 * v
 	t.tween_method(tremura, 0.0, 1.0, durata_crestere).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 	# după o clipă te dai înapoi, cu ochii pe foc
-	await get_tree().create_timer(durata_crestere * 0.25).timeout
+	await get_tree().create_timer(durata_crestere * 0.25, false).timeout
 	var loc := Vector3(loc_jucator.x, _jucator.global_position.y, loc_jucator.z)
 	create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).tween_property(_jucator, "global_position", loc, 1.6)
 	var pana := Time.get_ticks_msec() + int(durata_crestere * 750.0)
@@ -243,7 +243,7 @@ func _cheama_demonul(c: Cutscena) -> Demon:
 		cerc.emitting = true
 		create_tween().tween_property(mat, "albedo_color:a", 1.0, 1.2)
 		Sunet.reda_la(SUNET_LUMANARE, centru_chemare, Sunet.VOLUM_EFECTE - 4.0, 0.1, 0.7)
-		await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(1.0, false).timeout
 	# stâlpul de lumină până sub candelabru
 	var raza := _stalp_lumina(culoare_foc, 5.0, raza_pentagrama * 0.95)
 	get_parent().add_child(raza)
@@ -263,14 +263,14 @@ func _stinge_chemarea() -> void:
 		var p := get_parent().get_node_or_null(nume) as CPUParticles3D
 		if p:
 			p.emitting = false
-			get_tree().create_timer(3.0).timeout.connect(p.queue_free)
+			get_tree().create_timer(3.0, false).timeout.connect(p.queue_free)
 	var lumina := get_parent().get_node_or_null("LuminaChemare") as OmniLight3D
 	if lumina:
 		t.tween_property(lumina, "light_energy", 0.0, 2.5)
 		t.chain().tween_callback(lumina.queue_free)
 	if _flacari:
 		_flacari.emitting = false
-		get_tree().create_timer(2.0).timeout.connect(_flacari.queue_free)
+		get_tree().create_timer(2.0, false).timeout.connect(_flacari.queue_free)
 	if lumina_semineu:
 		t.tween_property(lumina_semineu, "light_color", _culoare_initiala, 3.0)
 		_seteaza_energie(t, _energie_initiala, 3.0)
@@ -278,7 +278,7 @@ func _stinge_chemarea() -> void:
 		t.tween_property(sunet_foc, "pitch_scale", 1.0, 3.0)
 		t.tween_property(sunet_foc, "volume_db", sunet_foc.volume_db - 10.0, 3.0)
 	_lumini_sala(1.0, 2.5)
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(2.5, false).timeout
 
 
 ## Energia luminii din șemineu (cu flacara.gd pâlpâie din `energie`; altfel direct `light_energy`).

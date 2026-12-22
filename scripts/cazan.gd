@@ -133,7 +133,7 @@ func interactioneaza() -> void:
 
 	# 1. îl arunci
 	await _arunca_corpul(gura, model)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 
 	# 2. poțiunea se face verde, fierbe mai tare, vrăjitoarele ridică brațele, corul se umflă
 	Sunet.reda(SUNET_COR, VOLUM_VRAJA)
@@ -144,11 +144,11 @@ func interactioneaza() -> void:
 	tween.tween_property(_fierbere, "pitch_scale", 1.35, 1.6)
 	tween.tween_property(_fierbere, "volume_db", _fierbere.volume_db + 8.0, 1.6)
 	get_tree().call_group("vrajitoare_cerc", "ridica_bratele", true, 1.4)
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 
 	# 3. unda de lumină spre cer; sunetul ei „trage aerul” și se taie în liniște fix înainte de bubuitură
 	Sunet.reda(SUNET_UNDA, VOLUM_UNDA)
-	var pana_la_bum := get_tree().create_timer(DURATA_SUNET_UNDA)
+	var pana_la_bum := get_tree().create_timer(DURATA_SUNET_UNDA, false)
 	_unda.show()
 	_unda.scale = Vector3(0.3, 0.01, 0.3)
 	_mat_unda.set_shader_parameter("putere", 1.0)
@@ -156,7 +156,7 @@ func interactioneaza() -> void:
 	tween.tween_property(_unda, "scale", Vector3(1.0, INALTIME_UNDA, 1.0), 0.35)
 	tween.tween_property(_lumina_unda, "light_energy", 9.0, 0.25)
 	c.priveste(gura + Vector3.UP * 40.0, 0.8)
-	await get_tree().create_timer(durata_unda).timeout
+	await get_tree().create_timer(durata_unda, false).timeout
 
 	# 4. unda dispare; bum și particulele roșii
 	tween = create_tween().set_parallel()
@@ -172,7 +172,7 @@ func interactioneaza() -> void:
 	_zguduie(1.0, 1.4)
 	var bum := _particule(true)
 	bum.emitting = true
-	get_tree().create_timer(4.0).timeout.connect(bum.queue_free)
+	get_tree().create_timer(4.0, false).timeout.connect(bum.queue_free)
 	_scantei.emitting = true
 	_lumina_potiune.light_color = culoare_particule
 	_lumina_potiune.light_energy = 7.0
@@ -181,7 +181,7 @@ func interactioneaza() -> void:
 	tween.tween_property(_lumina_potiune, "light_color", culoare_vraja, 1.5)
 	tween.tween_property(_fierbere, "pitch_scale", 1.0, 2.0)
 	get_tree().call_group("vrajitoare_cerc", "ridica_bratele", false, 1.6)
-	await get_tree().create_timer(1.8).timeout
+	await get_tree().create_timer(1.8, false).timeout
 	# lumea revine încet, cât se stinge ecoul bubuiturii (vezi vraja_bum în sunete.sh: inima bate la 3,1 și 4,3 s)
 	_coboara_lumea(false, 4.0)
 
@@ -385,4 +385,4 @@ func _stropi(unde: Vector3) -> void:
 	get_tree().current_scene.add_child(p)
 	p.global_position = unde
 	p.emitting = true
-	get_tree().create_timer(1.5).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.5, false).timeout.connect(p.queue_free)

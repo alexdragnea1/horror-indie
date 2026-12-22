@@ -95,15 +95,17 @@ static func pune_jos(parinte: Node, cheie: String, id: String, nume: String, pun
 	var baza := Basis(Vector3.UP, unghi) * Basis(Vector3.BACK, PI / 2.0) if date.get("mic", false) else culcat(cap)
 	s.global_transform = Transform3D(baza, punct + Vector3.UP * (0.15 if date.get("mic", false) else 0.3))
 	await s.get_tree().process_frame
+	if not is_instance_valid(s) or not s.is_inside_tree():
+		return  # s-a schimbat scena exact acum
 	var r := Ragdoll.din_model(s.get_node("Model"), impuls, PackedStringArray(date.get("lipite", [])), date.get("masa", 30.0))
 	s.queue_free()
 	if impuls != Vector3.ZERO:
-		await r.get_tree().create_timer(0.35).timeout
+		await r.get_tree().create_timer(0.35, false).timeout
 		if is_instance_valid(r):
 			Sunet.reda_la(SUNET_CADERE, r.centru(), Sunet.VOLUM_EFECTE - (6.0 if date.get("mic", false) else 0.0), 0.05)
 	var asteptat := 0.0
 	while is_instance_valid(r) and asteptat < 3.0 and not (asteptat > 0.5 and r.s_a_oprit()):
-		await r.get_tree().create_timer(0.2).timeout
+		await r.get_tree().create_timer(0.2, false).timeout
 		asteptat += 0.2
 	if not is_instance_valid(r):
 		return
