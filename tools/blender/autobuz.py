@@ -10,7 +10,7 @@ import sys
 import bpy
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from unelte import p, curata, cub, cilindru, sfera, os_intre, text, uneste, exporta, trunchi  # noqa: E402
+from unelte import p, curata, cub, cilindru, sfera, os_intre, text, uneste, exporta, trunchi, lipeste  # noqa: E402
 
 NEGRU = p("262d2f")
 ALB = p("83b3b0")
@@ -460,11 +460,13 @@ def sofer(cale):
 				((x * 1.2, -0.42, 0.08), 0.07, 0.07)], pantaloni, laturi=7),
 			trunchi("Gamba", [((x * 1.2, -0.42, 0.08), 0.065, 0.065), ((x * 1.25, -0.48, -0.15), 0.055, 0.055),
 				((x * 1.25, -0.5, -0.4), 0.045, 0.045)], pantaloni, laturi=7),
-			cub("Pantof", (0.1, 0.24, 0.08), (x * 1.25, -0.57, -0.43), NEGRU),
+			trunchi("Pantof", [((x * 1.25, y, -0.43 + dz), rx, ry) for y, dz, rx, ry in ((-0.44, 0.0, 0.035, 0.03), (-0.46, 0.0, 0.05, 0.042),
+				(-0.56, -0.004, 0.054, 0.036), (-0.66, -0.014, 0.044, 0.025), (-0.7, -0.02, 0.018, 0.014))], NEGRU, laturi=8, ref=(1, 0, 0)),
 			trunchi("Brat", [((0.2 * s, 0.07, 0.5), 0.065, 0.065), ((0.25 * s, -0.08, 0.3), 0.06, 0.06),
 				((0.22 * s, -0.3, 0.18), 0.05, 0.05), ((0.17 * s, -0.47, 0.13), 0.042, 0.042)], geaca, laturi=7),
 			sfera("Mana", 0.045, (0.16 * s, -0.5, 0.13), piele, scara=(1, 1.2, 0.8), segmente=6, inele=4),
 		]
+	lipeste(corp, ("Trunchi",), {"Fermoar": (0.0, 0.007)}, pas=0.03)
 	uneste(corp, "Sofer")
 	gat = (0, 0.06, 0.6)
 	cap = [
@@ -481,7 +483,8 @@ def sofer(cale):
 		cub("Barba nerasa", (0.14, 0.05, 0.05), (0, -0.06, 0.68), p("5e363e")),
 		# șapca de piele, cu cozoroc
 		cilindru("Sapca", 0.11, 0.115, 0.07, (0, 0.03, 0.885), CAUCIUC, laturi=10, scara=(1, 1.12, 1)),
-		cub("Cozoroc", (0.18, 0.1, 0.015), (0, -0.1, 0.86), NEGRU, rot=(0.25, 0, 0)),
+		trunchi("Cozoroc", [((0, -0.05, 0.868), 0.1, 0.009), ((0, -0.11, 0.862), 0.094, 0.009), ((0, -0.15, 0.848), 0.066, 0.008), ((0, -0.168, 0.84), 0.036, 0.006)],
+			NEGRU, laturi=10, ref=(1, 0, 0)),
 	]
 	for s in (-1, 1):
 		cap += [
@@ -490,6 +493,8 @@ def sofer(cale):
 			cub("Spranceana", (0.045, 0.012, 0.014), (0.042 * s, -0.088, 0.822), NEGRU, rot=(0, 0.15 * s, 0)),
 			sfera("Ureche", 0.025, (0.1 * s, 0.03, 0.78), piele, scara=(0.4, 1, 1.3), segmente=6, inele=4),
 		]
+	lipeste(cap, ("Fata",), {"Mustata": (0.002, 0.014), "Gura": (0.001, 0.005), "Barba nerasa": (0.0, 0.004), "Ochi": (0.003, 0.005),
+		"Cearcan": (0.0, 0.004), "Spranceana": (0.002, 0.009)})
 	uneste(cap, "Cap", gat)
 	exporta(os.path.join(cale, "sofer.glb"))
 
@@ -520,10 +525,20 @@ def creatura(cale):
 			((0, -0.31, 1.945), 0.0, 0.0)], os_culoare, laturi=6, ref=(1, 0, 0)),
 		cub("Gura", (0.06, 0.18, 0.05), (0, -0.2, 2.03), umbra, rot=(0.25, 0, 0)),
 	]
-	for i in range(5):
-		y = -0.12 - i * 0.04
-		corp.append(cub("Dinte sus", (0.075, 0.008, 0.035), (0, y - 0.05, 2.06 - i * 0.004), dinti))
-		corp.append(cub("Dinte jos", (0.06, 0.008, 0.03), (0, y - 0.05, 1.99 - i * 0.008), dinti))
+	# colți ascuțiți pe marginea fălcilor, de o parte și de alta (nu plăci peste tot botul, care ieșeau prin față)
+	for i in range(6):
+		for s in (-1, 1):
+			y = -0.17 - i * 0.027
+			t = (-0.2 - y) / 0.1
+			rx, z = 0.07 - 0.025 * max(0.0, t), 2.085 - 0.018 * max(0.0, t)
+			x = s * rx * 0.72
+			lung = 0.05 if i in (3, 4) else 0.034
+			corp.append(trunchi("Dinte sus", [((x, y, z + 0.012), 0.008, 0.009), ((x * 0.96, y - 0.002, z - lung), 0.0, 0.0)], dinti, laturi=4))
+			y = -0.14 - i * 0.026
+			t = (-0.08 - y) / 0.12
+			z = 2.04 - 0.05 * t if t < 1 else 1.99 - (-0.2 - y) * 0.33
+			rx = (0.06 - 0.01 * t) if t < 1 else 0.05 - (-0.2 - y) * 0.22
+			corp.append(trunchi("Dinte jos", [((s * rx * 0.75, y, z + 0.004), 0.007, 0.008), ((s * rx * 0.72, y - 0.002, z + 0.044), 0.0, 0.0)], dinti, laturi=4))
 	# coastele care ies prin piele și șira spinării
 	for i in range(5):
 		z = 1.45 + i * 0.06

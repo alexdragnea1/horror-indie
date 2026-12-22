@@ -16,7 +16,7 @@ import sys
 import bpy
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from unelte import p, curata, cub, cilindru, sfera, os_intre, inel, tesit, uneste, exporta, trunchi  # noqa: E402
+from unelte import p, curata, cub, cilindru, sfera, os_intre, inel, tesit, uneste, exporta, trunchi, placa  # noqa: E402
 from lexy import perete  # noqa: E402
 import casino_oameni  # noqa: E402
 
@@ -506,13 +506,15 @@ def scaun_sah(cale):
 
 def _cravata_roz(ob_corp):
 	"""Cravata și batista roz, ca piesă separată (`CravataRoz`): roz nu e în paletă, îl dă material_roz.tres în joc.
-	Locurile sunt cele din casino_oameni._tors (sacou, burta 0): pieptul e la y = -0,11…-0,13."""
+	Mulate pe corp (casino_oameni.pe_corp), ca să stea lipite de cămașă."""
 	z0, h = 0.48, 1.18
 	piese = [
-		cub("Nod", (0.03, 0.016, 0.026), (0, -0.101, z0 + 0.5 * h), ALB),
-		cub("Cravata", (0.038, 0.012, 0.2), (0, -0.157, z0 + 0.39 * h), ALB, rot=(0.12, 0, 0)),
-		cub("BatistaRoz", (0.044, 0.012, 0.03), (0.12, -0.126, z0 + 0.445 * h), ALB),
+		placa("Cravata", [(x, z0 + z * h) for x, z in ((-0.01, 0.505), (0.01, 0.505), (0.021, 0.3), (0.002, 0.272), (-0.017, 0.3))], 0.007, 0.001, ALB),
+		placa("Nod", [(x, z0 + z * h) for x, z in ((-0.017, 0.537), (0.017, 0.537), (0.01, 0.503), (-0.01, 0.503))], 0.012, 0.0015, ALB),
+		placa("BatistaRoz", [(x, z0 + z * h) for x, z in ((0.106, 0.42), (0.15, 0.42), (0.146, 0.446), (0.128, 0.438), (0.112, 0.45))], 0.006, 0.001, ALB),
 	]
+	for ob in piese:
+		casino_oameni.pe_corp(ob)
 	ob = uneste(piese, "CravataRoz", (0, -0.12, z0 + 0.5 * h))
 	from coven import _parinte
 	_parinte(ob, ob_corp)

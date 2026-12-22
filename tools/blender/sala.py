@@ -785,7 +785,7 @@ def _picioare_bro(corp):
 		genunchi = (0.27 * k, -0.06, z0 - 0.42)
 		glezna = (0.32 * k, 0.5, z0 - 0.5)
 		mij = tuple((a + b) / 2 for a, b in zip(sold, genunchi))
-		pp.append(trunchi("Sort", [(sold, 0.15, 0.15), (mij, 0.135, 0.135)], NEGRU, laturi=10, ref=(1, 0, 0)))
+		pp.append(trunchi("Sort", [((sold[0] * 0.9, sold[1], sold[2] + 0.03), 0.14, 0.142), (sold, 0.152, 0.152), (mij, 0.147, 0.15)], NEGRU, laturi=10, ref=(1, 0, 0)))
 		pp.append(trunchi("Coapsa", [(sold, 0.14, 0.14), (mij, 0.13, 0.135), (genunchi, 0.085, 0.085)], piele, laturi=10, ref=(1, 0, 0)))
 		pp.append(sfera("Genunchi", 0.085, genunchi, piele, segmente=8, inele=5))
 		pp.append(trunchi("Gamba", [(genunchi, 0.08, 0.08), (tuple(genunchi[i] + (glezna[i] - genunchi[i]) * 0.35 for i in range(3)), 0.095, 0.09),
@@ -793,9 +793,12 @@ def _picioare_bro(corp):
 		pp.append(trunchi("Ciorap", [((glezna[0], glezna[1] - 0.12, glezna[2]), 0.06, 0.06), (glezna, 0.058, 0.058)], ALB, laturi=8,
 			ref=(1, 0, 0)))
 		# adidasul: talpa pe podea (perpendicular pe +Y), vârful spre tălpi (-Z)
-		pp.append(cub("Adidas", (0.11, 0.1, 0.28), (glezna[0], glezna[1] + 0.03, glezna[2] - 0.08), ALB))
-		pp.append(cub("Talpa adidas", (0.115, 0.02, 0.29), (glezna[0], glezna[1] + 0.08, glezna[2] - 0.08), NEGRU))
-		pp.append(cub("Siret", (0.08, 0.012, 0.1), (glezna[0], glezna[1] - 0.025, glezna[2] - 0.12), umbra))
+		pp.append(trunchi("Adidas", [((glezna[0], glezna[1] + dy, glezna[2] + dz), rx, ry) for dz, dy, rx, ry in ((0.066, 0.035, 0.035, 0.035),
+			(0.05, 0.025, 0.056, 0.055), (-0.06, 0.03, 0.058, 0.05), (-0.17, 0.045, 0.056, 0.034), (-0.215, 0.055, 0.03, 0.022))], ALB, laturi=10, ref=(1, 0, 0)))
+		pp.append(trunchi("Talpa adidas", [((glezna[0], glezna[1] + 0.078, glezna[2] + dz), rx, 0.012) for dz, rx in ((0.072, 0.03), (0.05, 0.057),
+			(-0.17, 0.06), (-0.21, 0.04), (-0.226, 0.014))], NEGRU, laturi=8, ref=(1, 0, 0)))
+		for j in range(4):
+			pp.append(cub("Siret", (0.062, 0.01, 0.01), (glezna[0], glezna[1] - 0.014 + 0.006 * j, glezna[2] - 0.06 - 0.026 * j), umbra, rot=(0.15, 0, 0)))
 	uneste(pp, "Picioare")
 
 

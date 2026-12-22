@@ -1508,8 +1508,11 @@ def pisica(cale):
 	for s in (-1, 1):
 		cap += [
 			sfera("Obraz", 0.028, (s * 0.034, -0.085, 0.325), blana, segmente=8, inele=5),
-			prisma("Ureche", [(s * 0.02, 0.385), (s * 0.068, 0.37), (s * 0.055, 0.445)], "xz", -0.07, -0.045, blana),
-			prisma("Ureche interior", [(s * 0.029, 0.388), (s * 0.06, 0.378), (s * 0.051, 0.428)], "xz", -0.077, -0.07, roz),
+			# urechile: conuri turtite, ascuțite la vârf (din profil erau niște pătrate)
+			trunchi("Ureche", [((s * 0.04, -0.05, 0.37), 0.028, 0.02), ((s * 0.05, -0.054, 0.412), 0.017, 0.011), ((s * 0.058, -0.056, 0.45), 0.0, 0.0)],
+				blana, laturi=8, ref=(1, 0, 0)),
+			trunchi("Ureche interior", [((s * 0.042, -0.063, 0.386), 0.015, 0.01), ((s * 0.0505, -0.062, 0.412), 0.01, 0.0065),
+				((s * 0.056, -0.06, 0.434), 0.0, 0.0)], roz, laturi=6, ref=(1, 0, 0)),
 		]
 		for k in range(3):  # mustățile
 			cap.append(os_intre("Mustata", (s * 0.022, -0.121, 0.323), (s * 0.115, -0.128 + k * 0.014, 0.338 - k * 0.016), 0.0015, OS,
@@ -1772,10 +1775,10 @@ def parry(cale):
 		ob.location = (0, -0.345, 0.885)
 		_parinte(ob, corp)
 		f = [inel("Fular", 0.072, 0.028, (0, 0.012, 1.11), ROSU, segmente=12)]
-		for k in range(6):  # capătul care atârnă pe piept, în dungi
-			f.append(cub("Capat fular", (0.07, 0.025, 0.055), (0.045, -0.085 - k * 0.004, 1.06 - k * 0.055), ROSU if k % 2 else AUR,
-				rot=(0.08, 0, 0.05)))
-		f.append(cub("Franjuri", (0.06, 0.02, 0.03), (0.047, -0.11, 0.725), AUR))
+		for k in range(6):  # capătul care atârnă pe piept, în dungi, mulat pe pulover
+			f.append(casino_oameni.pe_corp(cub("Capat fular", (0.07, 0.02, 0.055), (0.045, -0.008, 1.06 - k * 0.055), ROSU if k % 2 else AUR)))
+		for k in range(4):
+			f.append(casino_oameni.pe_corp(cub("Franjuri", (0.011, 0.012, 0.035), (0.021 + 0.016 * k, -0.008, 0.742), AUR)))
 		ob_f = uneste(f, "Fular")
 		_parinte(ob_f, corp)
 
@@ -2558,33 +2561,33 @@ def _sange_spanzurat(z0, saminta, burta=0.0):
 	def pe_tors(z, x, spate=False):
 		_, y, rx, ry = min(inele, key=lambda t: abs(t[0] - z))
 		x = max(-rx * 0.85, min(rx * 0.85, x))
-		dy = ry * math.sqrt(max(0.0, 1.0 - (x / rx) ** 2)) * 0.97
-		return (x, y + dy if spate else y - dy, z0 + z * 1.18)
+		return (x, 0.0, z0 + z * 1.18)  # plat: piesele se mulează apoi pe piele (pe_corp)
 
 	def extra(corp):
+		from casino_oameni import pe_corp
 		rs = random.Random(saminta)
 		c = []
 		for spate in (False, True):
 			for _ in range(5 if not spate else 4):
 				z, x = rs.uniform(0.12, 0.47), rs.uniform(-0.13, 0.08)
 				a, b = pe_tors(z + 0.035, x - 0.07, spate), pe_tors(z - 0.035, x + 0.07, spate)
-				c.append(os_intre("Taietura", a, b, 0.007, ROSU, laturi=4))
+				c.append(pe_corp(os_intre("Taietura", a, b, 0.006, ROSU, laturi=4), spate))
 				for _ in range(rs.randint(1, 2)):
 					xx = x + rs.uniform(-0.05, 0.05)
 					zz = z + (xx - x) * -0.5
 					top, jos = pe_tors(zz, xx, spate), pe_tors(zz - rs.uniform(0.08, 0.2), xx + rs.uniform(-0.01, 0.01), spate)
-					c.append(os_intre("Prelingere", top, jos, 0.005, ROSU_INCHIS, laturi=4))
+					c.append(pe_corp(os_intre("Prelingere", top, jos, 0.0045, ROSU_INCHIS, laturi=4), spate))
 			for _ in range(4):
 				pt = pe_tors(rs.uniform(0.05, 0.5), rs.uniform(-0.15, 0.15), spate)
-				c.append(sfera("Pata sange", rs.uniform(0.02, 0.035), pt, ROSU_INCHIS, scara=(1, 0.4, 1.2), segmente=6, inele=4))
+				c.append(pe_corp(sfera("Pata sange", rs.uniform(0.02, 0.035), pt, ROSU_INCHIS, scara=(1, 0.2, 1.2), segmente=8, inele=4), spate))
 		for k in (-1, 1):  # pe brațe și pe coapse
 			umar, cot = (0.19 * k, 0.01, z0 + 0.555), (0.2 * k, 0.05, 1.7)
 			for t in (0.3, 0.7):
 				pt = _lerp(umar, cot, t)
-				c.append(sfera("Pata sange", 0.025, (pt[0], pt[1] - 0.048, pt[2]), ROSU_INCHIS, scara=(1, 0.4, 1.4), segmente=6, inele=4))
+				c.append(sfera("Pata sange", 0.025, (pt[0], pt[1] - 0.052, pt[2]), ROSU_INCHIS, scara=(1, 0.25, 1.4), segmente=6, inele=4))
 			for t in (0.35, 0.75):
 				pt = _lerp((0.1 * k, 0.03, z0 + 0.047), (0.105 * k, 0.0, 0.5), t)
-				c.append(sfera("Pata pantaloni", rs.uniform(0.03, 0.045), (pt[0], pt[1] - 0.07, pt[2]), ROSU_INCHIS, scara=(1, 0.4, 1.3),
+				c.append(sfera("Pata pantaloni", rs.uniform(0.03, 0.045), (pt[0], pt[1] - 0.074, pt[2]), ROSU_INCHIS, scara=(1, 0.25, 1.3),
 					segmente=6, inele=4))
 		ob = uneste(c, "Sange")
 		_parinte(ob, corp)

@@ -68,7 +68,7 @@ def _banda_fata(piese, lumini, inele, z0, z1, latime, culoare, runa=None, pas=0.
 	z = z0 + pas * 0.6
 	k = 0
 	while z < z1 - 0.06:
-		y = -_raza_la(inele, z)[1] - 0.032
+		y = -_raza_la(inele, z)[1] - 0.024
 		if k % 2:
 			lumini.append(cub("Runa", (latime * 0.12, 0.01, latime * 0.55), (0, y, z), runa))
 			lumini.append(cub("Runa", (latime * 0.4, 0.01, latime * 0.1), (0, y - 0.001, z + latime * 0.12), runa, rot=(0, 0.5, 0)))
@@ -143,15 +143,15 @@ def _gluga(piese, ochi, gat, culoare, rama, gol=NEGRU, ochi_culoare=ROSU_APRINS,
 		for k in (-1, 1):
 			piese.append(sfera("Pomet", 0.026 * m, (gx + 0.055 * m * k, my - 0.012 * m, mz - 0.005 * m), masca, scara=(0.8, 0.6, 0.7),
 				segmente=6, inele=4))
-			piese.append(cub("Orbita", (0.042 * m, 0.012, 0.036 * m), (gx + 0.033 * m * k, my - 0.034 * m, mz + 0.022 * m), NEGRU,
+			piese.append(cub("Orbita", (0.042 * m, 0.012, 0.036 * m), (gx + 0.033 * m * k, my - 0.031 * m, mz + 0.022 * m), NEGRU,
 				rot=(0, 0.2 * k, 0)))
-			ochi.append(cub("Ochi", (0.018 * m, 0.008, 0.014 * m), (gx + 0.033 * m * k, my - 0.047 * m, mz + 0.02 * m), ochi_culoare))
+			ochi.append(cub("Ochi", (0.018 * m, 0.008, 0.014 * m), (gx + 0.033 * m * k, my - 0.031 * m - 0.0055, mz + 0.02 * m), ochi_culoare))
 		piese.append(trunchi("Nas masca", [((gx, my - 0.03 * m, mz + 0.0), 0.0, 0.0), ((gx, my - 0.034 * m, mz - 0.02 * m), 0.013 * m, 0.006),
 			((gx, my - 0.03 * m, mz - 0.03 * m), 0.0, 0.0)], NEGRU, laturi=4, ref=(1, 0, 0)))
 		piese.append(cub("Gura masca", (0.06 * m, 0.012, 0.016 * m), (gx, my - 0.028 * m, mz - 0.06 * m), NEGRU))
 		for k in range(5):
 			# în fața gurii (cu 1,2 cm), altfel fețele lor se bat cu ale ei
-			piese.append(cub("Dinte", (0.008 * m, 0.008, 0.02 * m), (gx + (k - 2) * 0.012 * m, my - 0.028 * m - 0.018, mz - 0.06 * m), masca))
+			piese.append(cub("Dinte", (0.008 * m, 0.008, 0.02 * m), (gx + (k - 2) * 0.012 * m, my - 0.028 * m - 0.0065, mz - 0.06 * m), masca))
 	else:
 		for k in (-1, 1):
 			ochi.append(cub("Ochi", (0.028 * m, 0.008, 0.012 * m), (gx + 0.036 * m * k, gy - 0.162 * m, gz + 0.14 * m), ochi_culoare,
@@ -320,10 +320,11 @@ def vrajitor(cale, nume, s, saminta):
 	# pelerina scurtă peste umeri
 	piese.append(trunchi("Pelerina", [((0, 0.0, 1.57 * h), 0.08, 0.075), ((0, 0.01, 1.5 * h), 0.27, 0.19), ((0, 0.02, 1.36 * h), 0.29, 0.21),
 		((0, 0.03, 1.22 * h), 0.27, 0.2)], s["gluga"], laturi=12, capete=False))
-	for k in range(10):
-		u = math.pi * (0.05 + 0.9 * k / 9)
-		piese.append(cub("Colt pelerina", (0.08, 0.016, 0.1), (math.cos(u) * 0.275, 0.03 + math.sin(u) * 0.205, 1.18 * h), s["gluga"],
-			rot=(0, 0, u + math.pi / 2)))
+	for k in range(16):  # colțuri zdrențuite de jur împrejur, în prelungirea pelerinei
+		u = math.tau * (k + 0.5) / 16  # (niciunul fix peste banda din față)
+		cx, cy = math.cos(u), math.sin(u)
+		piese.append(trunchi("Colt pelerina", [((cx * 0.264, 0.03 + cy * 0.195, 1.23 * h), 0.055, 0.007),
+			((cx * 0.258, 0.03 + cy * 0.19, (1.165 - 0.02 * (k % 3)) * h), 0.0, 0.0)], s["gluga"], laturi=4, ref=(-cy, cx, 0)))
 	uneste(piese, "Corp")
 	uneste(lumini, "Lumini")
 

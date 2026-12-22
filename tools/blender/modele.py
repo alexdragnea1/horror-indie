@@ -6,7 +6,7 @@ import os
 import sys
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from unelte import p, curata, cub, cilindru, sfera, os_intre, uneste, exporta  # noqa: E402
+from unelte import p, curata, cub, cilindru, sfera, os_intre, uneste, exporta, lipeste, trunchi  # noqa: E402
 
 MODELE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "models")
 
@@ -105,8 +105,10 @@ def mama():
 	rochie = p("655269")
 	par = p("5e363e")
 	piese = [
-		cub("Pantof", (0.1, 0.22, 0.08), (0.1, -0.03, 0.04), p("48313b")),
-		cub("Pantof", (0.1, 0.22, 0.08), (-0.1, -0.03, 0.04), p("48313b")),
+		trunchi("Pantof", [((0.1, y, z), rx, ry) for y, z, rx, ry in ((0.09, 0.045, 0.035, 0.034), (0.07, 0.045, 0.05, 0.045),
+			(-0.03, 0.04, 0.054, 0.04), (-0.11, 0.028, 0.044, 0.027), (-0.145, 0.022, 0.018, 0.015))], p("48313b"), laturi=8, ref=(1, 0, 0)),
+		trunchi("Pantof", [((-0.1, y, z), rx, ry) for y, z, rx, ry in ((0.09, 0.045, 0.035, 0.034), (0.07, 0.045, 0.05, 0.045),
+			(-0.03, 0.04, 0.054, 0.04), (-0.11, 0.028, 0.044, 0.027), (-0.145, 0.022, 0.018, 0.015))], p("48313b"), laturi=8, ref=(1, 0, 0)),
 		cilindru("Picior", 0.05, 0.06, 0.46, (0.1, 0, 0.31), PIELE, laturi=6),
 		cilindru("Picior", 0.05, 0.06, 0.46, (-0.1, 0, 0.31), PIELE, laturi=6),
 		cilindru("Fusta", 0.32, 0.2, 0.55, (0, 0, 0.775), rochie, scara=(1, 0.82, 1)),
@@ -145,8 +147,9 @@ def mama():
 			cub("Cercel", (0.015, 0.015, 0.03), (0.118 * s, -0.01, 1.56), p("a18463")),
 		]
 	for x in (-0.065, 0.0, 0.065):  # bigudiuri roșii
-		cap.append(cilindru("Bigudiu", 0.026, 0.026, 0.07, (x, -0.08, 1.7), p("7b383a"),
+		cap.append(cilindru("Bigudiu", 0.026, 0.026, 0.07, (x, -0.07, 1.708), p("7b383a"),
 			laturi=6, rot=(0, 1.5708, 0)))
+	lipeste(cap, ("Fata", "Calota"), {"Gura": (0.0, 0.006), "Ochi": (0.0, 0.005), "Pupila": (0.004, 0.003), "Spranceana": (0.001, 0.009)})
 	uneste(cap, "Cap", (0, 0, 1.47))
 	exporta(os.path.join(MODELE, "mama.glb"))
 

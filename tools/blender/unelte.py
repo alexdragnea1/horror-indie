@@ -181,6 +181,132 @@ def exporta(cale):
 	print("Exportat:", cale)
 
 
+def _spre_afara(bm):
+	"""La o formă deschisă (bandă, guler, barbă) Blender nu știe care e afara și poate întoarce toate fețele: în joc
+	(cull_back) piesa devine invizibilă din față (coroana lui King, barba barmanului, gulerul lui Helga). Le întoarcem
+	după mijlocul formei."""
+	bm.normal_update()
+	mij = sum((v.co for v in bm.verts), Vector()) / len(bm.verts)
+	if sum(f.normal.dot(f.calc_center_median() - mij) * f.calc_area() for f in bm.faces) < 0:
+		for f in bm.faces:
+			f.normal_flip()
+
+
+def _dubleaza(bm):
+	"""Pune și fețele dinăuntru (altfel printr-un guler sau o cizmă deschisă se vede prin om)."""
+	import bmesh
+	d = bmesh.ops.duplicate(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:])
+	for f in d["geom"]:
+		if isinstance(f, bmesh.types.BMFace):
+			f.normal_flip()
+
+
+def suprafata(obiecte):
+	"""Arborele de coliziune al unor piese deja făcute (trunchiul, fața): pe el se mulează detaliile, vezi `muleaza`."""
+	from mathutils.bvhtree import BVHTree
+	v, f = [], []
+	for ob in obiecte:
+		n = len(v)
+		v += [ob.matrix_world @ x.co for x in ob.data.vertices]
+		f += [tuple(n + i for i in q.vertices) for q in ob.data.polygons]
+	return BVHTree.FromPolygons(v, f)
+
+
+def muleaza(ob, arbore, axa="y", semn=-1, pas=0.03):
+	"""Mulează o piesă pe suprafața `arbore`. Piesa e făcută plată, cu adâncimea măsurată de la piele: la `axa` y, semn -1
+	(fața modelului), y = -0,01 înseamnă „un centimetru în fața pielii”. Piesele mari se taie în fâșii de `pas`, ca să se
+	îndoaie după corp. Așa nasturii, gulerele, sprâncenele etc. nu mai plutesc și nu mai intră în corp."""
+	import bmesh
+	i = "xyz".index(axa)
+	bm = bmesh.new()
+	bm.from_mesh(ob.data)
+	for j in range(3):
+		if j == i:
+			continue
+		lo, hi = min(v.co[j] for v in bm.verts), max(v.co[j] for v in bm.verts)
+		if hi - lo < pas * 1.3:
+			continue
+		n = max(2, round((hi - lo) / pas))
+		no = Vector((0, 0, 0))
+		no[j] = 1.0
+		for k in range(1, n):
+			co = Vector((0, 0, 0))
+			co[j] = lo + (hi - lo) * k / n
+			bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=co, plane_no=no)
+	d = Vector((0, 0, 0))
+	d[i] = -semn
+	for v in bm.verts:
+		o = v.co.copy()
+		o[i] = semn * 3.0
+		loc = arbore.ray_cast(o, d)[0]
+		if loc is None:
+			o[i] = 0.0
+			loc = arbore.find_nearest(o)[0]
+		v.co[i] += loc[i]
+	bm.to_mesh(ob.data)
+	bm.free()
+	return ob
+
+
+def lipeste(piese, baza, detalii, pas=0.013):
+	"""Așază pe piele detaliile puse „din ochi” (ochi, mustață, nasturi…), ca să nu mai plutească. `baza` = numele pieselor pe
+	care stau, `detalii` = {nume: (cât stă în fața pielii, grosime)}; piesele se caută după nume în lista `piese`."""
+	def nume(ob):
+		return ob.name.split(".")[0]
+	arbore = suprafata([ob for ob in piese if nume(ob) in baza])
+	for ob in piese:
+		if nume(ob) not in detalii:
+			continue
+		afara, gros = detalii[nume(ob)]
+		lo, hi = min(v.co.y for v in ob.data.vertices), max(v.co.y for v in ob.data.vertices)
+		for v in ob.data.vertices:
+			v.co.y = (v.co.y - hi) / max(hi - lo, 1e-6) * gros - afara
+		muleaza(ob, arbore, pas=pas)
+
+
+def placa(nume, puncte, gros, adanc, culoare):
+	"""Poligon (x, z) văzut din față, gros de `gros`, cu spatele la `adanc` în fața pielii; de mulat cu `muleaza`."""
+	import bmesh
+	bm = bmesh.new()
+	a = [bm.verts.new((x, -adanc - gros, z)) for x, z in puncte]
+	b = [bm.verts.new((x, -adanc, z)) for x, z in puncte]
+	bm.faces.new(a)
+	bm.faces.new(b[::-1])
+	for k in range(len(a)):
+		bm.faces.new((a[k], b[k], b[(k + 1) % len(b)], a[(k + 1) % len(a)]))
+	bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+	me = bpy.data.meshes.new(nume)
+	bm.to_mesh(me)
+	bm.free()
+	ob = bpy.data.objects.new(nume, me)
+	bpy.context.scene.collection.objects.link(ob)
+	_coloreaza(ob, culoare)
+	return ob
+
+
+def petic(nume, coloane, culoare, inchis=False):
+	"""Suprafață din coloane de puncte (păr, barbă, șorț): coloane = [[(x, y, z), ...], ...], toate la fel de lungi. `inchis` = ultima
+	coloană se leagă de prima. Se vede din ambele părți."""
+	import bmesh
+	bm = bmesh.new()
+	v = [[bm.verts.new(q) for q in c] for c in coloane]
+	n = len(v)
+	for i in range(n if inchis else n - 1):
+		for a, b, c, d in zip(v[i], v[i][1:], v[(i + 1) % n][1:], v[(i + 1) % n]):
+			bm.faces.new((a, b, c, d))
+	bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.0004)
+	bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+	_spre_afara(bm)
+	_dubleaza(bm)
+	me = bpy.data.meshes.new(nume)
+	bm.to_mesh(me)
+	bm.free()
+	ob = bpy.data.objects.new(nume, me)
+	bpy.context.scene.collection.objects.link(ob)
+	_coloreaza(ob, culoare)
+	return ob
+
+
 def trunchi(nume, inele, culoare, laturi=8, ref=(1, 0, 0), faza=0.0, capete=True):
 	"""Formă organică din inele (lofting): inele = [(centru, rx, ry), ...], în ordine de-a lungul formei.
 	Fiecare inel stă perpendicular pe drum; rx merge pe direcția `ref` (proiectată pe inel), ry pe cealaltă.
@@ -221,6 +347,9 @@ def trunchi(nume, inele, culoare, laturi=8, ref=(1, 0, 0), faza=0.0, capete=True
 			if len(r) > 2:
 				bm.faces.new(r)
 	bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+	if not capete:
+		_spre_afara(bm)
+		_dubleaza(bm)
 	me = bpy.data.meshes.new(nume)
 	bm.to_mesh(me)
 	bm.free()

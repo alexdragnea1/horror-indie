@@ -13,7 +13,7 @@ import bmesh
 import bpy
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from unelte import p, curata, cub, cilindru, sfera, os_intre, inel, text, uneste, exporta, trunchi, _coloreaza  # noqa: E402
+from unelte import p, curata, cub, cilindru, sfera, os_intre, inel, text, uneste, exporta, trunchi, _coloreaza, lipeste  # noqa: E402
 
 NEGRU = p("262d2f")
 ALB = p("83b3b0")
@@ -1288,6 +1288,11 @@ def lexy(cale):
 		cub("Imprimeu", (0.01, 0.006, 0.01), (0.058, -0.143, 1.245), NEGRU),
 		cub("Imprimeu", (0.01, 0.006, 0.01), (0.082, -0.143, 1.245), NEGRU),
 	]
+	for ob in piese:  # stratul de jos al craniului și al șnururilor, peste care vin ochii și capetele negre
+		if ob.name.startswith("Imprimeu") and max(v.co.y for v in ob.data.vertices) - min(v.co.y for v in ob.data.vertices) > 0.0079:
+			ob.name = "Craniu imprimat"
+	lipeste(piese, ("Hanorac",), {"Buzunar": (0.0, 0.008), "Snur": (0.0, 0.01), "Capat snur": (0.0, 0.013), "Craniu imprimat": (0.0, 0.004), "Imprimeu": (0.004, 0.003)},
+		pas=0.03)
 	ob_corp = uneste(piese, "Corp", (0, 0, 0.9))
 
 	# --- brațele: mâneci largi, manșete mai închise, mâinile
@@ -1373,11 +1378,13 @@ def lexy(cale):
 		sfera("Coc", 0.025, (0.0, 0.09, 1.72), PAR_UMBRA, segmente=6, inele=4),
 		inel("Elastic", 0.04, 0.009, (0, 0.04, 1.705), p("7b383a"), segmente=8),
 	]
+	lipeste(cap, ("Fata",), {"Buza sus": (0.0, 0.007), "Buza jos": (0.0, 0.008), "Gura": (0.006, 0.003), "Ochi": (0.0, 0.004), "Iris": (0.003, 0.003),
+		"Pleoapa": (0.004, 0.005), "Tus": (0.008, 0.003), "Aripioara": (0.002, 0.004), "Spranceana": (0.0, 0.005), "Obraz": (0.0, 0.003)})
 	for s in (-1, 1):
-		cap.append(trunchi("Suvita", [((0.06 * s, -0.07, 1.67), 0.012, 0.008), ((0.075 * s, -0.085, 1.61), 0.011, 0.007),
-			((0.078 * s, -0.08, 1.54), 0.008, 0.005), ((0.074 * s, -0.07, 1.5), 0.0, 0.0)], PAR, laturi=4, ref=(1, 0, 0)))
-		cap.append(trunchi("Suvita", [((0.05 * s, 0.07, 1.7), 0.01, 0.006), ((0.07 * s, 0.09, 1.66), 0.009, 0.005),
-			((0.065 * s, 0.1, 1.62), 0.0, 0.0)], PAR_UMBRA, laturi=4, ref=(1, 0, 0)))
+		cap.append(trunchi("Suvita", [((0.058 * s, -0.055, 1.675), 0.012, 0.008), ((0.072 * s, -0.046, 1.61), 0.011, 0.007),
+			((0.071 * s, -0.042, 1.54), 0.008, 0.005), ((0.066 * s, -0.038, 1.5), 0.0, 0.0)], PAR, laturi=4, ref=(1, 0, 0)))
+		cap.append(trunchi("Suvita", [((0.05 * s, 0.055, 1.69), 0.01, 0.006), ((0.063 * s, 0.062, 1.64), 0.009, 0.005),
+			((0.06 * s, 0.066, 1.59), 0.0, 0.0)], PAR_UMBRA, laturi=4, ref=(1, 0, 0)))
 	ob_cap = uneste(cap, "Cap", (0, 0, GAT_Z))
 	_parinte_obiect(ob_cap, ob_corp)
 	exporta(os.path.join(cale, "lexy.glb"))
@@ -1525,9 +1532,9 @@ def schelet(cale):
 		cub("Dinti sus", (0.06, 0.02, 0.018), (0, -0.084, 1.614), dinte),
 	]
 	for k in range(5):
-		cap.append(cub("Gol dinti", (0.0025, 0.012, 0.026), (-0.022 + k * 0.011, -0.096, 1.614), gol))
-	for i in range(3):
-		cap.append(cub("Vertebra gat", (0.03, 0.03, 0.025), (0, 0.035, gat_z + 0.01 - i * 0.035), os_umbra))
+		cap.append(cub("Gol dinti", (0.0025, 0.012, 0.018), (-0.022 + k * 0.011, -0.0888, 1.614), gol))
+	for i in range(5):  # până sub craniu (altfel capul plutea deasupra gâtului)
+		cap.append(cub("Vertebra gat", (0.03, 0.03, 0.025), (0, 0.035 - 0.004 * max(0, 2 - i), gat_z + 0.074 - i * 0.032), os_umbra))
 	ob_cap = uneste(cap, "Cap", (0, 0.03, gat_z))
 	_parinte_obiect(ob_cap, trup)
 	# falca de jos: arcul cu dinții de jos; balamaua sub urechi

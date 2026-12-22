@@ -159,8 +159,8 @@ def _cap(piese, ochi, gat, s, r):
 		piese.append(sfera("Coc", 0.052, (gx, gy + 0.085, gz + 0.3), s["par"], scara=(1.0, 0.9, 0.85), segmente=8, inele=5))
 		piese.append(inel("Funda coc", 0.042, 0.008, (gx, gy + 0.085, gz + 0.262), s.get("par_suvita", s["par"]), segmente=10))
 		for k in (-1, 1):
-			piese.append(trunchi("Suvita", [((gx + 0.08 * k, gy - 0.02, gz + 0.2), 0.008, 0.005),
-				((gx + 0.086 * k, gy - 0.035, gz + 0.12), 0.006, 0.004)], s.get("par_suvita", s["par"]), laturi=4))
+			piese.append(trunchi("Suvita", [((gx + 0.077 * k, gy - 0.02, gz + 0.215), 0.008, 0.005),
+				((gx + 0.074 * k, gy - 0.025, gz + 0.16), 0.008, 0.005), ((gx + 0.069 * k, gy - 0.032, gz + 0.1), 0.0, 0.0)], s.get("par_suvita", s["par"]), laturi=4))
 		return
 	# părul: șuvițe lungi, slinoase, de sub pălărie până pe umeri și spate
 	for k in range(16):
@@ -235,15 +235,17 @@ def _corp(piese, s, r, inaltime=1.0):
 	# pelerina scurtă peste umeri (zdrențuită jos) și gluga lăsată pe spate
 	pel = s.get("pelerina", umbra)
 	piese.append(trunchi("Pelerina", [
-		((0, 0.0 - aplecare, 1.445 * h), 0.085, 0.075),
+		((0, 0.0 - aplecare, 1.46 * h), 0.045, 0.042), ((0, 0.0 - aplecare, 1.445 * h), 0.085, 0.075),
 		((0, 0.005 - aplecare, 1.395 * h), 0.235, 0.17 + cocoasa * 0.2),
 		((0, 0.015 - aplecare * 0.9 + cocoasa * 0.3, 1.29 * h), 0.25, 0.18 + cocoasa * 0.3),
-		((0, 0.03 - aplecare * 0.6 + cocoasa * 0.3, 1.12 * h), 0.235, 0.185 + cocoasa * 0.2),
+		((0, 0.018 - aplecare * 0.6 + cocoasa * 0.3, 1.12 * h), 0.225, 0.172 + cocoasa * 0.2),
 	], pel, laturi=12, capete=False))
-	for k in range(10):  # colțurile zdrențuite ale pelerinei, mai ales la spate
-		u = math.pi * (0.1 + 0.8 * k / 9)
-		piese.append(cub("Colt pelerina", (0.07, 0.014, 0.08), (math.cos(u) * 0.24, 0.03 - aplecare * 0.6 + cocoasa * 0.3 + math.sin(u) * 0.19,
-			1.08 * h), pel, rot=(0, 0, u + 1.5708)))
+	for k in range(16):  # colțurile zdrențuite ale pelerinei, de jur împrejur, în prelungirea ei (cutiile de la spate arătau a rucsac)
+		u = math.tau * k / 16
+		cx, cy = math.cos(u), math.sin(u)
+		y0, ry = 0.018 - aplecare * 0.6 + cocoasa * 0.3, 0.168 + cocoasa * 0.2
+		piese.append(trunchi("Colt pelerina", [((cx * 0.221, y0 + cy * ry, 1.13 * h), 0.046, 0.007),
+			((cx * 0.216, y0 + cy * (ry - 0.005), (1.075 - 0.02 * (k % 3)) * h), 0.0, 0.0)], pel, laturi=4, ref=(-cy, cx, 0)))
 	piese.append(sfera("Gluga", 0.12, (0, 0.17 - aplecare + cocoasa * 0.3, 1.39 * h), pel, scara=(1.2, 0.55, 0.8), segmente=8, inele=5))
 	# pantofii cu vârful întors, ies de sub robă în față
 	for k in (-1, 1):

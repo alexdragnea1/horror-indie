@@ -163,7 +163,7 @@ def _cap():
 	for s in (-1, 1):
 		cap += [
 			sfera("Pomete", 0.05, (s * 0.085, -0.34, 2.07), PIELE, segmente=7, inele=5),
-			cub("Nara", (0.016, 0.012, 0.012), (s * 0.018, -0.522, 2.045), NEGRU),
+			cub("Nara", (0.016, 0.012, 0.012), (s * 0.018, -0.482, 2.045), NEGRU),
 			# urechile: lungi, ascuțite, spre spate și în afară
 			trunchi("Ureche", [((s * 0.12, -0.21, 2.15), 0.03, 0.045), ((s * 0.22, -0.13, 2.2), 0.02, 0.03),
 				((s * 0.31, -0.06, 2.27), 0.0, 0.0)], PIELE, laturi=4, ref=(0, 0, 1)),

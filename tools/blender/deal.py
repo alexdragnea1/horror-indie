@@ -11,7 +11,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from unelte import p, curata, cub, cilindru, sfera, os_intre, inel, uneste, exporta, trunchi  # noqa: E402
+from unelte import p, curata, cub, cilindru, sfera, os_intre, inel, uneste, exporta, trunchi, lipeste  # noqa: E402
 
 NEGRU = p("262d2f")
 ALB = p("83b3b0")
@@ -133,7 +133,7 @@ def betiv(cale):
 	], HANORAC, laturi=10))
 	piese += [
 		# tivul lat al hanoracului, peste șolduri
-		trunchi("Tiv", [((0, 0.03, z0 + 0.06), 0.198, 0.148), ((0, 0.03, z0 + 0.11), 0.198, 0.148)], HANORAC_UMBRA, laturi=10),
+		trunchi("Tiv", [((0, 0.032, z0 + 0.055), 0.214, 0.172), ((0, 0.032, z0 + 0.115), 0.21, 0.166)], HANORAC_UMBRA, laturi=10),
 		# buzunarul cangur, în față
 		trunchi("Buzunar", [((-0.1, -0.095, z0 + 0.2), 0.03, 0.006), ((0.1, -0.095, z0 + 0.2), 0.03, 0.006)],
 			HANORAC_UMBRA, laturi=4, ref=(0, 0, 1)),
@@ -143,6 +143,7 @@ def betiv(cale):
 		os_intre("Snur", (-0.035, 0.03, z0 + 0.535), (-0.045, -0.06, z0 + 0.4), 0.007, ALB, laturi=4),
 		os_intre("Snur", (0.035, 0.03, z0 + 0.535), (0.05, -0.055, z0 + 0.38), 0.007, ALB, laturi=4),
 	]
+	lipeste(piese, ("Trunchi",), {"Snur": (0.0, 0.01), "Buzunar": (0.0, 0.008)}, pas=0.03)
 	_lant(piese, piese[1], z0)
 
 	uneste(piese, "Corp")
@@ -250,6 +251,10 @@ def betiv(cale):
 			cub("Cearcan", (0.03, 0.01, 0.006), (x, -0.017, z0 + 0.733), PIELE_UMBRA),
 			cub("Spranceana", (0.038, 0.012, 0.009), (x, -0.024, z0 + 0.768), NEGRU, rot=(0, 0.15 * s, -0.12 * s)),
 		]
+	lipeste(cap, ("Fata",), {"Buza sus": (0.0, 0.009), "Gura": (0.0, 0.006), "Buza jos": (0.0, 0.011), "Barbie": (0.0, 0.007),
+		"Mustata": (0.0, 0.007), "Ochi": (0.0, 0.005), "Pupila": (0.004, 0.003), "Vina": (0.004, 0.0025), "Pleoapa": (0.003, 0.009),
+		"Cearcan": (0.0, 0.005), "Spranceana": (0.002, 0.008)})
+	lipeste(cap, ("Manseta caciula",), {"Eticheta caciula": (0.002, 0.004)})
 	uneste(cap, "Cap", gat)
 	exporta(os.path.join(cale, "betiv.glb"))
 

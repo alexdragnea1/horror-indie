@@ -118,7 +118,7 @@ def vaca(cale):
 		# burta albă (dedesubt, ieșită puțin) și pata albă de pe spate
 		trunchi("Burta", [((0, 0.45, 0.8), 0.0, 0.0), ((0, 0.42, 0.8), 0.18, 0.06), ((0, -0.3, 0.8), 0.2, 0.07),
 			((0, -0.33, 0.8), 0.0, 0.0)], ALB, laturi=8, ref=(1, 0, 0)),
-		sfera("Pata", 0.16, (0.0, 0.2, 1.43), ALB, scara=(1.3, 1.6, 0.35), segmente=8, inele=4),
+		sfera("Pata", 0.16, (0.0, 0.2, 1.418), ALB, scara=(1.25, 1.6, 0.27), segmente=10, inele=5),
 		sfera("Uger", 0.13, (0, 0.5, 0.82), ROZ, scara=(1.0, 1.1, 0.7), segmente=8, inele=4),
 	]
 	for k in range(4):
@@ -144,7 +144,7 @@ def vaca(cale):
 	for sx in (-1, 1):
 		cap += [
 			sfera("Ochi", 0.02, (sx * 0.11, -1.14, 1.15), NEGRU, segmente=6, inele=3),
-			sfera("Nara", 0.014, (sx * 0.04, -1.42, 0.95), NEGRU, segmente=4, inele=3),
+			sfera("Nara", 0.014, (sx * 0.04, -1.402, 0.955), NEGRU, segmente=4, inele=3),
 			_bara("Ureche", (sx * 0.1, -1.06, 1.2), (sx * 0.26, -1.08, 1.17), 0.08, 0.02, ROSCAT),
 			os_intre("Corn", (sx * 0.08, -1.04, 1.27), (sx * 0.17, -1.07, 1.36), 0.018, AUR, laturi=4),
 		]

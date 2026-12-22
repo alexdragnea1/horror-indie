@@ -21,7 +21,7 @@ import bpy
 import bmesh
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from unelte import p, curata, cub, cilindru, sfera, os_intre, trunchi, uneste, exporta, _coloreaza, desparte_fete  # noqa: E402
+from unelte import p, curata, cub, cilindru, sfera, os_intre, trunchi, uneste, exporta, _coloreaza, desparte_fete, suprafata, muleaza, placa  # noqa: E402
 from lexy import perete, prisma  # noqa: E402
 from casino import _text, _text_o_fata, _tor, _cutie_coliziune  # noqa: E402
 from coven import _parinte  # noqa: E402
@@ -1701,9 +1701,12 @@ def maimuta_caca(cale):
 			((0, -0.02, 0.9), 0.18, 0.13), ((0, -0.01, 1.0), 0.15, 0.11), ((0, 0.0, 1.06), 0.07, 0.06)], blana,
 			laturi=10, ref=(1, 0, 0)),
 		sfera("Burta", 0.11, (0, -0.075, 0.74), piele, scara=(1.0, 0.55, 1.3), segmente=8, inele=6),
-		cub("Cravata nod", (0.035, 0.025, 0.03), (0, -0.105, 1.0), ROSU),
-		trunchi("Cravata", [((0.01, -0.13, 0.99), 0.022, 0.006), ((0.04, -0.15, 0.86), 0.035, 0.006),
-			((0.05, -0.15, 0.8), 0.0, 0.0)], ROSU, laturi=4, ref=(1, 0, 0)),
+	]
+	pe_piept = suprafata(corp)
+	corp += [  # cravata mulată pe piept și pe burtă, cu panglica în jurul gâtului
+		muleaza(placa("Cravata", [(-0.008, 0.99), (0.016, 0.992), (0.068, 0.81), (0.045, 0.775), (0.012, 0.8)], 0.008, 0.004, ROSU), pe_piept),
+		muleaza(placa("Cravata nod", [(-0.02, 1.022), (0.02, 1.022), (0.014, 0.985), (-0.01, 0.985)], 0.014, 0.003, ROSU), pe_piept),
+		trunchi("Cravata gat", [((0, -0.008, 1.016), 0.135, 0.1), ((0, -0.006, 1.03), 0.118, 0.09)], ROSU, laturi=12, capete=False),
 	]
 	for k in range(14):  # smocuri de blană pe spate și pe umeri (silueta nu mai e netedă)
 		a = r.uniform(-1.2, 1.2)

@@ -10,7 +10,7 @@ import os
 import sys
 import bpy
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from unelte import p, curata, cub, cilindru, sfera, os_intre, inel, uneste, exporta, trunchi, text, desparte_fete  # noqa: E402
+from unelte import p, curata, cub, cilindru, sfera, os_intre, inel, uneste, exporta, trunchi, text, desparte_fete, lipeste  # noqa: E402
 
 NEGRU = p("262d2f")
 ALB = p("83b3b0")
@@ -90,6 +90,7 @@ def boschetar(cale):
 		# gluga lăsată pe spate, între el și zid
 		sfera("Gluga", 0.13, (0, 0.2, z0 + 0.58), GEACA_UMBRA, scara=(1.3, 0.6, 0.7), segmente=8, inele=5),
 	]
+	lipeste(piese, ("Trunchi",), {"Fermoar": (0.0, 0.008), "Buzunar": (0.0, 0.008), "Clapa": (0.006, 0.008)}, pas=0.03)
 	# --- picioarele: genunchii la gură, tălpile pe carton; blugi cu un petec pe genunchi, ghete scâlciate
 	for s in (-1, 1):
 		sold, genunchi, glezna = (0.1 * s, -0.03, z0 + 0.1), (0.14 * s, -0.36, z0 + 0.42), (0.13 * s, -0.56, z0 + 0.1)
@@ -175,10 +176,11 @@ def boschetar(cale):
 	]
 	cap.append(trunchi("Fata", [((0, y, z0 + z), rx, ry) for z, y, rx, ry in fata], PIELE, laturi=12))
 	# căciula de lână trasă pe urechi, cu marginea răsfrântă
-	caciula = [(0.82, 0.08, 0.09, 0.103), (0.87, 0.085, 0.084, 0.097), (0.915, 0.09, 0.064, 0.075), (0.945, 0.095, 0.03, 0.035),
-		(0.952, 0.096, 0.0, 0.0)]
+	# (inelele stau unul exact deasupra altuia: cu centrul mutat se înclinau și ieșea chelia prin căciulă)
+	caciula = [(0.81, 0.084, 0.095, 0.109), (0.87, 0.082, 0.091, 0.109), (0.915, 0.084, 0.069, 0.082), (0.945, 0.084, 0.034, 0.042),
+		(0.955, 0.084, 0.0, 0.0)]
 	cap.append(trunchi("Caciula", [((0, y, z0 + z), rx, ry) for z, y, rx, ry in caciula], CACIULA, laturi=12))
-	cap.append(trunchi("Margine caciula", [((0, 0.079, z0 + 0.81), 0.096, 0.108), ((0, 0.08, z0 + 0.845), 0.096, 0.108)],
+	cap.append(trunchi("Margine caciula", [((0, 0.082, z0 + 0.82), 0.101, 0.117), ((0, 0.082, z0 + 0.856), 0.101, 0.117)],
 		GEACA_UMBRA, laturi=12))
 	# pletele: ies de sub căciulă pe laterale și pe ceafă, până pe umeri
 	for s in (-1, 1):
@@ -190,7 +192,7 @@ def boschetar(cale):
 	cap.append(trunchi("Barba", [((0, -0.012, z0 + 0.722), 0.068, 0.042), ((0, -0.03, z0 + 0.69), 0.072, 0.045),
 		((0, -0.038, z0 + 0.64), 0.052, 0.035), ((0, -0.038, z0 + 0.6), 0.026, 0.022), ((0, -0.034, z0 + 0.575), 0.0, 0.0)], PAR, laturi=8))
 	for s in (-1, 1):
-		cap.append(os_intre("Favorit", (0.078 * s, 0.03, z0 + 0.79), (0.058 * s, -0.015, z0 + 0.715), 0.018, PAR, laturi=5))
+		cap.append(os_intre("Favorit", (0.079 * s, 0.05, z0 + 0.81), (0.062 * s, 0.008, z0 + 0.71), 0.02, PAR, laturi=5))
 	cap += [
 		cub("Mustata", (0.07, 0.016, 0.014), (0, -0.04, z0 + 0.745), PAR_UMBRA),
 		cub("Gura", (0.03, 0.01, 0.006), (0, -0.046, z0 + 0.733), NEGRU),
@@ -207,11 +209,13 @@ def boschetar(cale):
 			cub("Ochi", (0.024, 0.006, 0.01), (x, -0.022, z0 + 0.8), ALB),
 			cub("Pupila", (0.01, 0.006, 0.008), (x - 0.003 * s, -0.026, z0 + 0.8), NEGRU),
 			cub("Cearcan", (0.028, 0.008, 0.008), (x, -0.018, z0 + 0.788), PIELE_UMBRA),
-			cub("Spranceana", (0.04, 0.016, 0.014), (x, -0.024, z0 + 0.817), PAR, rot=(0, 0.15 * s, -0.1 * s)),
+			cub("Spranceana", (0.04, 0.016, 0.014), (x, -0.024, z0 + 0.812), PAR, rot=(0, 0.15 * s, -0.1 * s)),
 		]
+	lipeste(cap, ("Fata",), {"Gura": (0.0, 0.006), "Mustata": (0.0, 0.012), "Obraz": (0.0, 0.004), "Ochi": (0.0, 0.005), "Pupila": (0.004, 0.003),
+		"Cearcan": (0.0, 0.005), "Spranceana": (0.002, 0.011)})
 	uneste(cap, "Cap", gat)
 	# cartonul cu banda, buzunarele cu clapele, ochii cu pupilele: se băteau pe ecran (z-fighting)
-	desparte_fete(fixe=("Carton jos", "Trunchi", "Fata"))
+	desparte_fete(fixe=("Carton jos", "Trunchi", "Fata", "Caciula", "Margine caciula"))
 	exporta(os.path.join(cale, "boschetar.glb"))
 
 

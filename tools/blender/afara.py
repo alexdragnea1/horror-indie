@@ -10,7 +10,7 @@ import sys
 import bpy
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from unelte import p, curata, cub, cilindru, sfera, os_intre, text, uneste, exporta, trunchi, inel, desparte_fete  # noqa: E402
+from unelte import p, curata, cub, cilindru, sfera, os_intre, text, uneste, exporta, trunchi, inel, desparte_fete, lipeste  # noqa: E402
 
 NEGRU = p("262d2f")
 ALB = p("83b3b0")
@@ -664,6 +664,8 @@ def baba(cale):
 			cub("Spranceana", (0.04, 0.012, 0.012), (x, -0.172, 1.178 + (0.012 if s > 0 else 0)), p("7e8d87"),
 				rot=(0, -0.35 * s if s > 0 else 0.2, 0)),
 		]
+	lipeste(cap, ("Fata",), {"Spranceana": (0.002, 0.012), "Rid": (0.0, 0.004), "Rid barbie": (0.0, 0.004), "Gura": (0.0, 0.006), "Coltul gurii": (0.0, 0.006),
+		"Dinte de aur": (0.004, 0.005)})
 	cap.append(cub("Punte ochelari", (0.016, 0.008, 0.008), (0, -0.181, 1.142), NEGRU))
 	cap.append(sfera("Obraz", 0.02, (0.052, -0.155, 1.095), p("904a40"), scara=(1, 0.4, 0.8), segmente=6, inele=4))
 	cap.append(sfera("Obraz", 0.02, (-0.052, -0.155, 1.095), p("904a40"), scara=(1, 0.4, 0.8), segmente=6, inele=4))
@@ -888,7 +890,8 @@ def mama_banca(cale):
 			os_intre("Coapsa", (0.1 * s, 0.06, 0.53), genunchi, 0.075, rochie),
 			sfera("Genunchi", 0.052, (0.1 * s, -0.34, 0.47), piele, segmente=6, inele=4),
 			os_intre("Picior", (0.1 * s, -0.34, 0.46), (0.1 * s, -0.36, 0.1), 0.05, piele),
-			cub("Pantof", (0.1, 0.22, 0.08), (0.1 * s, -0.42, 0.04), p("48313b")),
+			trunchi("Pantof", [((0.1 * s, y, z), rx, ry) for y, z, rx, ry in ((-0.3, 0.045, 0.035, 0.034), (-0.32, 0.045, 0.05, 0.045),
+				(-0.42, 0.04, 0.054, 0.04), (-0.5, 0.028, 0.044, 0.027), (-0.535, 0.022, 0.018, 0.015))], p("48313b"), laturi=8, ref=(1, 0, 0)),
 		]
 		# brațele: din umeri în jos, coatele pe lângă corp, mâinile odihnite pe genunchi
 		umar, cot, mana = sus(0.25 * s, 0, 1.37), (0.3 * s, 0.03, 0.75), (0.14 * s, -0.24, 0.6)
@@ -917,7 +920,8 @@ def mama_banca(cale):
 			cub("Cercel", (0.015, 0.015, 0.03), sus(0.118 * s, -0.01, 1.56), p("a18463")),
 		]
 	for x in (-0.065, 0.0, 0.065):  # bigudiuri roșii
-		cap.append(cilindru("Bigudiu", 0.026, 0.026, 0.07, sus(x, -0.08, 1.7), p("7b383a"), laturi=6, rot=(0, 1.5708, 0)))
+		cap.append(cilindru("Bigudiu", 0.026, 0.026, 0.07, sus(x, -0.07, 1.708), p("7b383a"), laturi=6, rot=(0, 1.5708, 0)))
+	lipeste(cap, ("Fata", "Calota"), {"Gura": (0.0, 0.006), "Ochi": (0.0, 0.005), "Pupila": (0.004, 0.003), "Spranceana": (0.001, 0.009)})
 	uneste(cap, "Cap", sus(0, 0, 1.47))
 	exporta(os.path.join(cale, "mama_banca.glb"))
 

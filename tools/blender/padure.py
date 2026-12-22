@@ -13,7 +13,7 @@ import bmesh
 import bpy
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from unelte import p, curata, cub, cilindru, sfera, os_intre, text, uneste, exporta, trunchi  # noqa: E402
+from unelte import p, curata, cub, cilindru, sfera, os_intre, text, uneste, exporta, trunchi, lipeste  # noqa: E402
 
 NEGRU = p("262d2f")
 ALB = p("83b3b0")
@@ -367,6 +367,7 @@ def om_padure(cale):
 		cub("Panou fas", (0.36, 0.08, 0.07), (0, -0.115, 1.25), fas_panou),
 		trunchi("Guler", [((0, 0.02, 1.42), 0.1, 0.08), ((0, 0.02, 1.5), 0.09, 0.075)], fas_umbra, laturi=8),
 	]
+	lipeste(corp, ("Fas",), {"Panou fas": (0.0, 0.006)}, pas=0.03)
 	trup = uneste(corp, "Corp", bazin)
 
 	gat = (0, 0.02, 1.47)
@@ -378,8 +379,8 @@ def om_padure(cale):
 			piele_umbra, laturi=6),
 		cub("Mustata", (0.12, 0.03, 0.03), (0, -0.112, 1.605), NEGRU),
 		# gura căscată: l-ai prins
-		cub("Gura", (0.045, 0.01, 0.04), (0, -0.112, 1.57), NEGRU),
-		cub("Barba nerasa", (0.14, 0.05, 0.05), (0, -0.07, 1.55), piele_umbra),
+		cub("Gura", (0.045, 0.01, 0.04), (0, -0.112, 1.57), p("5e363e")),
+		cub("Barba nerasa", (0.14, 0.05, 0.05), (0, -0.07, 1.55), par),
 		# chelie: păr doar pe laturi și la ceafă
 		sfera("Par", 0.06, (-0.092, 0.03, 1.665), par, scara=(0.5, 1.2, 0.8), segmente=6, inele=4),
 		sfera("Par", 0.06, (0.092, 0.03, 1.665), par, scara=(0.5, 1.2, 0.8), segmente=6, inele=4),
@@ -392,6 +393,8 @@ def om_padure(cale):
 			cub("Spranceana", (0.045, 0.012, 0.012), (0.042 * s, -0.105, 1.712), par, rot=(0, -0.2 * s, 0)),
 			sfera("Ureche", 0.025, (0.1 * s, 0.01, 1.65), piele, scara=(0.4, 1, 1.3), segmente=6, inele=4),
 		]
+	lipeste(cap, ("Fata",), {"Mustata": (0.002, 0.014), "Gura": (0.001, 0.005), "Barba nerasa": (0.0, 0.004), "Ochi": (0.0, 0.006),
+		"Pupila": (0.005, 0.004), "Spranceana": (0.002, 0.009)})
 	ob_cap = uneste(cap, "Cap", gat)
 	ob_cap.parent = trup
 	ob_cap.matrix_parent_inverse = trup.matrix_world.inverted()
@@ -429,7 +432,8 @@ def om_padure(cale):
 				((0.11 * s, 0.005, 0.2), 0.085, 0.085), ((0.11 * s, 0.0, 0.27), 0.095, 0.09), ((0.11 * s, -0.003, 0.32), 0.07, 0.068)],
 				trening, laturi=8),
 			cub("Dunga trening", (0.012, 0.03, 0.2), (0.11 * s + 0.1 * s, 0.01, 0.19), ALB),
-			cub("Pantof", (0.1, 0.25, 0.08), (0.11 * s, -0.06, 0.04), NEGRU),
+			trunchi("Pantof", [((0.11 * s, y, z), rx, ry) for y, z, rx, ry in ((0.065, 0.04, 0.035, 0.03), (0.045, 0.042, 0.05, 0.042),
+				(-0.06, 0.038, 0.054, 0.038), (-0.15, 0.028, 0.044, 0.027), (-0.19, 0.022, 0.018, 0.015))], NEGRU, laturi=8, ref=(1, 0, 0)),
 		]
 		ob_coapsa = uneste(coapsa, "Coapsa" + latura, sold)
 		ob_gamba = uneste(gamba, "Gamba" + latura, genunchi)
