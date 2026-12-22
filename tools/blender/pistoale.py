@@ -42,8 +42,8 @@ def ax(nume, raza, x0, x1, y, z, culoare, laturi=8):
 	return cilindru(nume, raza, raza, abs(x1 - x0), ((x0 + x1) / 2, y, z), culoare, laturi=laturi, rot=(0, math.pi / 2, 0))
 
 
-def pe_y(nume, raza, y0, y1, x, z, culoare, laturi=10):
-	return cilindru(nume, raza, raza, y1 - y0, (x, (y0 + y1) / 2, z), culoare, laturi=laturi, rot=(-math.pi / 2, 0, 0))
+def pe_y(nume, raza, y0, y1, x, z, culoare, laturi=10, raza_sus=None):
+	return cilindru(nume, raza, raza if raza_sus is None else raza_sus, y1 - y0, (x, (y0 + y1) / 2, z), culoare, laturi=laturi, rot=(-math.pi / 2, 0, 0))
 
 
 def inima(cy, cz, marime):

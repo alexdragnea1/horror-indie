@@ -1766,28 +1766,37 @@ def maimuta_caca(cale):
 
 
 def furca(cale):
-	"""Furca rezemată de spatele casei din dreapta primăriei (owner 24.11), armă: coada de lemn tocit, manșonul de
-	fier, traversa ruginită și patru dinți de fier ușor curbați în sus. Originea = unde o ții cu mâna din față
-	(0,35 m de capătul cozii); dinții spre +Y (în Godot spre -Z, ca restul armelor). Lungă de ~1,55 m."""
+	"""Furca rezemată de spatele casei din dreapta primăriei (owner 24.11), armă: coada de lemn tocit cu noduri și
+	două înfășurări de piele, manșonul de fier cu nituri, traversa ruginită și patru dinți de fier curbați în sus.
+	Originea = unde o ții cu mâna din față (0,35 m de capătul cozii); dinții spre +Y (în Godot spre -Z, ca restul
+	armelor). Lungă de ~1,55 m. Refăcută pe 22.12."""
 	curata()
 	piese = [
-		cilindru("Coada", 0.017, 0.016, 1.12, (0, 0.21, 0), BRONZ, laturi=6, rot=(-1.5708, 0, 0)),  # lemn tocit (LEMN_DESCHIS e roșiatic)
-		cilindru("Capat coada", 0.018, 0.018, 0.03, (0, -0.345, 0), LEMN_INCHIS, laturi=6, rot=(-1.5708, 0, 0)),
-		cilindru("Manson", 0.021, 0.019, 0.09, (0, 0.8, 0), METAL_INCHIS, laturi=6, rot=(-1.5708, 0, 0)),
-		cub("Gat furca", (0.03, 0.03, 0.026), (0, 0.858, 0), METAL_INCHIS),  # până în traversă, fără să intre în ea
-		# traversa: ușor arcuită (capetele trase puțin înapoi), ruginită
-		cub("Traversa", (0.12, 0.024, 0.02), (0, 0.885, 0), RUGINA),
+		# coada: nu e strunjită perfect, se îngroașă și se strâmbă un pic
+		trunchi("Coada", [((0, -0.345, 0), 0.0165, 0.0165), ((0.001, -0.2, 0.001), 0.0178, 0.0172), ((0, 0.0, 0), 0.0168, 0.0168), ((-0.0015, 0.2, 0.001), 0.0178, 0.0174),
+			((0.001, 0.45, -0.001), 0.0165, 0.0165), ((0, 0.65, 0.0005), 0.0172, 0.017), ((0, 0.78, 0), 0.016, 0.016)], BRONZ, laturi=8, ref=(1, 0, 0)),
+		trunchi("Capat coada", [((0, -0.366, 0), 0.013, 0.013), ((0, -0.36, 0), 0.0185, 0.0185), ((0, -0.335, 0), 0.0195, 0.0195), ((0, -0.33, 0), 0.0175, 0.0175)],
+			METAL_INCHIS, laturi=8, ref=(1, 0, 0)),
+		trunchi("Manson", [((0, 0.7, 0), 0.0195, 0.0195), ((0, 0.715, 0), 0.0222, 0.0222), ((0, 0.8, 0), 0.021, 0.021), ((0, 0.86, 0), 0.0135, 0.0135),
+			((0, 0.88, 0), 0.0135, 0.0135)], METAL_INCHIS, laturi=8, ref=(1, 0, 0)),
+		trunchi("Inel manson", [((0, 0.703, 0), 0.0235, 0.0235), ((0, 0.717, 0), 0.0235, 0.0235)], METAL, laturi=8, ref=(1, 0, 0)),
+		# traversa arcuită (capetele trase puțin înapoi), ruginită
+		trunchi("Traversa", [((-0.112, 0.866, 0), 0.0105, 0.0105), ((-0.06, 0.882, 0), 0.0125, 0.012), ((0, 0.888, 0), 0.015, 0.0135), ((0.06, 0.882, 0), 0.0125, 0.012),
+			((0.112, 0.866, 0), 0.0105, 0.0105)], RUGINA, laturi=8, ref=(0, 1, 0)),
 	]
-	for s in (-1, 1):
-		piese.append(cub("Traversa", (0.07, 0.024, 0.02), (s * 0.085, 0.878, 0), RUGINA, rot=(0, 0, s * 0.2)))
-	# dinții: din traversă drept înainte, apoi curbați în sus spre vârf, mai subțiri
-	for x in (-0.1, -0.034, 0.034, 0.1):
-		baza = (x, 0.885 if abs(x) < 0.05 else 0.872, 0.0)
-		mijloc = (x * 1.04, 1.04, 0.01)
-		varf = (x * 1.07, 1.2, 0.038)
-		piese.append(os_intre("Dinte", baza, mijloc, 0.011, METAL, laturi=5))  # groși cât să se vadă la 480×270
-		piese.append(os_intre("Dinte", mijloc, varf, 0.008, METAL, laturi=5))
-		piese.append(sfera("Varf dinte", 0.008, varf, METAL, segmente=5, inele=3))
+	for y0 in (-0.07, 0.36):  # înfășurările de piele
+		for k in range(6):
+			y = y0 + k * 0.0235
+			piese.append(trunchi("Piele", [((0, y, 0), 0.0182, 0.0182), ((0, y + 0.004, 0), 0.0203, 0.0203), ((0, y + 0.018, 0), 0.0203, 0.0203),
+				((0, y + 0.022, 0), 0.0182, 0.0182)], LEMN_INCHIS if k % 2 else p("5e363e"), laturi=8, ref=(1, 0, 0)))
+	for z in (-1, 1):
+		piese.append(sfera("Nit manson", 0.0055, (0, 0.755, z * 0.0205), METAL, segmente=6, inele=4))
+	# dinții: ies din traversă, se curbează în sus și se subțiază până la vârf
+	for x in (-0.106, -0.036, 0.036, 0.106):
+		b = 0.884 if abs(x) < 0.05 else 0.868
+		piese.append(trunchi("Dinte", [((x, b, 0.0), 0.0098, 0.0098), ((x * 1.02, 0.94, -0.003), 0.0092, 0.0092), ((x * 1.04, 1.03, 0.002), 0.0085, 0.0085),
+			((x * 1.06, 1.11, 0.016), 0.0075, 0.0075), ((x * 1.07, 1.17, 0.034), 0.0058, 0.0058), ((x * 1.07, 1.206, 0.048), 0.0018, 0.0018)], METAL, laturi=6))
+		piese.append(trunchi("Radacina dinte", [((x, b - 0.012, 0.0), 0.0135, 0.0135), ((x, b + 0.022, -0.001), 0.0122, 0.0122)], METAL_INCHIS, laturi=6))
 	uneste(piese, "Furca")
 	exporta(os.path.join(cale, "furca.glb"))
 

@@ -16,7 +16,7 @@ import sys
 import bpy
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from unelte import p, curata, cub, cilindru, sfera, os_intre, inel, uneste, exporta, trunchi  # noqa: E402
+from unelte import p, curata, cub, cilindru, sfera, os_intre, inel, tesit, uneste, exporta, trunchi  # noqa: E402
 from lexy import perete  # noqa: E402
 import casino_oameni  # noqa: E402
 
@@ -795,38 +795,60 @@ def roata(cale):
 
 
 def gauntlet(cale):
-	"""Gauntlet-ul (felia portocalie): mănușă de fier pe pumnul strâns, cu țepi pe încheieturi și o rună care
-	arde (`Runa`, strălucește). Originea = mijlocul pumnului; încheieturile spre +Y (Godot -Z, înainte), antebrațul
-	spre -Y (spre cameră)."""
+	"""Gauntlet-ul (felia portocalie): mănușă de fier pe pumnul strâns, cu degete din plăci, țepi pe încheieturi și o
+	rună într-un medalion care arde (`Runa`, strălucește). Originea = mijlocul pumnului; încheieturile spre +Y
+	(Godot -Z, înainte), antebrațul spre -Y (spre cameră). Refăcut pe 22.12."""
 	curata()
 	piese, runa = [], []
-	# pumnul: dosul palmei, degetele strânse (patru role), degetul mare, plăcile încheieturilor cu țepi
-	piese.append(cub("Pumn", (0.09, 0.08, 0.075), (0, 0.0, 0.0), FIER2))
+	inel_y = lambda nume, y0, y1, rx, rz, cul, z=0.0: trunchi(nume, [((0, y0, z), rx * 0.95, rz * 0.95), ((0, y0 + 0.004, z), rx, rz),  # noqa: E731
+		((0, y1 - 0.004, z), rx, rz), ((0, y1, z), rx * 0.95, rz * 0.95)], cul, laturi=12, ref=(1, 0, 0))
+	# pumnul: palma cu muchii teșite, plăcile suprapuse de pe dos
+	piese.append(tesit(cub("Pumn", (0.092, 0.084, 0.072), (0, 0.0, -0.002), FIER2), 0.012, FIER))
+	for k in range(3):
+		piese.append(tesit(cub("Placa dos", (0.088 - k * 0.003, 0.034, 0.012), (0, -0.03 + k * 0.025, 0.037 + k * 0.0012), NEGRU2, rot=(0.1, 0, 0)), 0.004, FIER2))
+	# degetele: fiecare din două plăci îndoite, cu țepul pe încheietură
 	for i in range(4):
-		x = -0.034 + i * 0.0227
-		piese.append(cilindru("Deget", 0.013, 0.013, 0.022, (x, 0.048, -0.012), FIER, laturi=6, rot=(0, math.pi / 2, 0)))
-		piese.append(cub("Placa", (0.021, 0.018, 0.03), (x, 0.052, 0.022), NEGRU2))
-		piese.append(cilindru("Tep", 0.007, 0.0, 0.028, (x, 0.074, 0.024), FIER, laturi=4, rot=(-math.pi / 2, 0, 0)))
-	piese.append(os_intre("DegetMare", (0.045, 0.0, -0.02), (0.03, 0.04, -0.03), 0.012, FIER, laturi=6))
-	piese.append(cub("DosPalma", (0.08, 0.06, 0.012), (0, -0.005, 0.041), NEGRU2))
-	runa.append(cub("Runa", (0.036, 0.006, 0.003), (0, 0.0, 0.048), RUGINA, rot=(0, 0.6, 0)))
-	runa.append(cub("Runa", (0.036, 0.006, 0.003), (0, 0.0, 0.048), RUGINA, rot=(0, -0.6, 0)))
-	runa.append(cub("Runa", (0.004, 0.05, 0.003), (0, -0.005, 0.0485), RUGINA))
-	# încheietura și apărătoarea antebrațului (trunchi conic, cu benzi și nituri)
-	piese.append(cilindru("Mansieta", 0.052, 0.05, 0.035, (0, -0.06, 0.0), FIER, laturi=8, rot=(math.pi / 2, 0, 0)))
-	piese.append(trunchi("Brat", [((0, -0.075, 0), 0.046, 0.042), ((0, -0.18, 0.004), 0.052, 0.048), ((0, -0.28, 0.008), 0.058, 0.052)],
-		FIER2, laturi=8))
-	for y in (-0.11, -0.2):
-		piese.append(_inel_vertical("Banda", 0.053 + (y + 0.11) * -0.06, 0.006, (0, y, 0.003), NEGRU2, segmente=8))
-	for i in range(6):
-		a = i * math.tau / 6
-		piese.append(sfera("Nit", 0.005, (math.cos(a) * 0.058, -0.25, 0.008 + math.sin(a) * 0.052), FIER, segmente=5, inele=3))
-	piese.append(cilindru("Guler", 0.07, 0.06, 0.03, (0, -0.29, 0.008), FIER, laturi=8, rot=(math.pi / 2, 0, 0)))
+		x = -0.0345 + i * 0.023
+		z = -0.003 if i in (0, 3) else 0.0
+		piese.append(tesit(cub("Falanga", (0.0212, 0.024, 0.033), (x, 0.0505, 0.018 + z), FIER), 0.005, FIER2))
+		piese.append(tesit(cub("Falanga", (0.0205, 0.022, 0.026), (x, 0.0475, -0.0145 + z), FIER2), 0.005, FIER))
+		piese.append(tesit(cub("Placa deget", (0.0178, 0.008, 0.02), (x, 0.0615, 0.0195 + z), NEGRU2), 0.0025, FIER2))
+		piese.append(trunchi("Tep", [((x, 0.062, 0.0215 + z), 0.0078, 0.0078), ((x, 0.07, 0.022 + z), 0.0058, 0.0058), ((x, 0.094, 0.024 + z), 0.0006, 0.0006)],
+			FIER, laturi=6))
+	# degetul mare, peste celelalte
+	piese.append(trunchi("Deget mare", [((-0.05, -0.012, -0.012), 0.0125, 0.0135), ((-0.054, 0.018, -0.018), 0.0125, 0.0135), ((-0.045, 0.045, -0.025), 0.0115, 0.0125),
+		((-0.022, 0.061, -0.027), 0.0105, 0.0115), ((-0.006, 0.064, -0.027), 0.006, 0.007)], FIER2, laturi=8))
+	piese.append(tesit(cub("Placa deget mare", (0.008, 0.028, 0.02), (-0.0635, 0.012, -0.0145), NEGRU2, rot=(0, 0, 0.08)), 0.0025, FIER))
+	# medalionul rotund cu runa
+	piese.append(cilindru("Medalion", 0.0285, 0.0255, 0.008, (0, -0.006, 0.0475), FIER, laturi=12))
+	piese.append(cilindru("Medalion adanc", 0.0212, 0.0212, 0.0015, (0, -0.006, 0.0518), NEGRU2, laturi=12))
+	for unghi, lung in ((0.0, 0.034), (0.62, 0.026), (-0.62, 0.026)):
+		runa.append(cub("Runa", (0.0052, lung, 0.0026), (0, -0.006 + (0.0 if unghi == 0 else 0.002), 0.0532), RUGINA, rot=(0, 0, unghi)))
+	for sx in (-1, 1):  # crestăturile care ard pe laterale
+		for k in range(3):
+			runa.append(cub("Runa", (0.0025, 0.004, 0.02), (sx * 0.0555, -0.128 - k * 0.013, 0.004), RUGINA, rot=(0.35, 0, 0)))
+	# încheietura (lamele suprapuse) și apărătoarea antebrațului
+	for k in range(3):
+		piese.append(inel_y("Lamela", -0.063 - k * 0.013, -0.041 - k * 0.013, 0.0465 + k * 0.0022, 0.0435 + k * 0.0022, FIER if k % 2 == 0 else FIER2))
+	piese.append(trunchi("Brat", [((0, -0.08, 0.001), 0.048, 0.045), ((0, -0.13, 0.003), 0.053, 0.05), ((0, -0.2, 0.005), 0.0555, 0.0525), ((0, -0.275, 0.008), 0.0595, 0.055)],
+		FIER2, laturi=12, ref=(1, 0, 0)))
+	piese.append(inel_y("Banda", -0.112, -0.098, 0.0535, 0.0505, NEGRU2, 0.002))
+	piese.append(inel_y("Banda", -0.212, -0.196, 0.0592, 0.0562, NEGRU2, 0.005))
+	# creasta de sus, cu trei țepi mici aplecați spre spate
+	piese.append(tesit(cub("Creasta", (0.022, 0.082, 0.012), (0, -0.154, 0.056), FIER, rot=(-0.05, 0, 0)), 0.004, FIER2))
+	for k in range(3):
+		y = -0.128 - k * 0.026
+		piese.append(trunchi("Tep creasta", [((0, y, 0.059), 0.0068, 0.0068), ((0, y - 0.008, 0.069), 0.0045, 0.0045), ((0, y - 0.02, 0.079), 0.0005, 0.0005)], FIER, laturi=6))
+	for i in range(8):
+		a = i * math.tau / 8 + 0.39
+		piese.append(sfera("Nit", 0.0048, (math.cos(a) * 0.0585, -0.24, 0.0065 + math.sin(a) * 0.0545), FIER, segmente=6, inele=4))
+	# gulerul evazat; înăuntru se vede căptușeala întunecată
+	piese.append(trunchi("Guler", [((0, -0.268, 0.008), 0.06, 0.056), ((0, -0.288, 0.008), 0.0685, 0.064), ((0, -0.304, 0.008), 0.0715, 0.067), ((0, -0.308, 0.008), 0.0685, 0.064)],
+		FIER, laturi=12, ref=(1, 0, 0)))
+	piese.append(trunchi("Captuseala", [((0, -0.3092, 0.008), 0.0595, 0.055), ((0, -0.307, 0.008), 0.0595, 0.055)], p("48313b"), laturi=12, ref=(1, 0, 0)))
 	uneste(piese, "Gauntlet")
 	uneste(runa, "Runa")
 	exporta(os.path.join(cale, "gauntlet.glb"))
-
-
 
 
 def swift_boots(cale):

@@ -18,7 +18,7 @@ Fereastra și exe-ul se cheamă **Unlucky Spells**, cu iconița tabloului cu bis
 | Click stânga | tragi / folosești ce ții în mână (pistolul roz, armele, vraja, bomboana) |
 | Click stânga / dreapta în inventar | pui obiectul în mână / îl arunci pe jos. Dacă ai inventarul plin când primești un premiu sau bani, îți cad la picioare și îi iei cu E |
 | F | lanterna (la începutul jocului e stinsă) |
-| R | cu un pistol în mână: schimbi încărcătorul; dacă e plin, faci o șmecherie cu el |
+| R | cu o armă în mână: o reîncarci; dacă e plină (sau e o armă albă), faci o șmecherie cu ea |
 | Ctrl | **scutul** (după ce te învață Head Witch, la apus; prima dată îți iese greu, apoi curat; după ce se stinge, mai poți abia peste 2 secunde) |
 | Tab | deschide / închide inventarul (5 sloturi + sarcina curentă) |
 | Esc | în joc: **meniul de pauză** (Resume, Go to main menu, Settings, Quit; jocul stă pe loc) / închide inventarul / în meniuri: înapoi |

@@ -13,8 +13,9 @@ import sys
 import bpy
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from unelte import p, curata, cub, cilindru, sfera, os_intre, uneste, exporta, trunchi, desparte_fete  # noqa: E402
-from lexy import perete  # noqa: E402
+from unelte import p, curata, cub, cilindru, sfera, os_intre, tesit, uneste, exporta, trunchi, desparte_fete  # noqa: E402
+from lexy import perete, prisma  # noqa: E402
+from pistoale import placa, ax, pe_y  # noqa: E402
 from coven import _parinte  # noqa: E402
 from casino import _text, _text_o_fata, _tor, _cutie_coliziune  # noqa: E402
 import casino_oameni  # noqa: E402
@@ -581,153 +582,280 @@ def decor(cale):
 # Armele (originea în mâner, țeava spre +Y, sus = +Z)
 # ---------------------------------------------------------------------------------------------------------------
 
-def _pe_y(nume, raza, y0, y1, x, z, culoare, laturi=10, raza_sus=None):
-	"""Cilindru culcat pe Y, de la y0 la y1 (țevi, tuburi)."""
-	return cilindru(nume, raza, raza if raza_sus is None else raza_sus, y1 - y0, (x, (y0 + y1) / 2, z), culoare, laturi=laturi,
-		rot=(-1.5708, 0, 0))
+def _aparatoare(y0, y1, z0, jos, culoare, gros=0.0058):
+	"""Apărătoarea trăgaciului: o buclă rotunjită din (y1, z0) în față până la (y0, z0) în spate, coborând la `jos`."""
+	m = (z0 + jos) / 2
+	return trunchi("Aparatoare", [((0, y1, z0), gros, 0.0032), ((0, y1 + 0.003, m), gros, 0.0032), ((0, y1 - 0.01, jos + 0.004), gros, 0.0032),
+		((0, y1 - 0.028, jos), gros, 0.003), ((0, y0 + 0.022, jos), gros, 0.003), ((0, y0 + 0.005, jos + 0.006), gros, 0.003), ((0, y0, z0), gros, 0.0032)],
+		culoare, laturi=6)
+
+
+def _tragaci(y, z, culoare):
+	return trunchi("Tragaci", [((0, y, z), 0.0036, 0.0036), ((0, y - 0.004, z - 0.012), 0.0036, 0.0034), ((0, y - 0.003, z - 0.021), 0.0034, 0.003),
+		((0, y + 0.003, z - 0.028), 0.003, 0.0022)], culoare, laturi=6)
 
 
 def cutit(cale):
-	"""Cuțitul de luptă: mânerul negru cu caneluri, garda, lama cu vârf „clip point”, canalul, muchia ascuțită
-	(deschisă), zimții de pe cotor. Originea = mijlocul mânerului; lama spre +Y, tăișul în jos."""
+	"""Cuțitul de luptă: mânerul negru cu locuri de degete și inele, garda arcuită, lama „clip point” cu tăișul
+	deschis la culoare, canalul, zimții de pe cotor, pomul cu șurub. Originea = mijlocul mânerului; lama spre +Y,
+	tăișul în jos. Refăcut pe 22.12."""
 	curata()
-	from lexy import prisma
 	piese = [
-		trunchi("Maner cutit", [((0, -0.07, 0), 0.013, 0.017), ((0, -0.03, 0.0), 0.015, 0.02), ((0, 0.015, 0), 0.014, 0.019),
-			((0, 0.05, 0), 0.013, 0.017)], NEGRU, laturi=8, ref=(1, 0, 0)),
-		cub("Pomel", (0.028, 0.018, 0.038), (0, -0.075, 0), METAL_INCHIS),
-		cub("Garda", (0.018, 0.012, 0.072), (0, 0.055, -0.004), METAL_INCHIS),
-		prisma("Lama", [(0.06, -0.019), (0.205, -0.019), (0.272, 0.003), (0.24, 0.016), (0.06, 0.016)], "yz", -0.0025, 0.0025, CROM),
-		cub("Tais", (0.006, 0.15, 0.005), (0, 0.132, -0.0165), ALB),
-		cub("Canal", (0.0056, 0.11, 0.004), (0, 0.12, 0.004), METAL),
+		placa("Maner cutit", [(-0.068, -0.0165), (-0.052, -0.0195), (-0.037, -0.0168), (-0.021, -0.0202), (-0.005, -0.0172), (0.012, -0.0205),
+			(0.03, -0.0172), (0.048, -0.0185), (0.048, 0.017), (0.01, 0.0195), (-0.03, 0.0185), (-0.068, 0.0165)], 0.029, NEGRU, 0.0065,
+			p("2a3c3d")),
+		tesit(cub("Pomel", (0.03, 0.02, 0.041), (0, -0.0765, 0), METAL_INCHIS), 0.005, METAL),
+		ax("Gaura pomel", 0.0055, -0.0155, 0.0155, -0.0775, 0, NEGRU, laturi=8),
+		placa("Garda", [(0.0485, -0.034), (0.0535, -0.0405), (0.0605, -0.0395), (0.0585, -0.03), (0.0585, 0.026), (0.0625, 0.0345), (0.056, 0.036),
+			(0.0485, 0.03)], 0.0215, METAL_INCHIS, 0.0025, METAL),
+		cub("Guler lama", (0.0105, 0.01, 0.034), (0, 0.062, -0.0015), METAL),
+		# lama: corpul, teșitura de sus spre vârf, fâșia ascuțită de jos (mai subțire și deschisă la culoare)
+		placa("Lama", [(0.058, -0.0125), (0.21, -0.0125), (0.2705, 0.0045), (0.226, 0.0155), (0.2, 0.0165), (0.058, 0.0165)], 0.0062, CROM, 0.0014, ALB),
+		placa("Tais", [(0.07, -0.0195), (0.204, -0.0195), (0.246, -0.0065), (0.274, 0.0045), (0.21, -0.0118), (0.07, -0.0118)], 0.0028, ALB),
+		cub("Canal", (0.0068, 0.112, 0.0042), (0, 0.125, 0.006), p("5e5356")),
 	]
-	for i in range(4):
-		piese.append(cilindru("Canelura", 0.0155, 0.0155, 0.004, (0, -0.05 + i * 0.022, 0), METAL_INCHIS, laturi=8, rot=(-1.5708, 0, 0),
-			scara=(1, 1.25, 1)))
-	for i in range(6):
-		piese.append(cub("Zimt", (0.0048, 0.008, 0.008), (0, 0.08 + i * 0.013, 0.017), CROM, rot=(0.785, 0, 0)))
+	for i in range(5):
+		y = -0.056 + i * 0.0235
+		piese.append(prisma("Inel maner", [(-0.0152, -0.0125), (-0.0085, -0.0205), (0.0085, -0.0205), (0.0152, -0.0125), (0.0152, 0.0125), (0.0085, 0.0202),
+			(-0.0085, 0.0202), (-0.0152, 0.0125)], "xz", y - 0.0026, y + 0.0026, p("5e5356")))
+	for sx in (-1, 1):
+		piese.append(ax("Nit", 0.0034, sx * 0.014, sx * 0.0156, -0.0435, 0, METAL, laturi=6))
+		piese.append(ax("Nit", 0.0034, sx * 0.014, sx * 0.0156, 0.027, 0, METAL, laturi=6))
+	for i in range(7):
+		y = 0.076 + i * 0.0125
+		piese.append(prisma("Zimt", [(y, 0.015), (y + 0.0125, 0.015), (y + 0.0035, 0.0238)], "yz", -0.0026, 0.0026, CROM))
 	uneste(piese, "Cutit")
 	exporta(os.path.join(cale, "cutit.glb"))
 
 
 def shotgun(cale):
-	"""Shotgun-ul cu pompă: patul de lemn, receptorul negru cu fereastra de evacuare (pe dreapta, +X), apărătoarea
-	trăgaciului, țeava și tubul magaziei, înălțătorul (bila albă). `Pompa` (lemn cu caneluri) e piesă separată: se trage
-	înapoi (spre patul armei) și revine după fiecare foc. Originea = mânerul (gâtul patului)."""
+	"""Shotgun-ul cu pompă: patul de lemn cu gât de prins și talpă de cauciuc, receptorul rotunjit la spate cu fereastra
+	de evacuare (pe dreapta, +X), portcartușul cu cinci cartușe roșii pe stânga (partea pe care o vezi tu), țeava cu
+	șină ventilată, tubul magaziei, înălțătorul (bila albă). `Pompa` (lemn cu caneluri) e piesă separată: se trage
+	înapoi (spre patul armei) și revine după fiecare foc. Originea = mânerul (gâtul patului). Refăcut pe 22.12."""
 	curata()
-	lemn = p("904a40")
+	lemn, lemn_umbra, lemn_lumina = p("904a40"), p("5e363e"), p("a56850")
 	piese = [
-		trunchi("Pat", [((0, -0.43, -0.06), 0.021, 0.075), ((0, -0.3, -0.045), 0.02, 0.06), ((0, -0.15, -0.012), 0.018, 0.034),
-			((0, -0.06, -0.002), 0.019, 0.028)], lemn, laturi=8, ref=(1, 0, 0)),
-		cub("Talpa pat", (0.044, 0.016, 0.152), (0, -0.437, -0.06), NEGRU),
-		cub("Receptor", (0.046, 0.26, 0.072), (0, 0.06, 0.004), NEGRU),
-		cub("Receptor sus", (0.04, 0.24, 0.012), (0, 0.06, 0.046), METAL_INCHIS),
-		cub("Fereastra evacuare", (0.008, 0.08, 0.028), (0.027, 0.09, 0.014), METAL_INCHIS),
-		cub("Aparatoare", (0.012, 0.09, 0.008), (0, 0.0, -0.064), NEGRU),
-		cub("Aparatoare", (0.012, 0.008, 0.035), (0, 0.042, -0.048), NEGRU),
-		cub("Tragaci", (0.008, 0.01, 0.026), (0, 0.012, -0.045), METAL, rot=(0.3, 0, 0)),
-		_pe_y("Teava", 0.0135, 0.19, 0.67, 0, 0.022, METAL_INCHIS, laturi=10),
-		_pe_y("Tub magazie", 0.0125, 0.19, 0.58, 0, -0.012, NEGRU, laturi=10),
-		_pe_y("Capac magazie", 0.014, 0.58, 0.6, 0, -0.012, METAL, laturi=10),
-		cub("Brida", (0.03, 0.02, 0.05), (0, 0.585, 0.005), METAL),
-		sfera("Inaltator", 0.006, (0, 0.655, 0.039), ALB, segmente=6, inele=4),
-		_pe_y("Gura teava", 0.0145, 0.66, 0.672, 0, 0.022, NEGRU, laturi=10),
-		cub("Curea prindere", (0.008, 0.02, 0.012), (0, -0.38, -0.12), METAL),
+		trunchi("Pat", [((0, -0.425, -0.058), 0.0215, 0.069), ((0, -0.33, -0.047), 0.0225, 0.061), ((0, -0.23, -0.034), 0.0215, 0.047),
+			((0, -0.155, -0.021), 0.0195, 0.0335), ((0, -0.1, -0.009), 0.0195, 0.0275), ((0, -0.06, -0.001), 0.021, 0.0305)], lemn, laturi=12,
+			ref=(1, 0, 0)),
+		trunchi("Distantier", [((0, -0.4305, -0.0585), 0.0222, 0.0705), ((0, -0.4245, -0.058), 0.0222, 0.0705)], METAL, laturi=12, ref=(1, 0, 0)),
+		trunchi("Talpa pat", [((0, -0.449, -0.0605), 0.0195, 0.066), ((0, -0.443, -0.06), 0.0222, 0.0705), ((0, -0.4305, -0.0585), 0.0222, 0.0705)], NEGRU,
+			laturi=12, ref=(1, 0, 0)),
+		# receptorul
+		placa("Receptor", [(-0.066, -0.026), (-0.06, -0.034), (0.186, -0.034), (0.19, -0.03), (0.19, 0.044), (0.184, 0.05), (-0.03, 0.05), (-0.058, 0.038),
+			(-0.066, 0.02)], 0.046, NEGRU, 0.006, METAL_INCHIS),
+		cub("Fereastra evacuare", (0.004, 0.084, 0.03), (0.0222, 0.09, 0.016), METAL_INCHIS),
+		tesit(cub("Inchizator", (0.004, 0.05, 0.022), (0.0236, 0.105, 0.0165), METAL), 0.0015, CROM),
+		pe_y("Cartus fereastra", 0.0085, 0.056, 0.079, 0.0195, 0.0165, p("7b383a"), laturi=8),
+		cub("Gura incarcare", (0.026, 0.085, 0.0025), (0, 0.1, -0.0345), METAL_INCHIS),
+		ax("Siguranta", 0.0042, -0.0252, 0.0252, -0.028, -0.024, METAL, laturi=8),
+		_aparatoare(-0.045, 0.045, -0.032, -0.066, NEGRU),
+		_tragaci(0.008, -0.03, METAL),
+		# țeava, șina ventilată, tubul magaziei
+		pe_y("Teava", 0.0135, 0.185, 0.664, 0, 0.022, METAL_INCHIS, laturi=12),
+		pe_y("Gura teava", 0.0152, 0.652, 0.672, 0, 0.022, NEGRU, laturi=12),
+		pe_y("Gaura teava", 0.0098, 0.671, 0.6728, 0, 0.022, p("48313b"), laturi=10),
+		cub("Sina", (0.0085, 0.47, 0.0034), (0, 0.42, 0.0425), NEGRU),
+		pe_y("Tub magazie", 0.0122, 0.185, 0.58, 0, -0.012, NEGRU, laturi=12),
+		pe_y("Capac magazie", 0.0142, 0.578, 0.596, 0, -0.012, METAL, laturi=10),
+		pe_y("Varf capac", 0.0085, 0.594, 0.603, 0, -0.012, METAL_INCHIS, laturi=8),
+		tesit(cub("Brida", (0.0315, 0.018, 0.056), (0, 0.56, 0.005), METAL_INCHIS), 0.005, METAL),
+		sfera("Inaltator", 0.0058, (0, 0.648, 0.0475), ALB, segmente=8, inele=5),
+		cub("Picior inaltator", (0.004, 0.012, 0.006), (0, 0.648, 0.043), NEGRU),
+		tesit(cub("Curea prindere", (0.008, 0.02, 0.014), (0, -0.36, -0.113), METAL), 0.002),
 	]
+	for i in range(11):
+		piese.append(cub("Picior sina", (0.005, 0.01, 0.009), (0, 0.205 + i * 0.043, 0.0375), NEGRU))
+	for y, z in ((0.17, -0.02), (-0.045, -0.018), (0.02, -0.024)):
+		piese.append(ax("Stift", 0.0028, -0.0236, 0.0236, y, z, METAL, laturi=6))
+	for sx in (-1, 1):  # rombul săpat pe gâtul patului
+		for k in range(4):
+			piese.append(cub("Crestatura pat", (0.0015, 0.038, 0.0022), (sx * 0.0192, -0.122 + k * 0.003, -0.026 + k * 0.0085), lemn_umbra, rot=(0.24, 0, 0)))
+	# portcartușul de pe stânga
+	piese.append(tesit(cub("Portcartus", (0.005, 0.108, 0.026), (-0.0245, 0.065, 0.008), METAL_INCHIS), 0.0015, METAL))
+	for k in range(5):
+		y = 0.024 + k * 0.0205
+		piese.append(cilindru("Cartus", 0.0082, 0.0082, 0.04, (-0.0325, y, 0.0165), p("7b383a"), laturi=8))
+		piese.append(cilindru("Cartus alama", 0.0088, 0.0088, 0.013, (-0.0325, y, -0.0095), AUR, laturi=8))
+	piese.append(cub("Elastic", (0.0185, 0.106, 0.0085), (-0.0325, 0.065, 0.009), NEGRU))
 	uneste(piese, "Shotgun")
-	pompa = [trunchi("Pompa", [((0, 0.24, -0.008), 0.023, 0.025), ((0, 0.26, -0.008), 0.026, 0.028), ((0, 0.41, -0.008), 0.026, 0.028),
-		((0, 0.43, -0.008), 0.023, 0.025)], lemn, laturi=10, ref=(1, 0, 0))]
-	for i in range(6):
-		pompa.append(_pe_y("Canelura pompa", 0.0285, 0.275 + i * 0.022, 0.283 + i * 0.022, 0, -0.008, p("5e363e"), laturi=10))
+	pompa = [trunchi("Pompa", [((0, 0.232, -0.006), 0.018, 0.021), ((0, 0.24, -0.007), 0.0235, 0.0265), ((0, 0.262, -0.008), 0.0262, 0.0292),
+		((0, 0.41, -0.008), 0.0262, 0.0292), ((0, 0.432, -0.007), 0.0235, 0.0265), ((0, 0.44, -0.006), 0.018, 0.021)], lemn, laturi=12, ref=(1, 0, 0))]
+	for i in range(8):
+		y = 0.268 + i * 0.0182
+		pompa.append(trunchi("Canelura pompa", [((0, y, -0.008), 0.0272, 0.0302), ((0, y + 0.0068, -0.008), 0.0272, 0.0302)], lemn_umbra if i % 2 == 0 else lemn_lumina,
+			laturi=12, ref=(1, 0, 0)))
 	uneste(pompa, "Pompa", (0, 0.33, -0.008))
 	exporta(os.path.join(cale, "shotgun.glb"))
 
 
 def ak47(cale):
-	"""AK-47: patul și garda de lemn portocaliu, receptorul cu capacul, mânerul de pistol, trăgaciul, tubul de gaze,
-	țeava cu frâna de gură, cătarea și înălțătorul. Piese separate pentru animații: `Incarcator` (curbat, se scoate și
-	se pune la reîncărcare; originea sus, unde intră în armă) și `Manivela` (maneta de armare din dreapta, +X: merge
-	înapoi la fiecare foc). Originea = mânerul de pistol."""
+	"""AK-47: patul cu talpă de oțel, receptorul cu nituri și selectorul lung, capacul rotunjit cu nervuri, mânerul de
+	pistol, garda bombată, tubul de gaze cu găuri, cătarea cu urechi, frâna de gură tăiată oblic, vergeaua. Piese
+	separate pentru animații: `Incarcator` (curbat, se scoate și se pune la reîncărcare; originea sus, unde intră în
+	armă) și `Manivela` (maneta de armare din dreapta, +X: merge înapoi la fiecare foc). Originea = mânerul de pistol.
+	Refăcut pe 22.12."""
 	curata()
-	lemn = p("904a40")
+	lemn, lemn_umbra, lemn_lumina = p("904a40"), p("5e363e"), p("a56850")
 	piese = [
-		trunchi("Pat", [((0, -0.46, -0.05), 0.02, 0.06), ((0, -0.32, -0.035), 0.019, 0.048), ((0, -0.15, 0.0), 0.018, 0.03),
-			((0, -0.11, 0.004), 0.019, 0.03)], lemn, laturi=8, ref=(1, 0, 0)),
-		cub("Talpa pat", (0.042, 0.012, 0.125), (0, -0.465, -0.05), METAL_INCHIS),
-		cub("Receptor", (0.042, 0.33, 0.06), (0, 0.05, 0.004), METAL_INCHIS),
-		cub("Capac receptor", (0.038, 0.3, 0.022), (0, 0.04, 0.044), METAL),
-		cub("Selector", (0.006, 0.12, 0.012), (0.026, 0.04, 0.016), NEGRU),
-		cub("Maner", (0.03, 0.04, 0.1), (0, -0.075, -0.07), lemn, rot=(-0.3, 0, 0)),
-		cub("Aparatoare", (0.012, 0.085, 0.008), (0, -0.01, -0.058), METAL_INCHIS),
-		cub("Tragaci", (0.008, 0.01, 0.024), (0, -0.02, -0.04), NEGRU, rot=(0.3, 0, 0)),
-		cub("Garda jos", (0.048, 0.18, 0.046), (0, 0.3, -0.006), lemn),
-		cub("Garda sus", (0.034, 0.15, 0.022), (0, 0.29, 0.042), lemn),
-		_pe_y("Tub gaze", 0.01, 0.21, 0.45, 0, 0.047, METAL_INCHIS, laturi=8),
-		cub("Bloc gaze", (0.026, 0.03, 0.04), (0, 0.455, 0.03), METAL_INCHIS),
-		_pe_y("Teava", 0.0095, 0.385, 0.6, 0, 0.012, NEGRU, laturi=8),
-		_pe_y("Frana gura", 0.013, 0.6, 0.64, 0, 0.012, METAL_INCHIS, laturi=8),
-		cub("Catare", (0.006, 0.006, 0.04), (0, 0.545, 0.04), NEGRU),
-		cub("Suport catare", (0.024, 0.02, 0.025), (0, 0.545, 0.025), NEGRU),
-		cub("Inaltator", (0.026, 0.05, 0.016), (0, 0.205, 0.052), METAL_INCHIS),
+		trunchi("Pat", [((0, -0.455, -0.051), 0.0198, 0.0605), ((0, -0.36, -0.04), 0.0205, 0.0535), ((0, -0.25, -0.022), 0.0195, 0.0415),
+			((0, -0.16, -0.004), 0.0185, 0.031), ((0, -0.11, 0.004), 0.0198, 0.0305)], lemn, laturi=12, ref=(1, 0, 0)),
+		trunchi("Talpa pat", [((0, -0.47, -0.053), 0.0185, 0.058), ((0, -0.464, -0.052), 0.0208, 0.0622), ((0, -0.452, -0.0505), 0.0208, 0.0622)], METAL, laturi=12,
+			ref=(1, 0, 0)),
+		tesit(cub("Prindere curea", (0.01, 0.03, 0.012), (0, -0.36, -0.094), METAL_INCHIS), 0.002, METAL),
+		# receptorul: cutia de tablă și capacul rotunjit
+		placa("Receptor", [(-0.118, -0.012), (-0.108, -0.0265), (0.212, -0.0265), (0.212, 0.032), (-0.118, 0.032)], 0.0415, METAL_INCHIS, 0.0035, METAL),
+		tesit(prisma("Capac receptor", [(-0.0188, 0.03), (-0.0188, 0.042), (-0.0145, 0.0525), (-0.006, 0.0575), (0.006, 0.0575), (0.0145, 0.0525), (0.0188, 0.042),
+			(0.0188, 0.03)], "xz", -0.112, 0.172, METAL), 0.0018),
+		cub("Buton capac", (0.013, 0.012, 0.012), (0, -0.117, 0.044), METAL_INCHIS),
+		cub("Santul manivelei", (0.0424, 0.15, 0.0052), (0, 0.105, 0.0285), NEGRU),
+		# selectorul: tija lungă din dreapta
+		placa("Selector", [(-0.048, 0.004), (-0.04, -0.003), (0.062, 0.0105), (0.078, 0.006), (0.078, 0.0205), (0.06, 0.0205), (-0.038, 0.014)], 0.003, NEGRU,
+			0.0008, METAL, x=0.0222),
+		_aparatoare(-0.045, 0.034, -0.025, -0.06, METAL_INCHIS),
+		_tragaci(-0.008, -0.025, NEGRU),
+		cub("Parghie incarcator", (0.014, 0.006, 0.028), (0, 0.0445, -0.042), METAL, rot=(0.2, 0, 0)),
+		cub("Gura incarcator", (0.0325, 0.082, 0.009), (0, 0.093, -0.0285), METAL),
+		# mânerul de pistol
+		placa("Maner", [(-0.047, -0.022), (-0.054, -0.055), (-0.068, -0.095), (-0.074, -0.118), (-0.11, -0.112), (-0.106, -0.09), (-0.094, -0.05), (-0.088, -0.022)],
+			0.0305, lemn, 0.007, lemn_lumina),
+		# gărzile de lemn, bombate
+		trunchi("Garda jos", [((0, 0.21, -0.004), 0.021, 0.0235), ((0, 0.226, -0.006), 0.0262, 0.0285), ((0, 0.3, -0.007), 0.0282, 0.0305),
+			((0, 0.37, -0.004), 0.0252, 0.027), ((0, 0.39, -0.002), 0.0215, 0.023)], lemn, laturi=12, ref=(1, 0, 0)),
+		trunchi("Garda sus", [((0, 0.225, 0.045), 0.0155, 0.014), ((0, 0.24, 0.046), 0.0178, 0.016), ((0, 0.345, 0.046), 0.0178, 0.016),
+			((0, 0.36, 0.045), 0.0155, 0.014)], lemn, laturi=10, ref=(1, 0, 0)),
+		tesit(cub("Inel garda", (0.044, 0.014, 0.0585), (0, 0.394, 0.008), METAL_INCHIS), 0.006, METAL),
+		pe_y("Tub gaze", 0.0098, 0.355, 0.452, 0, 0.047, METAL_INCHIS, laturi=10),
+		tesit(cub("Bloc gaze", (0.0245, 0.034, 0.05), (0, 0.458, 0.03), METAL_INCHIS), 0.004, METAL),
+		pe_y("Teava", 0.0095, 0.385, 0.605, 0, 0.012, NEGRU, laturi=10),
+		pe_y("Vergea", 0.0028, 0.39, 0.59, 0, -0.0035, METAL, laturi=6),
+		# frâna de gură, tăiată oblic (partea de jos iese mai în față)
+		pe_y("Frana gura", 0.0128, 0.598, 0.627, 0, 0.012, METAL_INCHIS, laturi=10),
+		placa("Frana oblica", [(0.62, 0.0), (0.642, 0.0), (0.642, 0.006), (0.626, 0.024), (0.62, 0.024)], 0.0165, METAL_INCHIS, 0.0025, METAL),
+		pe_y("Gaura teava", 0.006, 0.6385, 0.6425, 0, 0.0065, NEGRU, laturi=8),
+		# cătarea cu urechi și înălțătorul reglabil
+		tesit(cub("Suport catare", (0.024, 0.03, 0.032), (0, 0.545, 0.022), NEGRU), 0.003, METAL_INCHIS),
+		cub("Catare", (0.0032, 0.004, 0.024), (0, 0.545, 0.05), ALB),
+		tesit(cub("Inaltator", (0.028, 0.055, 0.018), (0, 0.198, 0.051), METAL_INCHIS), 0.003, METAL),
+		cub("Rigla inaltator", (0.013, 0.05, 0.004), (0, 0.19, 0.0625), NEGRU, rot=(-0.09, 0, 0)),
+		cub("Crestatura inaltator", (0.0165, 0.005, 0.0075), (0, 0.167, 0.0665), NEGRU),
 	]
-	for i in range(4):
-		piese.append(cub("Canelura garda", (0.05, 0.008, 0.006), (0, 0.24 + i * 0.035, -0.02), p("5e363e")))
+	for sx in (-1, 1):
+		piese.append(os_intre("Ureche catare", (sx * 0.009, 0.545, 0.035), (sx * 0.0112, 0.545, 0.054), 0.0036, NEGRU, laturi=5))
+		piese.append(os_intre("Ureche catare", (sx * 0.0112, 0.545, 0.053), (sx * 0.0045, 0.545, 0.065), 0.0034, NEGRU, laturi=5))
+		for y, z in ((-0.1, 0.012), (-0.086, -0.012), (0.03, -0.0165), (0.195, 0.012), (0.195, -0.0125)):
+			piese.append(sfera("Nit", 0.0036, (sx * 0.0208, y, z), METAL, scara=(0.45, 1, 1), segmente=6, inele=4))
+		piese.append(tesit(cub("Adancitura", (0.0428, 0.052, 0.012), (0, 0.094, -0.009), p("553e4d")), 0.002))
+		for k in range(3):  # mânerul: crestături
+			piese.append(cub("Crestatura maner", (0.0012, 0.026, 0.0024), (sx * 0.0153, -0.083 - k * 0.0035, -0.068 - k * 0.011), lemn_umbra, rot=(0.12, 0, 0)))
+		for k in range(4):  # găurile de aerisire din tubul de gaze
+			piese.append(sfera("Gaura gaze", 0.003, (sx * 0.0088, 0.38 + k * 0.016, 0.0495), NEGRU, segmente=5, inele=3))
+		piese.append(trunchi("Sant garda", [((sx * 0.0262, 0.235, -0.001), 0.0022, 0.0045), ((sx * 0.0278, 0.3, -0.001), 0.0022, 0.0055),
+			((sx * 0.025, 0.365, 0.0), 0.0022, 0.0045)], lemn_umbra, laturi=6))
+	for k in range(5):  # nervurile capacului
+		piese.append(tesit(prisma("Nervura capac", [(-0.0196, 0.034), (-0.0196, 0.0424), (-0.0151, 0.0533), (-0.0063, 0.0586), (0.0063, 0.0586), (0.0151, 0.0533),
+			(0.0196, 0.0424), (0.0196, 0.034)], "xz", -0.085 + k * 0.048, -0.077 + k * 0.048, METAL_INCHIS), 0.0008))
 	uneste(piese, "AK47")
-	inc = [trunchi("Incarcator", [((0, 0.035, -0.03), 0.013, 0.036), ((0, 0.045, -0.09), 0.013, 0.036), ((0, 0.07, -0.15), 0.013, 0.036),
-		((0, 0.105, -0.2), 0.013, 0.035), ((0, 0.115, -0.212), 0.012, 0.033)], METAL_INCHIS, laturi=8, ref=(1, 0, 0))]
-	for t in (-0.07, -0.12, -0.17):  # nervurile încărcătorului
-		inc.append(cub("Nervura", (0.0275, 0.012, 0.01), (0, 0.035 + (-0.03 - t) * 0.6, t), METAL, rot=(-(-0.03 - t) * 3.0, 0, 0)))
+
+	# încărcătorul curbat: bucăți între două arce, cu o nervură în lung și dungi de-a latul
+	def arc(u, r):  # u = 0 sus … 1 jos; r = 0 spatele, 1 fața; centrul cercului e în fața armei
+		a = u * 0.62
+		raza = 0.327 + 0.074 * (1.0 - r)
+		return (0.458 - raza * math.cos(a), -0.022 - raza * math.sin(a))
+	inc = []
+	n = 6
+	for k in range(n):
+		a, b = k / n, (k + 1) / n
+		inc.append(prisma("Incarcator", [arc(a, 0), arc(a, 1), arc(b, 1), arc(b, 0)], "yz", -0.0125, 0.0125, METAL_INCHIS))
+		inc.append(prisma("Nervura lunga", [arc(a, 0.38), arc(a, 0.62), arc(b, 0.62), arc(b, 0.38)], "yz", -0.0148, 0.0148, METAL))
+		if k:
+			inc.append(prisma("Nervura", [arc(a - 0.012, 0.04), arc(a - 0.012, 0.96), arc(a + 0.012, 0.96), arc(a + 0.012, 0.04)], "yz", -0.0138, 0.0138, METAL))
+	inc.append(tesit(prisma("Talpa", [arc(0.985, -0.05), arc(0.985, 1.05), arc(1.045, 1.05), arc(1.045, -0.05)], "yz", -0.0155, 0.0155, NEGRU), 0.0015, METAL))
+	inc.append(pe_y("Glont", 0.0055, 0.07, 0.108, 0, -0.0175, AUR, laturi=6))
 	uneste(inc, "Incarcator", (0, 0.035, -0.03))
-	uneste([cub("Manivela", (0.03, 0.016, 0.014), (0.034, 0.17, 0.026), METAL), cub("Tija manivela", (0.012, 0.012, 0.012),
-		(0.02, 0.17, 0.026), METAL)], "Manivela", (0.034, 0.17, 0.026))
+	uneste([
+		cub("Tija manivela", (0.016, 0.018, 0.0105), (0.0205, 0.17, 0.0285), METAL),
+		os_intre("Manivela", (0.024, 0.17, 0.0285), (0.045, 0.1665, 0.031), 0.0052, CROM, laturi=8),
+		sfera("Capat manivela", 0.0068, (0.0455, 0.1665, 0.031), CROM, segmente=8, inele=5),
+	], "Manivela", (0.034, 0.17, 0.026))
 	exporta(os.path.join(cale, "ak47.glb"))
 
 
 def bazooka(cale):
-	"""Bazooka (tub de 1,5 m, verde-măsliniu): pâlnia din spate, inelele, sprijinul de umăr, două mânere, carcasa
-	trăgaciului, cătarea rabatabilă în stânga, dungile galbene de avertizare. `Racheta` (vârful focosului, văzut în gura
-	tubului) e piesă separată: dispare la tragere și intră la loc la reîncărcare. Originea = mânerul din spate."""
+	"""Bazooka (tub de 1,5 m, verde-măsliniu): pâlnia din spate cu gura neagră, colierele cu șurub, sprijinul de umăr
+	căptușit, două mânere cu locuri de degete, carcasa trăgaciului, luneta rotundă în stânga, cablul, dungile galbene de
+	avertizare. `Racheta` (vârful focosului, văzut în gura tubului) e piesă separată: dispare la tragere și intră la loc
+	la reîncărcare. Originea = mânerul din spate. Refăcută pe 22.12."""
 	curata()
 	piese = [
-		_pe_y("Tub", 0.045, -0.8, 0.66, 0, 0.0, MASLINIU, laturi=12),
-		_pe_y("Palnie", 0.062, -0.92, -0.8, 0, 0.0, VERDE_INCHIS, laturi=12, raza_sus=0.046),
-		_pe_y("Gura tub", 0.05, 0.62, 0.67, 0, 0.0, VERDE_INCHIS, laturi=12),
-		cub("Sprijin umar", (0.05, 0.26, 0.05), (0, -0.33, -0.07), VERDE_INCHIS),
-		cub("Perna umar", (0.06, 0.22, 0.02), (0, -0.33, -0.1), NEGRU),
-		cub("Maner", (0.032, 0.045, 0.13), (0, 0.0, -0.1), NEGRU, rot=(-0.25, 0, 0)),
-		cub("Carcasa tragaci", (0.04, 0.12, 0.04), (0, 0.04, -0.055), VERDE_INCHIS),
-		cub("Tragaci", (0.008, 0.012, 0.026), (0, 0.06, -0.085), METAL, rot=(0.3, 0, 0)),
-		cub("Maner fata", (0.03, 0.04, 0.1), (0, 0.3, -0.09), NEGRU),
-		cub("Suport catare", (0.02, 0.1, 0.02), (-0.052, 0.12, 0.03), METAL_INCHIS),
-		cub("Catare", (0.035, 0.08, 0.05), (-0.072, 0.12, 0.06), NEGRU),
-		cilindru("Lentila", 0.016, 0.016, 0.01, (-0.072, 0.07, 0.06), GEAM, laturi=8, rot=(-1.5708, 0, 0)),
-		cub("Cablu", (0.008, 0.6, 0.008), (0.047, -0.25, 0.0), NEGRU),
+		pe_y("Tub", 0.045, -0.8, 0.64, 0, 0.0, MASLINIU, laturi=16),
+		trunchi("Palnie", [((0, -0.925, 0), 0.066, 0.066), ((0, -0.905, 0), 0.066, 0.066), ((0, -0.86, 0), 0.054, 0.054), ((0, -0.8, 0), 0.0475, 0.0475)],
+			VERDE_INCHIS, laturi=16, ref=(1, 0, 0)),
+		pe_y("Gaura palnie", 0.056, -0.9265, -0.924, 0, 0.0, NEGRU, laturi=16),
+		trunchi("Gura tub", [((0, 0.605, 0), 0.0465, 0.0465), ((0, 0.615, 0), 0.0515, 0.0515), ((0, 0.665, 0), 0.0535, 0.0535), ((0, 0.672, 0), 0.051, 0.051)],
+			VERDE_INCHIS, laturi=16, ref=(1, 0, 0)),
+		pe_y("Gaura tub", 0.0445, 0.671, 0.6732, 0, 0.0, NEGRU, laturi=16),
+		# sprijinul de umăr
+		placa("Sprijin umar", [(-0.47, -0.04), (-0.47, -0.075), (-0.44, -0.092), (-0.22, -0.092), (-0.195, -0.075), (-0.18, -0.04)], 0.05, VERDE_INCHIS, 0.006, p("5b6d4e")),
+		placa("Perna umar", [(-0.455, -0.088), (-0.44, -0.108), (-0.33, -0.1), (-0.225, -0.108), (-0.205, -0.088)], 0.062, NEGRU, 0.007, p("2a3c3d")),
+		# mânerul, trăgaciul, mânerul din față
+		placa("Maner", [(0.026, -0.06), (0.019, -0.082), (0.014, -0.096), (0.011, -0.112), (0.004, -0.128), (0.001, -0.146), (-0.007, -0.166), (-0.049, -0.166),
+			(-0.043, -0.13), (-0.03, -0.09), (-0.024, -0.06)], 0.033, NEGRU, 0.0065, p("2a3c3d")),
+		placa("Carcasa tragaci", [(-0.03, -0.04), (-0.03, -0.068), (-0.018, -0.076), (0.088, -0.076), (0.102, -0.062), (0.102, -0.04)], 0.042, VERDE_INCHIS, 0.0045,
+			p("5b6d4e")),
+		_aparatoare(0.028, 0.088, -0.074, -0.112, METAL_INCHIS),
+		_tragaci(0.06, -0.074, METAL),
+		ax("Siguranta", 0.006, -0.024, 0.024, 0.0, -0.058, p("7b383a"), laturi=8),
+		placa("Maner fata", [(0.323, -0.045), (0.321, -0.072), (0.316, -0.088), (0.319, -0.104), (0.314, -0.12), (0.316, -0.142), (0.284, -0.142), (0.281, -0.1), (0.278, -0.045)],
+			0.031, NEGRU, 0.0065, p("2a3c3d")),
+		# luneta: corpul rotund pe un picior, cu inel de reglaj și lentile
+		tesit(cub("Suport catare", (0.03, 0.07, 0.016), (-0.05, 0.12, 0.032), METAL_INCHIS), 0.003, METAL),
+		pe_y("Luneta", 0.0165, 0.075, 0.165, -0.072, 0.06, NEGRU, laturi=12),
+		pe_y("Ocular", 0.0205, 0.067, 0.086, -0.072, 0.06, METAL_INCHIS, laturi=12),
+		pe_y("Obiectiv", 0.0215, 0.15, 0.174, -0.072, 0.06, METAL_INCHIS, laturi=12),
+		pe_y("Lentila", 0.015, 0.0655, 0.0675, -0.072, 0.06, GEAM, laturi=12),
+		pe_y("Lentila", 0.016, 0.1735, 0.1755, -0.072, 0.06, GEAM, laturi=12),
+		cilindru("Turela", 0.0072, 0.0072, 0.012, (-0.072, 0.118, 0.08), METAL, laturi=8),
+		# cablul: din carcasă, pe lângă tub, până la pâlnie
+		trunchi("Cablu", [((0.022, 0.03, -0.055), 0.0042, 0.0042), ((0.041, -0.02, -0.035), 0.0042, 0.0042), ((0.0485, -0.1, -0.008), 0.0042, 0.0042),
+			((0.0485, -0.5, 0.0), 0.0042, 0.0042), ((0.0485, -0.74, 0.0), 0.0042, 0.0042), ((0.045, -0.79, 0.012), 0.0042, 0.0042)], NEGRU, laturi=6),
+		tesit(cub("Cutie cablu", (0.016, 0.05, 0.03), (0.048, -0.6, 0.002), VERDE_INCHIS), 0.003, p("5b6d4e")),
 	]
-	for y in (-0.55, -0.2, 0.2, 0.5):
-		piese.append(_pe_y("Inel", 0.0485, y - 0.02, y + 0.02, 0, 0.0, METAL_INCHIS, laturi=12))
-	for y in (-0.72, -0.66):
-		piese.append(_pe_y("Dunga galbena", 0.0475, y - 0.015, y + 0.015, 0, 0.0, AUR, laturi=12))
+	for y in (-0.52, -0.16, 0.2, 0.48):  # colierele, cu urechea și șurubul lor
+		piese.append(trunchi("Colier", [((0, y - 0.018, 0), 0.0468, 0.0468), ((0, y - 0.014, 0), 0.0492, 0.0492), ((0, y + 0.014, 0), 0.0492, 0.0492),
+			((0, y + 0.018, 0), 0.0468, 0.0468)], METAL_INCHIS, laturi=16, ref=(1, 0, 0)))
+		piese.append(tesit(cub("Ureche colier", (0.012, 0.022, 0.012), (0, y, 0.0525), METAL), 0.002))
+	for y in (-0.72, -0.67, 0.56, 0.585):
+		piese.append(pe_y("Dunga galbena", 0.0462, y - (0.013 if y < 0 else 0.007), y + (0.013 if y < 0 else 0.007), 0, 0.0, AUR, laturi=16))
 	uneste(piese, "Bazooka")
-	uneste([trunchi("Racheta", [((0, 0.5, 0.0), 0.04, 0.04), ((0, 0.6, 0.0), 0.04, 0.04), ((0, 0.66, 0.0), 0.03, 0.03),
-		((0, 0.7, 0.0), 0.0, 0.0)], MASLINIU, laturi=10, ref=(1, 0, 0)),
-		_pe_y("Banda racheta", 0.0405, 0.56, 0.575, 0, 0.0, AUR, laturi=10)], "Racheta", (0, 0.6, 0))
+	uneste([trunchi("Racheta", [((0, 0.5, 0.0), 0.04, 0.04), ((0, 0.62, 0.0), 0.04, 0.04), ((0, 0.665, 0.0), 0.036, 0.036), ((0, 0.7, 0.0), 0.024, 0.024),
+		((0, 0.722, 0.0), 0.01, 0.01), ((0, 0.73, 0.0), 0.0, 0.0)], MASLINIU, laturi=14, ref=(1, 0, 0)),
+		trunchi("Banda racheta", [((0, 0.674, 0.0), 0.0352, 0.0352), ((0, 0.684, 0.0), 0.0318, 0.0318)], AUR, laturi=14, ref=(1, 0, 0)),
+		pe_y("Focos", 0.0115, 0.712, 0.731, 0, 0.0, METAL, laturi=8, raza_sus=0.006)], "Racheta", (0, 0.6, 0))
 	exporta(os.path.join(cale, "bazooka.glb"))
 
 
 def racheta(cale):
-	"""Racheta care zboară (bazooka): corpul, focosul ascuțit, banda galbenă, aripioarele din spate, duza. Originea =
-	mijlocul, vârful spre +Y."""
+	"""Racheta care zboară (bazooka): corpul cu inele, focosul rotunjit cu vârf de metal, benzile galbene, patru
+	aripioare trase spre spate, duza neagră. Originea = mijlocul, vârful spre +Y. Refăcută pe 22.12."""
 	curata()
 	piese = [
-		_pe_y("Corp racheta", 0.035, -0.17, 0.1, 0, 0, METAL_INCHIS, laturi=10),
-		trunchi("Focos", [((0, 0.1, 0), 0.042, 0.042), ((0, 0.2, 0), 0.04, 0.04), ((0, 0.27, 0), 0.02, 0.02), ((0, 0.3, 0), 0.0, 0.0)],
-			MASLINIU, laturi=10, ref=(1, 0, 0)),
-		_pe_y("Banda racheta", 0.043, 0.13, 0.15, 0, 0, AUR, laturi=10),
-		_pe_y("Duza", 0.032, -0.2, -0.17, 0, 0, NEGRU, laturi=10, raza_sus=0.025),
+		pe_y("Corp racheta", 0.033, -0.17, 0.09, 0, 0, METAL_INCHIS, laturi=14),
+		trunchi("Focos", [((0, 0.075, 0), 0.033, 0.033), ((0, 0.095, 0), 0.043, 0.043), ((0, 0.18, 0), 0.043, 0.043), ((0, 0.225, 0), 0.037, 0.037),
+			((0, 0.26, 0), 0.026, 0.026), ((0, 0.285, 0), 0.011, 0.011)], MASLINIU, laturi=14, ref=(1, 0, 0)),
+		pe_y("Varf", 0.012, 0.28, 0.3, 0, 0, METAL, laturi=8, raza_sus=0.004),
+		pe_y("Banda racheta", 0.0442, 0.115, 0.128, 0, 0, AUR, laturi=14),
+		pe_y("Banda racheta", 0.0442, 0.138, 0.144, 0, 0, AUR, laturi=14),
+		pe_y("Inel corp", 0.0355, 0.0, 0.012, 0, 0, METAL, laturi=14),
+		pe_y("Inel corp", 0.0355, -0.085, -0.073, 0, 0, METAL, laturi=14),
+		pe_y("Duza", 0.034, -0.205, -0.168, 0, 0, NEGRU, laturi=14, raza_sus=0.024),
+		pe_y("Foc duza", 0.026, -0.2065, -0.2045, 0, 0, p("904a40"), laturi=12),
 	]
 	for k in range(4):
-		u = k * math.pi / 2 + math.pi / 4
-		piese.append(cub("Aripioara", (0.004, 0.08, 0.05), (math.cos(u) * 0.055, -0.13, math.sin(u) * 0.055), MASLINIU, rot=(0, u, 0)))
+		aripa = tesit(prisma("Aripioara", [(-0.06, 0.03), (-0.135, 0.084), (-0.182, 0.084), (-0.165, 0.03)], "yz", -0.003, 0.003, MASLINIU), 0.0014, AUR)
+		aripa.rotation_euler = (0, k * math.pi / 2 + math.pi / 4, 0)
+		piese.append(aripa)
 	uneste(piese, "Racheta")
 	exporta(os.path.join(cale, "racheta.glb"))
 
