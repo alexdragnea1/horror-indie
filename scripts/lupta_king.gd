@@ -2,7 +2,7 @@ extends LuptaBoss
 ## King, boxerul cu coroană din ringul clubului de lângă Lexy (club.tscn, nodul `LuptaKing`, owner 22.12).
 ##  1. Intri în ring (scara dinspre bar) → corzile se închid după tine. Prima dată: cutscene (`_intro`); în clipa în care
 ##     începe, `MuzicaClub.spre_boss()` trece pe melodia „Club boss”. Replicile sunt ale owner-ului: nu le corecta.
-##  2. Lupta (`viata_maxima` 1000, owner): doar corp la corp. Fuge după tine în reprize: `rapid` = mai repede decât poți
+##  2. Lupta (`viata_maxima` 500, owner): doar corp la corp. Fuge după tine în reprize: `rapid` = mai repede decât poți
 ##     fugi TU acum (se ține cont de Swift Boots și de țigară), apoi obosește și vine mai încet decât tine. Când te ajunge:
 ##     `_combo` (pumni scurți), `_greu` (te dărâmă; dacă o oprești cu scutul, amețește el). De la distanță: `_corzi` (se
 ##     aruncă în corzi și vine glonț, drept; dacă te ferești, se amețește de corzile din spatele tău), `_salt` (aterizează

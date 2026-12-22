@@ -16,6 +16,7 @@ extends Node3D
 @export_group("Viață și damage")
 @export var viata_maxima := 3500  # Warlock-ul (owner 11.10); Head Witch își pune valoarea ei în centru.tscn
 @export var damage_pistol := 5
+@export var damage_pistol_roz := 15  # owner 22.12
 @export var damage_cutit := 10
 ## Katana din parcarea barului URBAN (katana.gd).
 @export var damage_katana := 20
@@ -264,7 +265,9 @@ func _process(delta: float) -> void:
 ## Cât ia boss-ul de la `arma` (id-ul armei din inventar).
 func _damage_arma(arma: String) -> int:
 	match arma:
-		"pistol_roz", "pistol_aur":
+		"pistol_roz":
+			return damage_pistol_roz
+		"pistol_aur":
 			return damage_pistol
 		"cutit":
 			return damage_cutit

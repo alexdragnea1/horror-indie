@@ -114,4 +114,4 @@ lumini = NodePath("../Lumini")
 multime = NodePath("../Multime")
 sala = NodePath("../Sala")
 mediu = NodePath("../Mediu")
-viata_maxima = 1000.0
+viata_maxima = 500
