@@ -4,7 +4,7 @@
 #   blender --background --factory-startup --python tools/blender/pistoale.py                 (amândouă)
 #   blender --background --factory-startup --python tools/blender/pistoale.py -- pistol_roz   (doar unul)
 # Țeava spre +Y (în Godot -Z, înainte), sus = +Z, originea = locul unde îl ții (sus pe mâner).
-# Piesele separate le mișcă scripts/pistol.gd: `Inchizator` + `OtelInchizator` + `Strasuri` / `LuciuInchizator` (fug
+# Piesele separate le mișcă scripts/pistol.gd: `Inchizator` + `OtelInchizator` / `LuciuInchizator` (fug
 # înapoi la foc), `Tragaci` și `Cocos` (originea unde se rotesc), `Incarcator` (iese în lungul mânerului), `Pistol`
 # (cadrul), `Otel` (țeava, cauciucul, pârghiile). Ce începe cu „Otel” și `Incarcator` rămân în culorile lor (vezi
 # ModelPS2.MATERIAL_OTEL); restul e colorat în joc de material_roz.tres / material_aur.tres.
@@ -80,7 +80,7 @@ def incarcator(centru, talpa, lung=0.1):
 
 
 def pistol_roz(cale):
-	"""Glock-ul roz: închizătorul deschis la culoare cu strasuri în lateral, cadrul mai închis, plăsele adânci cu o
+	"""Glock-ul roz: închizătorul deschis la culoare, curat pe laterale, cadrul mai închis, plăsele adânci cu o
 	inimă roșie, cătarea neagră cu puncte albe, țeava de oțel."""
 	curata()
 	# --- cadrul: profilul dintr-o bucată, șina din față, apărătoarea rotunjită, mânerul cu locuri de degete
@@ -105,7 +105,7 @@ def pistol_roz(cale):
 			0.0178 if sx > 0 else sx * 0.0145, ROSU), 0.0012, None, unghi=0.9))
 	uneste(piese, "Pistol")
 
-	# --- oțelul fix: țeava, tija, șina, pârghiile, știfturile
+	# --- oțelul fix: țeava, tija, șina, pârghiile (fără știfturi pe laterale: owner nu vrea puncte pe pistolul roz)
 	otel = [
 		pe_y("Teava", 0.0072, -0.004, 0.142, 0, 0.0405, OTEL, laturi=10),
 		pe_y("Buza tevii", 0.0078, 0.139, 0.1435, 0, 0.0405, OTEL_DESCHIS, laturi=10),
@@ -115,8 +115,6 @@ def pistol_roz(cale):
 		tesit(cub("Oprire inchizator", (0.003, 0.034, 0.0045), (-0.0135, 0.016, 0.0178), NEGRU), 0.001, GRI),
 		ax("Buton magazie", 0.0042, -0.0158, -0.012, 0.0035, -0.0125, NEGRU, laturi=8),
 	]
-	for y, z in ((0.046, 0.0125), (-0.036, 0.0125), (0.0, 0.0085)):
-		otel.append(ax("Stift", 0.0022, -0.0128, 0.0128, y, z, GRI, laturi=6))
 	for y in (0.09, 0.102, 0.114):  # șina de sub țeavă, unde s-ar prinde lanterna
 		otel.append(cub("Canal sina", (0.0252, 0.0045, 0.006), (0, y, 0.0062), NEGRU))
 	uneste(otel, "Otel")
@@ -149,12 +147,6 @@ def pistol_roz(cale):
 		tesit(cub("Capac spate", (0.0195, 0.0024, 0.021), (0, -0.0488, 0.0385), NEGRU), 0.0009, GRI),
 	]
 	uneste(otel_i, "OtelInchizator")
-	stras = []
-	for sx in (-1, 1):
-		for k in range(6):
-			stras.append(sfera("Stras", 0.0036, (sx * 0.0137, 0.0085 + k * 0.0168, 0.0375), ALB, scara=(0.62, 1, 1), segmente=6, inele=4))
-	stras.append(sfera("Stras", 0.004, (0, -0.0502, 0.0385), ALB, scara=(1, 0.5, 1), segmente=6, inele=4))
-	uneste(stras, "Strasuri")
 
 	uneste([trunchi("Tragaci", [((0, 0.032, 0.004), 0.0036, 0.004), ((0, 0.0285, -0.008), 0.0036, 0.0036), ((0, 0.0285, -0.0165), 0.0036, 0.0032),
 		((0, 0.0335, -0.0255), 0.0032, 0.0024)], ROSU, laturi=6)], "Tragaci", (0, 0.032, 0.0))

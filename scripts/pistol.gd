@@ -84,7 +84,6 @@ func _init() -> void:
 	id = ID
 	scena = MODEL
 	material = MATERIAL_ROZ
-	stralucitoare = PackedStringArray(["Strasuri"])
 	stralucire = 1.4
 	culoare_foc = Color(1.0, 0.5, 0.72)
 	foc_stea = true
@@ -123,7 +122,7 @@ static func auriu() -> Pistol:
 
 func _pregateste() -> void:
 	_gloante = _incarcator
-	for nume: String in ["Inchizator", "OtelInchizator", "Strasuri", "LuciuInchizator"]:
+	for nume: String in ["Inchizator", "OtelInchizator", "LuciuInchizator"]:
 		var piesa := _piesa(nume)
 		if piesa:
 			_glisante.append(piesa)

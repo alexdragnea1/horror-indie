@@ -97,7 +97,6 @@ func _pistol_in_mana() -> Node3D:
 	var pistol := model_pistol.instantiate() as Node3D
 	pistol.set_script(SCRIPT_MODEL)
 	pistol.set("material", MATERIAL_ROZ)
-	pistol.set("stralucitoare", PackedStringArray(["Strasuri"]))
 	brat.add_child(pistol)
 	# orientarea dorită când brațul e ridicat (în coordonatele modelului), adusă în coordonatele brațului
 	var ridicat := Basis(Vector3.RIGHT, ridicare_brat)

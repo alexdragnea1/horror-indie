@@ -10,7 +10,6 @@ const MODELE := {
 	"pistol_roz": {
 		"scena": "res://models/pistol_roz.glb",
 		"material": "res://shaders/material_roz.tres",
-		"stralucitoare": ["Strasuri"],
 		"jos": Vector3(0.0, 0.0, PI / 2.0),  # culcat pe o parte
 		"ridicare": 0.025,
 		"raft": Vector3(0.0, 0.0, PI / 2.0),
