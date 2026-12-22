@@ -262,6 +262,11 @@ func _process(delta: float) -> void:
 	_misca_globuri(delta)
 
 
+## Cât de departe ești de cel în care tragi (shotgun-ul).
+func _distanta_tinta() -> float:
+	return _jucator().global_position.distance_to(_boss.global_position)
+
+
 ## Cât ia boss-ul de la `arma` (id-ul armei din inventar).
 func _damage_arma(arma: String) -> int:
 	match arma:
@@ -276,8 +281,7 @@ func _damage_arma(arma: String) -> int:
 		"sabie_blestemata":
 			return damage_sabie
 		"shotgun":
-			var d := _jucator().global_position.distance_to(_boss.global_position)
-			return damage_shotgun_aproape if d <= distanta_shotgun else damage_shotgun_departe
+			return damage_shotgun_aproape if _distanta_tinta() <= distanta_shotgun else damage_shotgun_departe
 		"ak47":
 			return damage_ak47
 		"bazooka":
@@ -789,7 +793,8 @@ func _ai_murit() -> void:
 	_muzica.stop()
 	_tween_cer(0.0, 0.01)
 	_ascuns = false
-	_forma_tinta.set_deferred("disabled", false)
+	if _forma_tinta:  # (bătaia din club n-are un boss: bataie_club.gd)
+		_forma_tinta.set_deferred("disabled", false)
 	await _reia_lupta()
 	cap.position = Vector3(0.0, 1.55, 0.0)
 	_camera_jucator.rotation.z = 0.0

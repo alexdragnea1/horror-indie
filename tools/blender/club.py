@@ -448,6 +448,9 @@ OAMENI_CLUB = {
 def oameni(cale):
 	for k, (nume, s) in enumerate(OAMENI_CLUB.items()):
 		casino_oameni.om(cale, nume, s, 900 + k)
+	# barmanul e cel de la URBAN, cu picioarele separate (în club poate fugi după tine)
+	import bar
+	casino_oameni.om(cale, "club_barman", dict(bar.BARMAN, picioare_separate=True), 91)
 
 
 # ---------------------------------------------------------------------------------------------------------------

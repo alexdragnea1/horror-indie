@@ -57,6 +57,7 @@ var _poarta: Node3D
 var _zid_poarta: CollisionShape3D
 ## "asteapta" = e în ring și te așteaptă; "scena" = cutscene; "lupta"; "gata" = învins.
 var _stare := "asteapta"
+var _in_final := false
 var _viteza := 0.0
 var _viteza_ceruta := 0.0
 ## Direcția în care merge când nu te urmărește (corzile, lovitura grea); zero = spre tine.
@@ -74,6 +75,7 @@ func _ready() -> void:
 	ambient_furie = Color(0.45, 0.06, 0.05)
 	ceata_furie = Color(0.12, 0.01, 0.01)
 	_pregateste(null)
+	multime.porneste_bataia(self, sala)
 	_poarta = sala.find_child("Poarta", true, false) as Node3D
 	_fa_zidul()
 	_inchide_ring(false)
@@ -586,8 +588,14 @@ func _la_invins() -> void:
 	Stare.marcheaza(marcaj_invins)
 
 
+## Lupta, cu tot cu scenele ei (cât ține, restul lumii nu se bagă: bataie_club.gd).
+func e_ocupat() -> bool:
+	return _stare in ["scena", "lupta"] or _in_final
+
+
 func _finalul(_din_lupta: bool) -> void:
 	_stare = "gata"
+	_in_final = true
 	var j := _jucator()
 	var c := Cutscena.porneste(self)
 	_hud(false)
@@ -650,5 +658,6 @@ func _finalul(_din_lupta: bool) -> void:
 	j.seteaza_purtat(false)
 	_hud(true)
 	await c.opreste()
+	_in_final = false
 	await get_tree().create_timer(6.0, false).timeout
 	multime.schimba("club")

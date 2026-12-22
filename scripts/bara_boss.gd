@@ -221,6 +221,13 @@ func arata(nume: String) -> void:
 	t.tween_property(_jucator_bara, "modulate:a", 1.0, 0.8)
 
 
+## Doar viața ta, fără boss (bătaia din club, bataie_club.gd).
+func arata_jucator(viata: float, maxim: float) -> void:
+	_jucator_fractie = clampf(viata / maxim, 0.0, 1.0)
+	_jucator_fractie_urma = _jucator_fractie
+	create_tween().tween_property(_jucator_bara, "modulate:a", 1.0, 0.3)
+
+
 func ascunde(durata := 0.8) -> void:
 	var t := create_tween().set_parallel()
 	t.tween_property(_boss, "modulate:a", 0.0, durata)

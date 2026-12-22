@@ -2,16 +2,18 @@ class_name MultimeClub
 extends Node3D
 ## Oamenii din club (club.tscn, owner 22.12): dansează pe bătaia muzicii (`MuzicaClub.bataie`), fiecare în felul lui; cât
 ## ține lupta se întorc spre ring și sar; DJ-ul, barmanul și paznicii stau la locul lor. Puși din cod (`LOCURI`), mereu
-## la fel (`saminta`). Au coliziune (un cilindru) și tresar când îi lovești; nu mor.
+## la fel (`saminta`). Au coliziune (un cilindru) și 20 HP: cine e lovit vine după tine (bataie_club.gd ține viața, drumul și
+## pumnii; aici e doar cum arată: al șaptelea fel, `6` = se bate, cu pași adevărați și mâinile duse cu IK).
 
 const MODELE := [preload("res://models/club_om_1.glb"), preload("res://models/club_om_2.glb"), preload("res://models/club_om_3.glb"),
 	preload("res://models/club_om_4.glb"), preload("res://models/club_om_5.glb")]
 const DJ := preload("res://models/club_dj.glb")
 const PAZNIC := preload("res://models/club_paznic.glb")
-const BARMAN := preload("res://models/barman_urban.glb")
+const BARMAN := preload("res://models/club_barman.glb")
 const SCRIPT_MODEL := preload("res://scripts/model_ps2.gd")
 const MATERIAL := preload("res://shaders/material_model.tres")
-const SUNET_CARNE := preload("res://sunete/cutit_carne.ogg")
+## Ce face omul: dansează, vine după tine, se întoarce la locul lui.
+enum { LINISTIT, VINE, ACASA }
 const RING := Vector3(0.0, 0.0, -4.5)
 const SCENA := Vector3(0.0, 1.0, -14.0)
 const BALCON := 4.2
@@ -27,24 +29,24 @@ const LOCURI := [
 @export var muzica: MuzicaClub
 @export var saminta := 5
 
+var bataie: BataieClub
+
 ## "club" = dansează; "lupta" = se uită la ring; "urale" = sar toți.
 var mod := "club"
 var _oameni: Array[Om] = []
 var _bataie := INF
 var _abatere := 0.0
+var _ultimul_pas := 0
 
 
-## Corpul de care te lovești; la glonț / cuțit omul tresare.
+## Corpul de care te lovești; armele îi dau damage prin `lovit_de`, ca la boși.
 class CorpOm extends StaticBody3D:
 	var om: Om
+	var multime: MultimeClub
 
-	func impuscat(directie: Vector3, punct := Vector3.ZERO) -> void:
-		var d := om.nod.global_basis.inverse() * directie
-		om.lovit.loveste(Vector3(d.z * 0.22, 0.0, -d.x * 0.18).limit_length(0.3), 16.0)
-		Sunet.reda_la(SUNET_CARNE, punct if punct != Vector3.ZERO else global_position + Vector3.UP, Sunet.VOLUM_EFECTE, 0.1)
-
-	func lovit_de_foc(directie: Vector3, punct := Vector3.ZERO) -> void:
-		impuscat(directie, punct)
+	func lovit_de(arma: String, directie: Vector3, punct: Vector3) -> void:
+		if multime.bataie:
+			multime.bataie.loveste_om(om, arma, directie, punct if punct.distance_to(global_position) > 0.1 else punct + Vector3.UP * 1.2)
 
 
 class Om:
@@ -62,17 +64,47 @@ class Om:
 	## alta, deci la „lupta” / „urale” nimeni nu sare dintr-o poză în alta) și energia de acum.
 	var lovit := Miscare.ArcV.new()
 	var intors := Miscare.Arc.new()
-	var pondere := PackedFloat32Array([0, 0, 0, 0, 0, 0])
+	var pondere := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0])
 	var antebrat := {}
 	var picior_loc := {}
 	var saminta := randf() * 20.0
 	var pornit := false
 	var corp_y := 0.0
+	# --- bătaia (bataie_club.gd)
+	var numar := 0
+	var model: Node3D
+	var corp_fizic: CorpOm
+	var viata := BataieClub.VIATA
+	var stare := LINISTIT
+	var damage := 8.0
+	var viteza_max := 3.6
+	var voce := 1.0
+	var acasa := Vector3.ZERO
+	var spre := 0.0
+	var viteza := 0.0
+	var viteza_vruta := 0.0
+	var drum := PackedVector3Array()
+	var ceas_drum := 0.0
+	var abatut := Vector3.INF
+	var pauza := 0.0
+	## Secunde de la începutul pumnului (-1 = nu dă) și mâna cu care dă.
+	var atac := -1.0
+	var a_dat := false
+	var mana_care := "S"
+	## Săritura (0..1; -1 = nu sare).
+	var sare := -1.0
+	var sare_de := Vector3.ZERO
+	var sare_la := Vector3.ZERO
+	var palma := {}
+	var mana := {}
+	var mers := Miscare.Mers.new(0.86, 0.5)
 
 
 func _ready() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = saminta
+	# cine a murit nu mai e aici (numerele vin din salvare ca float)
+	var morti := (Stare.valoare_marcaj(BataieClub.MARCAJ, []) as Array).map(func(n: Variant) -> int: return int(n))
 	for i in LOCURI.size():
 		var p: Vector3 = LOCURI[i]
 		var spre := (RING if p.y > 1.0 else SCENA) - p
@@ -84,8 +116,52 @@ func _ready() -> void:
 		o.nod.scale = Vector3.ONE * r.randf_range(0.95, 1.05)
 	var dj := _pune(DJ, Vector3(0, 1.0, -14.25), 0.0)
 	dj.fel = 4
+	dj.damage = 10.0
 	for d in [[PAZNIC, Vector3(-1.75, 0, 1.25), 0.35], [PAZNIC, Vector3(1.4, BALCON, 9.2), PI + 0.3], [BARMAN, Vector3(0.4, 0, 8.05), PI]]:
-		_pune(d[0], d[1], d[2]).fel = 5
+		var o := _pune(d[0], d[1], d[2])
+		o.fel = 5
+		o.damage = 15.0 if d[0] == PAZNIC else 10.0
+		o.voce = 0.8
+	for o in _oameni.duplicate():
+		if o.numar in morti:
+			scoate(o)
+			o.nod.queue_free()
+
+
+## Lupta cu King (lupta_king.gd) îi dă sala, din care se face harta de mers.
+func porneste_bataia(king: LuptaBoss, sala: Node3D) -> void:
+	bataie = BataieClub.new()
+	bataie.name = "Bataie"
+	bataie.multime = self
+	bataie.king = king
+	bataie.sala = sala
+	for o in _oameni:
+		bataie.adauga_corp(o.corp_fizic)
+	add_child(bataie)
+
+
+func oameni() -> Array[Om]:
+	return _oameni
+
+
+func scoate(o: Om) -> void:
+	_oameni.erase(o)
+	o.corp_fizic.collision_layer = 0
+
+
+## Toți înapoi la locurile lor, pe loc (Retry, pe negru).
+func linisteste() -> void:
+	for o in _oameni:
+		if o.stare != LINISTIT:
+			o.nod.position = o.acasa
+			o.intors.x = o.unghi
+			o.intors.v = 0.0
+		o.stare = LINISTIT
+		o.viata = BataieClub.VIATA
+		o.atac = -1.0
+		o.sare = -1.0
+		o.viteza = 0.0
+		o.viteza_vruta = 0.0
 
 
 func _pune(scena: PackedScene, p: Vector3, unghi: float) -> Om:
@@ -96,7 +172,14 @@ func _pune(scena: PackedScene, p: Vector3, unghi: float) -> Om:
 	o.nod.rotation.y = unghi
 	o.unghi = unghi
 	o.intors.x = unghi
+	o.acasa = p
+	o.spre = unghi
+	o.numar = _oameni.size()
+	o.mers.faza = o.numar * 2.4  # nu calcă toți deodată
+	o.viteza_max = 3.2 + 0.25 * (o.numar % 5)
+	o.voce = 0.92 + 0.08 * (o.numar % 4)
 	var m := scena.instantiate() as Node3D
+	o.model = m
 	m.set_script(SCRIPT_MODEL)
 	m.set("material", MATERIAL)
 	m.set("umbre", false)
@@ -108,10 +191,14 @@ func _pune(scena: PackedScene, p: Vector3, unghi: float) -> Om:
 		o.brat[l] = m.find_child("Brat" + l, true, false)
 		o.antebrat[l] = m.find_child("Antebrat" + l, true, false)
 		o.picior[l] = m.find_child("Picior" + l, true, false)
+		o.palma[l] = (o.antebrat[l] as Node3D).get_child(0) if o.antebrat[l] else null
+		o.mana[l] = Miscare.ArcV.new(GARDA[l])
 		if o.picior[l]:
 			o.picior_loc[l] = (o.picior[l] as Node3D).position
 	var c := CorpOm.new()
 	c.om = o
+	c.multime = self
+	o.corp_fizic = c
 	var forma := CollisionShape3D.new()
 	var cil := CylinderShape3D.new()
 	cil.radius = 0.27
@@ -168,9 +255,12 @@ func _danseaza(o: Om, b: float, delta: float) -> void:
 		var spre := RING - o.nod.position
 		unghi = atan2(spre.x, spre.z)
 		fel = 3 if mod == "urale" or fel % 2 == 1 else 1
-	o.nod.rotation.y = o.intors.spre_unghi(unghi, delta, 5.0)
+	if o.stare != LINISTIT:
+		unghi = o.spre
+		fel = 6
+	o.nod.rotation.y = o.intors.spre_unghi(unghi, delta, 5.0 if o.stare == LINISTIT else 11.0)
 	var total := 0.0
-	for i in 6:
+	for i in 7:
 		var spre := 1.0 if i == fel else 0.0
 		o.pondere[i] = lerpf(o.pondere[i], spre, 1.0 - exp(-delta * 4.5)) if o.pornit else spre
 		total += o.pondere[i]
@@ -188,7 +278,7 @@ func _danseaza(o: Om, b: float, delta: float) -> void:
 	var cap := Vector3.ZERO
 	var brat := Vector3.ZERO   # x = dreptul, y = stângul (radiani pe X), z = amândouă în lături
 	var cot := Vector2.ZERO    # antebrațele: dreptul, stângul
-	for i in 6:
+	for i in 7:
 		var p := o.pondere[i] / maxf(total, 0.001)
 		if p < 0.002:
 			continue
@@ -228,6 +318,14 @@ func _danseaza(o: Om, b: float, delta: float) -> void:
 				cap += p * Vector3(0.35 * jos_t, 0.12 * sin(b * TAU / 16.0), 0.04 * legan_m)
 				brat += p * Vector3(0.08 * sin(b * TAU / 4.0), -0.08 * sin(b * TAU / 8.0), 0.0)
 				cot += p * Vector2(0.06 * sin(b * TAU / 2.0), 0.05 * sin(b * TAU / 4.0 + 1.0))
+			6:  # se bate: aplecat înainte cât fuge, umerii după pumn
+				var fuge := clampf(o.viteza / 3.0, 0.0, 1.0)
+				var rasuc := 0.0
+				if o.atac >= 0.0:
+					var s := 1.0 if o.mana_care == "D" else -1.0
+					rasuc = s * (-0.35 * smoothstep(0.0, 0.26, o.atac) + 0.85 * smoothstep(0.28, 0.42, o.atac) - 0.5 * smoothstep(0.5, 0.85, o.atac))
+				trunchi += p * Vector3(0.07 + 0.13 * fuge + 0.12 * absf(rasuc), rasuc + 0.09 * sin(o.mers.faza) * o.mers.cat, 0.0)
+				cap += p * Vector3(-0.06 - 0.1 * fuge, -rasuc * 0.5, 0.0)
 			_:  # stă: respiră, își mută greutatea, se uită încet în jur
 				var t := b * 0.45 + o.saminta
 				sold += p * 0.012 * Miscare.leagan(t, o.saminta)
@@ -250,3 +348,63 @@ func _danseaza(o: Om, b: float, delta: float) -> void:
 			var loc: Vector3 = o.picior_loc[l]
 			p.position = loc + Vector3(sold, salt, 0.0) * e
 			p.rotation = Vector3(0.9 * salt * e, 0.0, -sold * e / maxf(loc.y, 0.1))
+	var w: float = o.pondere[6] / maxf(total, 0.001)
+	if w > 0.002:
+		_se_bate(o, w, delta)
+
+
+## Unde stau pumnii (în coordonatele trunchiului, față = +Z).
+const GARDA := {"D": Vector3(-0.15, 0.4, 0.36), "S": Vector3(0.15, 0.44, 0.4)}
+
+
+## Peste poza de mai sus: pașii și mâinile, cu ponderea `w` (deci dansul trece lin în fugă și înapoi).
+func _se_bate(o: Om, w: float, delta: float) -> void:
+	o.mers.inainteaza(o.viteza, delta)
+	# (un pas la cel puțin 45 ms: treizeci de sunete pornite în același cadru sacadau jocul)
+	var acum := Time.get_ticks_msec()
+	if o.mers.pas_nou and o.viteza > 1.0 and acum - _ultimul_pas > 45:
+		_ultimul_pas = acum
+		Sunet.reda_la(BataieClub.PASI.pick_random(), o.nod.global_position, Sunet.VOLUM_EFECTE - 8.0, 0.1)
+	var bazin := o.mers.bazin() * w
+	o.corp.position.y += bazin
+	for i in 2:
+		var l: String = ["S", "D"][i]
+		var p := o.picior[l] as Node3D
+		if p:
+			p.position.y += bazin
+			p.rotation.x += (o.mers.picior(i) + (0.35 if o.sare >= 0.0 else 0.0) * (1.0 if i == 0 else -1.0)) * w
+		if o.antebrat[l] == null or o.palma[l] == null:
+			continue
+		var tinta: Vector3 = GARDA[l]
+		var iute := 13.0
+		# în fugă mâinile se leagănă pe rând, invers față de picior
+		tinta += Vector3(0.0, -0.12, 0.12 * sin(o.mers.faza + (0.0 if i == 0 else PI))) * o.mers.cat
+		if o.atac >= 0.0 and l == o.mana_care:
+			var s := 1.0 if l == "S" else -1.0
+			if o.atac < 0.28:
+				tinta = Vector3(0.3 * s, 0.4, 0.08)  # o trage înapoi
+			elif o.atac < 0.52:
+				tinta = Vector3(0.05 * s, 0.56, 0.62)
+				iute = 42.0
+		_du_mana(o, l, (o.mana[l] as Miscare.ArcV).spre(tinta, delta, iute), w)
+
+
+## IK din două oase: brațul și antebrațul duc palma la `tinta` (în coordonatele trunchiului), cotul în jos și în afară.
+func _du_mana(o: Om, l: String, tinta: Vector3, w: float) -> void:
+	var brat := o.brat[l] as Node3D
+	var ante := o.antebrat[l] as Node3D
+	var os1 := ante.position
+	var os2 := (o.palma[l] as Node3D).position
+	var a := os1.length()
+	var b := os2.length()
+	var d := tinta - brat.position
+	var cat := maxf(Miscare.intins(d.length(), a + b), absf(a - b) + 0.05)
+	var dir := d.normalized()
+	var pol := Vector3(0.6 if l == "S" else -0.6, -0.8, -0.2)
+	pol = (pol - dir * pol.dot(dir)).normalized()
+	var c := clampf((a * a + cat * cat - b * b) / (2.0 * a * cat), -1.0, 1.0)
+	var cot := dir * c * a + pol * sqrt(1.0 - c * c) * a
+	var q1 := Quaternion(os1.normalized(), cot.normalized())
+	var q2 := Quaternion(os2.normalized(), (q1.inverse() * (dir * cat - cot)).normalized())
+	brat.quaternion = brat.quaternion.slerp(q1, w)
+	ante.quaternion = ante.quaternion.slerp(q2, w)
