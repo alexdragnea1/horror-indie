@@ -648,12 +648,6 @@ ffmpeg -v error -y -i "$PACHET/Other/slide_and_click.wav" -filter_complex \
 	"[0]aformat=channel_layouts=mono,asplit=2[a][b];[a]asetrate=44100*0.8,aresample=44100,atrim=end=0.22[a2];[b]asetrate=44100*1.0,aresample=44100,atrim=end=0.25,adelay=170[b2];[a2][b2]amix=inputs=2:normalize=0:duration=longest,lowpass=f=6000" \
 	-ac 1 "$OUT/_pompa.wav"
 unic shotgun_pompa "$OUT/_pompa.wav"
-# AK-47: un pocnet scurt și sec (zgomot care piere în 25 ms, un bas care cade, „shot_muffled” mai sus), ecou scurt
-ffmpeg -v error -y -f lavfi -i "anoisesrc=c=white:a=1:d=0.7:r=44100:s=37" \
-	-f lavfi -i "aevalsrc=0.9*sin(2*PI*(55+420*exp(-t*45))*t)*exp(-t*11):s=44100:d=0.7" -i "$PACHET/Weapons/shot_muffled.wav" \
-	-filter_complex "[0]volume='exp(-t*38)':eval=frame,highpass=f=450,lowpass=f=8000[c];[1]lowpass=f=500[b];[2]aformat=channel_layouts=mono,asetrate=44100*1.15,aresample=44100,apad=pad_dur=0.7,atrim=end=0.7,volume=0.8[m];[c][b][m]amix=inputs=3:normalize=0,aecho=0.7:0.5:70|170:0.3|0.15,afade=t=out:st=0.45:d=0.25" \
-	-ac 1 "$OUT/_ak.wav"
-unic ak_foc "$OUT/_ak.wav"
 unic ak_incarcator_scos "Weapons/weapon_unequip.wav"
 unic ak_incarcator_pus "Environment/lock_quick.wav" mono "asetrate=44100*0.85,aresample=44100"
 unic ak_armat "Other/slide_and_click.wav" mono "asetrate=44100*1.2,aresample=44100"
@@ -1717,3 +1711,17 @@ felie pistol_invartit "[0]$(t 0 0.17 0.9 1)[a];[0]$(t 0 0.17 1.15 0.8),adelay=13
 felie pistol_prins "[0]$(t 0.005 0.13 1.35 1),highpass=f=140[a];[1]$(t 0.135 0.21 1.0 0.9)[b];[a][b]$AMESTEC" "Weapons/harsh_thud.wav" "Weapons/weapon_equip.wav"
 felie pistol_cocos "[0]$(t 0.07 0.15 0.85 1)[a];[1]$(t 0.165 0.26 1.2 0.7),adelay=40[b];[a][b]$AMESTEC" "UI/click_double_off.wav" "$IT"
 felie pistol_sclipire "[0]$(t 0.03 0.63 1.3 1)[a];[0]$(t 0.03 0.63 1.95 0.4),adelay=30[b];[a][b]$AMESTEC" "Materials/glass_ping_small.wav"
+
+# --- sunetele noi ale celorlalte arme (22.12): focurile de shotgun și AK pe straturi, ca la pistoale (`foc_pistol`),
+# lama scoasă din teacă și clinchetul ei, cartușul băgat în shotgun, tubul bazookăi așezat pe umăr.
+for k in 1 2 3; do
+	foc_pistol "ak_foc_$k" $((60 + k)) "$(awk -v k=$k 'BEGIN{print 0.92+k*0.03}')" 54 0.7 0.9 0.4 &
+done
+for k in 1 2; do
+	foc_pistol "shotgun_foc_$k" $((70 + k)) "$(awk -v k=$k 'BEGIN{print 0.6+k*0.03}')" 36 1.8 1.3 1.0 &
+done
+wait
+felie lama_scoasa "[0]$(t 0.01 0.34 1.5 0.5),highpass=f=1200[a];[1]$(t 0.03 0.63 2.1 0.5),adelay=110[b];[2]$(t 0.36 0.6 1.7 1.6)[c];[a][b][c]amix=inputs=3:normalize=0:duration=longest" "Weapons/sword_clash.wav" "Materials/glass_ping_small.wav" "$SL"
+felie lama_clinchet "[0]$(t 0.03 0.63 2.3 1)[a];[0]$(t 0.03 0.63 3.1 0.35),adelay=20[b];[a][b]$AMESTEC" "Materials/glass_ping_small.wav"
+felie cartus_bagat "[0]$(t 0.165 0.30 0.75 1)[a];[1]$(t 0.40 0.56 0.9 1.6)[b];[a][b]$AMESTEC" "$IT" "$SL"
+felie arma_grea "[0]$(t 0.005 0.3 0.75 1)[a];[1]$(t 0.03 0.25 0.55 1.2),adelay=25[b];[a][b]$AMESTEC" "Weapons/harsh_thud.wav" "$TAP"

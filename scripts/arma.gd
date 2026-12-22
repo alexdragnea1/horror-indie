@@ -5,7 +5,11 @@ extends Node3D
 ## de tras în `_trage()` (click stânga, acțiunea "trage"); aici e ce au în comun:
 ##  - ridicat / lăsat jos (cât e deschis un meniu, o scenă din cod sau ecranul negru), sunetul de scos arma;
 ##  - balansul: rămâne puțin în urma privirii când întorci capul și se leagănă când mergi;
-##  - `anim_poz` / `anim_rot`: cât o mișcă animația acum (reculul, pompa, reîncărcarea), peste poza de repaus;
+##  - animația (owner 22.12, „mult mai șmechere”), din straturi care se adună peste poza de repaus:
+##      `anim_poz` / `anim_rot` = loviturile armelor albe (ArmaAlba) și poza cerută de scene (Pistol.inclinare);
+##      arcurile (`_izbeste`, `omega`) = reculul și toate loviturile mici (încărcătorul care intră, palma care prinde);
+##      gesturile (`_gest_nou`, `_poza`, `_invarte`; `g_poz`, `g_rot`, `rotire`) = scosul din inventar (`_scoate`),
+##      reîncărcarea și șmecheria de pe R (`_tasta_r`). Lovitura / focul întrerupe orice gest (`_opreste_gest`).
 ##  - ajutoare: `_glont()` (o rază ca glonțul pistolului: `impuscat(directie, punct)`, cadavrele împinse, praf
 ##    pe perete), `_fulger()` (flacăra de la gura țevii), `_fum_gura()`, `_tub()` (tubul gol care sare), `_recul_cap()`;
 ##  - `_anunta()`: cei din grupul "aude_impuscaturi" află că s-a tras (deocamdată nu ascultă nimeni).
@@ -15,6 +19,8 @@ const SCRIPT_MODEL := preload("res://scripts/model_ps2.gd")
 const MATERIAL := preload("res://shaders/material_model.tres")
 const SUNET_SCOASA := preload("res://sunete/arma_scoasa.ogg")
 const SUNET_TUB := preload("res://sunete/tub_cazut.ogg")
+const SUNET_INVARTIT := preload("res://sunete/pistol_invartit.ogg")
+const SUNET_PRINS := preload("res://sunete/pistol_prins.ogg")
 ## O scenă din cod o poate ține la vedere cât e Stare.meniu_deschis (ex. arma scoasă în fața lui Head Witch, sefa_apus.gd).
 static var in_scena := false
 static var _textura_cerc: Texture2D
@@ -75,6 +81,19 @@ var pozitie_jos := Vector3(0.2, -0.6, -0.25)
 ## Cât o mișcă acum animația (se adună peste poza de repaus).
 var anim_poz := Vector3.ZERO
 var anim_rot := Vector3.ZERO
+## Gestul de acum: poziția, rotația și învârtitul (radiani, în jurul lui `pivot` din model, pe axa X a modelului).
+var g_poz := Vector3.ZERO
+var g_rot := Vector3.ZERO
+var rotire := 0.0
+var pivot := Vector3.ZERO
+## Cum stă modelul în mână (radiani), sub toate animațiile.
+var poza_model := Vector3.ZERO
+## Cât de nervoase sunt arcurile (mai mare = mai iute; armele grele au puțin).
+var omega := 24.0
+## Înălțimea sunetelor din gesturi (învârtit, prins): armele grele sună mai gros.
+var inaltime_gest := 1.0
+## Câte scântei sar din perete la un glonț.
+var scantei := 0
 ## Cât timp nu se poate trage (secunde); cât e `ocupata` (reîncărcare) nici atât.
 var gata := 0.0
 var ocupata := false
@@ -94,6 +113,17 @@ var _flacara: Node3D
 var _stingere: Tween
 var _nr_fulger := 0
 var _lasa_click := false
+## Ultima armă scoasă: la intrarea în altă scenă cu ea în mână doar se ridică, fără tot numărul.
+static var _ultima := ""
+var _de_scos := false
+var _gest: Tween
+var _arc_poz := Vector3.ZERO
+var _arc_poz_v := Vector3.ZERO
+var _arc_rot := Vector3.ZERO
+var _arc_rot_v := Vector3.ZERO
+var _cap_tinta := 0.0
+var _cap_acum := 0.0
+var _urma_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -127,11 +157,6 @@ func _actualizeaza(_delta: float) -> void:
 	pass
 
 
-## Pentru clasele copil: ai ales-o acum din inventar (sau ai intrat în scenă cu ea în mână).
-func _scoasa() -> void:
-	Sunet.reda(SUNET_SCOASA, Sunet.VOLUM_EFECTE - 4.0, 0.05)
-
-
 ## Pentru clasele copil: animația de tras.
 func _trage() -> void:
 	pass
@@ -142,7 +167,10 @@ func _process(delta: float) -> void:
 	var are := Stare.in_mana == id
 	var jos := not are or (Stare.meniu_deschis and not in_scena) or Tranzitie.activa
 	if are and not _avea:
-		_scoasa()
+		_de_scos = _ultima != id
+		_ultima = id
+	elif not are and _avea and _ultima == id:
+		_ultima = ""
 	_avea = are
 	_jos = move_toward(_jos, 1.0 if jos else 0.0, delta * 3.2)
 	visible = are and _jos < 0.99
@@ -152,7 +180,15 @@ func _process(delta: float) -> void:
 		_lasa_click = true
 	elif _lasa_click and not Input.is_action_pressed("trage"):
 		_lasa_click = false
+	if not visible or (Stare.meniu_deschis and not in_scena):
+		_opreste_gest()  # lăsată jos în mijlocul unui gest: data viitoare e întreagă
+	elif _de_scos and _jos < 0.85:
+		_de_scos = false
+		_scoate()
+	if not are:
+		_de_scos = false
 	_actualizeaza(delta)
+	_arcuri(delta)
 	# balansul: rămâne în urma privirii (cât te-ai întors în cadrul ăsta) și se leagănă la mers
 	var privire := Vector2(_jucator.rotation.y, _cap.rotation.x)
 	var dif := privire - _ultima_privire
@@ -164,13 +200,27 @@ func _process(delta: float) -> void:
 	var mers := Vector3(sin(_pas) * 0.006, -absf(cos(_pas)) * 0.008, 0.0) * clampf(viteza / 2.5, 0.0, 1.5)
 	var respiratie := Vector3(sin(_timp * 1.3) * 0.002, sin(_timp * 2.1) * 0.003, 0.0)
 	var k := ease(_jos, 2.0)
-	position = pozitie.lerp(pozitie_jos, k) + respiratie + mers + _balans + anim_poz
-	rotation = rotatie + anim_rot + Vector3(-k * 0.7, _balans.x * 2.0, _balans.x * 3.0)
+	position = pozitie.lerp(pozitie_jos, k) + respiratie + mers + _balans + anim_poz + g_poz + _arc_poz
+	rotation = rotatie + anim_rot + g_rot + _arc_rot + Vector3(-k * 0.7, _balans.x * 2.0, _balans.x * 3.0)
+
+
+	_model.transform = Transform3D(Basis.from_euler(poza_model), Vector3.ZERO) \
+		* Transform3D(Basis(Vector3.RIGHT, rotire), pivot) * Transform3D(Basis.IDENTITY, -pivot)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("trage") and poate_trage():
 		_trage()
+	else:
+		_vezi_tasta_r(event)
+
+
+## R = reîncarci sau te dai mare (`_tasta_r`). Tasta e citită direct (nu e în Input Map).
+func _vezi_tasta_r(event: InputEvent) -> void:
+	var tasta := event as InputEventKey
+	if tasta and tasta.pressed and not tasta.echo and tasta.physical_keycode == KEY_R \
+			and not _in_gest() and poate_trage() and _poate_gesticula():
+		_tasta_r()
 
 
 func poate_trage() -> bool:
@@ -181,6 +231,98 @@ func poate_trage() -> bool:
 ## O piesă a modelului (Pompa, Incarcator, Manivela, Racheta).
 func _piesa(nume: String) -> Node3D:
 	return _model.find_child(nume, true, false) as Node3D
+
+
+# ---------------------------------------------------------------- arcurile și gesturile
+
+## Arcurile (puțin sub amortizarea critică: trec o dată peste repaus și se opresc), deci loviturile repezi se adună;
+## și capul, care după recul coboară la loc.
+func _arcuri(delta: float) -> void:
+	var ramas := minf(delta, 0.1)
+	while ramas > 0.0:  # pași mici: același recul și la 30, și la 240 de cadre
+		var pas := minf(ramas, 1.0 / 240.0)
+		ramas -= pas
+		_arc_poz_v += (-_arc_poz * omega * omega - _arc_poz_v * 1.25 * omega) * pas
+		_arc_poz += _arc_poz_v * pas
+		_arc_rot_v += (-_arc_rot * omega * omega - _arc_rot_v * 1.05 * omega) * pas
+		_arc_rot += _arc_rot_v * pas
+	_cap_tinta *= exp(-7.0 * delta)
+	var nou := lerpf(_cap_acum, _cap_tinta, 1.0 - exp(-45.0 * delta))
+	if absf(nou - _cap_acum) > 0.00001:
+		_recul_cap(nou - _cap_acum)
+	_cap_acum = nou
+
+
+## Lovește arcurile (viteze: m/s și rad/s): reculul, palma care prinde arma, încărcătorul care intră.
+func _izbeste(poz: Vector3, rot: Vector3) -> void:
+	_arc_poz_v += poz
+	_arc_rot_v += rot
+
+
+## Capul sare în sus de la foc: un sfert din `cat` rămâne, restul coboară singur la loc.
+func _lovitura_capului(cat: float, lateral := 0.003) -> void:
+	_recul_cap(cat * 0.25, randf_range(-lateral, lateral))
+	_cap_tinta += cat
+
+
+func _in_gest() -> bool:
+	return _gest != null and _gest.is_valid()
+
+
+## Reîncărcarea și șmecheria: doar cât ești liber, nu în scene și nici când vorbești.
+func _poate_gesticula() -> bool:
+	return visible and _jos < 0.05 and not in_scena and not Dialog.armele_oprite()
+
+
+## Gestul se termină acum: arma întreagă, la locul ei, gata de folosit.
+func _opreste_gest() -> void:
+	if _gest:
+		_gest.kill()
+		_gest = null
+	g_poz = Vector3.ZERO
+	g_rot = Vector3.ZERO
+	rotire = 0.0
+	_reset_piese()
+
+
+## Pentru clasele copil: piesele mișcate de gesturi (pompa, încărcătorul, racheta) înapoi la locul lor.
+func _reset_piese() -> void:
+	pass
+
+
+## Pentru clasele copil: animația de scos arma din inventar.
+func _scoate() -> void:
+	Sunet.reda(SUNET_SCOASA, Sunet.VOLUM_EFECTE - 4.0, 0.05)
+
+
+## Pentru clasele copil: ce face R (reîncarci / te dai mare).
+func _tasta_r() -> void:
+	pass
+
+
+func _gest_nou() -> Tween:
+	_opreste_gest()
+	_gest = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return _gest
+
+
+func _suna(sunet: AudioStream, volum := 0.0, inaltime := 1.0) -> void:
+	Sunet.reda(sunet, Sunet.VOLUM_EFECTE + volum, 0.03, &"Efecte", inaltime)
+
+
+func _poza(t: Tween, poz: Vector3, rot: Vector3, durata: float) -> void:
+	t.tween_property(self, "g_poz", poz, durata)
+	t.parallel().tween_property(self, "g_rot", rot, durata)
+
+
+## Pasul din gest: se învârte de `ture` ori (minus = întâi cu vârful în jos) și se oprește în palmă.
+func _invarte(t: Tween, ture: float, durata: float) -> void:
+	t.tween_callback(_suna.bind(SUNET_INVARTIT, -3.0, inaltime_gest))
+	t.tween_property(self, "rotire", TAU * ture, durata).from(0.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_callback(func() -> void:
+		rotire = 0.0
+		_suna(SUNET_PRINS, -3.0, inaltime_gest)
+		_izbeste(Vector3(0, -0.5, 0.5), Vector3(signf(ture) * 5.0, 0, 2.0)))
 
 
 # ---------------------------------------------------------------- ajutoare pentru tras
@@ -356,8 +498,10 @@ func _anunta(arma: String) -> void:
 	get_tree().call_group("aude_impuscaturi", "a_auzit_impuscatura", _camera.global_position, arma)
 
 
-## Praf (și câteva scântei) unde a lovit glonțul.
+## Praf (și `scantei`) unde a lovit glonțul.
 func _praf(punct: Vector3, normala: Vector3) -> void:
+	if scantei > 0:
+		_scantei(punct, normala, scantei)
 	var p := _particule(10, 0.7, 0.05, Color("5e5356"))
 	p.direction = normala
 	p.spread = 60.0
@@ -368,6 +512,52 @@ func _praf(punct: Vector3, normala: Vector3) -> void:
 	p.global_position = punct + normala * 0.03
 	p.emitting = true
 	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
+
+
+## Dâra de lumină a glonțului: o clipă, de la gura țevii până unde a lovit.
+func _urma_glont(gura: Vector3, capat: Vector3, lat := 0.012) -> void:
+	var start := _model.global_transform * gura
+	var drum := capat - start
+	var lungime := drum.length()
+	if lungime < 2.5:
+		return
+	var dir := drum / lungime
+	if _urma_mat == null:
+		_urma_mat = Arma.material_particule(true)
+		_urma_mat.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+		_urma_mat.albedo_texture = null
+		_urma_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_urma_mat.albedo_color = Color(culoare_foc.lerp(Color.WHITE, 0.4), 0.7)
+	var dara := MeshInstance3D.new()
+	var forma := BoxMesh.new()
+	forma.size = Vector3(lat, lat, 1.0)
+	dara.mesh = forma
+	dara.material_override = _urma_mat
+	dara.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_tree().current_scene.add_child(dara)
+	var sus := Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT
+	var lung := minf(lungime * 0.45, 7.0)
+	var pune := func(k: float) -> void:
+		dara.global_transform = Transform3D(Basis.looking_at(dir, sus).scaled_local(Vector3(1, 1, lung)),
+			start + dir * lerpf(0.6 + lung * 0.5, maxf(lungime - lung * 0.5, lung * 0.5), k))
+	pune.call(0.0)
+	var t := dara.create_tween()
+	t.tween_method(pune, 0.0, 1.0, 0.055)
+	t.tween_callback(dara.queue_free)
+
+
+## Scântei din ce ai lovit (metal, perete).
+func _scantei(punct: Vector3, normala: Vector3, cate: int, culoare := Color(1.0, 0.85, 0.5), viteza := 1.0) -> void:
+	var p := _particule(cate, 0.35, 0.022, culoare)
+	p.direction = normala
+	p.spread = 55.0
+	p.initial_velocity_min = 1.5 * viteza
+	p.initial_velocity_max = 4.5 * viteza
+	p.gravity = Vector3(0, -9.0, 0)
+	get_tree().current_scene.add_child(p)
+	p.global_position = punct + normala * 0.02
+	p.emitting = true
+	get_tree().create_timer(0.8, false).timeout.connect(p.queue_free)
 
 
 ## Particule-pătrățele întoarse spre cameră (fum, praf, scântei), oprite: le pornește cine le folosește.

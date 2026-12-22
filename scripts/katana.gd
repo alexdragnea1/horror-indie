@@ -1,23 +1,48 @@
 class_name Katana
-extends Arma
+extends ArmaAlba
 ## Katana găsită în parcarea barului „URBAN”, în colțul din spatele tomberonului (KatanaJos, owner 10.10). O ții în
-## dreapta-jos, cu lama în sus, aplecată spre mijlocul ecranului. Click = o tăietură mare, pe rând: în diagonală (din
-## dreapta-sus spre stânga-jos), apoi în lateral (din stânga spre dreapta). Ajunge mai departe decât cuțitul (`bataie`)
-## și prinde și ce e puțin în lateral (trei raze pe lățimea tăieturii): cine are `impuscat` îl primește (aceleași reguli
-## ca la pistol), în perete sar scântei.
+## dreapta-jos, cu lama în sus, aplecată spre mijlocul ecranului. Click = combo de trei tăieturi mari (ArmaAlba): în
+## diagonală, în lateral, apoi de jos în sus. Ajunge mai departe decât cuțitul (`bataie`) și prinde și ce e puțin în
+## lateral (trei raze pe lățimea tăieturii). O scoți ca din teacă; R = o scuturi de sânge și o învârți.
 
 const ID := "katana"
 const NUME := "Katana"
-const SUNET_FASAIT := preload("res://sunete/cutit_fasait.ogg")
-const SUNET_CARNE := preload("res://sunete/cutit_carne.ogg")
-const SUNET_PERETE := preload("res://sunete/cutit_perete.ogg")
+const SUNET_SCOASA_LAMA := preload("res://sunete/lama_scoasa.ogg")
+const SUNET_CLINCHET := preload("res://sunete/lama_clinchet.ogg")
 
-## Până unde ajunge (metri, din ochi).
-@export var bataie := 2.5
-## Cât de lată e tăietura (radiani, de o parte și de alta a privirii).
-@export var latime := 0.16
-
-var _care := 0
+const DIAGONALA := {
+	"gata": 0.6, "combo": 0.55,
+	"chei": [
+		[0.13, Vector3(0.13, 0.2, 0.1), Vector3(0.4, -0.65, -0.6), "out"],
+		[0.165, Vector3(-0.08, 0.04, -0.12), Vector3(-0.5, 0.2, 0.2), "in"],
+		[0.205, Vector3(-0.4, -0.18, -0.14), Vector3(-1.4, 1.05, 0.95), "lin"],
+		[0.31, Vector3(-0.48, -0.25, -0.1), Vector3(-1.6, 1.2, 1.05), "out"],
+		[0.62, Vector3.ZERO, Vector3.ZERO, "inout"],
+	],
+	"sunet": [0.1, 0], "urma": [0.13, 0.3], "loveste": 0.18, "camera": [0.14, -0.06, 6.0],
+}
+const LATERALA := {
+	"gata": 0.6, "combo": 0.55,
+	"chei": [
+		[0.13, Vector3(-0.36, 0.06, 0.05), Vector3(-0.85, 1.05, 1.2), "out"],
+		[0.165, Vector3(-0.06, 0.04, -0.22), Vector3(-0.9, 0.12, 1.25), "in"],
+		[0.205, Vector3(0.24, 0.0, -0.14), Vector3(-0.95, -0.85, 1.3), "lin"],
+		[0.31, Vector3(0.33, -0.04, -0.06), Vector3(-0.98, -1.08, 1.33), "out"],
+		[0.62, Vector3.ZERO, Vector3.ZERO, "inout"],
+	],
+	"sunet": [0.1, 0], "urma": [0.13, 0.3], "loveste": 0.18, "camera": [0.14, 0.055, 6.0],
+}
+const DE_JOS := {
+	"gata": 0.6, "combo": 0.55,
+	"chei": [
+		[0.14, Vector3(0.12, -0.14, 0.06), Vector3(-1.75, -0.75, 0.75), "out"],
+		[0.175, Vector3(-0.04, 0.0, -0.2), Vector3(-0.9, 0.05, 0.5), "in"],
+		[0.215, Vector3(-0.22, 0.2, -0.14), Vector3(0.1, 0.65, 0.3), "lin"],
+		[0.33, Vector3(-0.28, 0.27, -0.08), Vector3(0.4, 0.8, 0.2), "out"],
+		[0.64, Vector3.ZERO, Vector3.ZERO, "inout"],
+	],
+	"sunet": [0.11, 0], "urma": [0.14, 0.31], "loveste": 0.19, "camera": [0.15, 0.04, 8.0],
+}
 
 
 func _init() -> void:
@@ -26,83 +51,47 @@ func _init() -> void:
 	pozitie = Vector3(0.26, -0.3, -0.42)
 	rotatie = Vector3(1.0, 0.42, 0.25)
 	pozitie_jos = Vector3(0.3, -0.75, -0.3)
+	bataie = 2.5
+	latime = 0.16
+	hit_stop = 0.055
+	omega = 22.0
+	inaltime_gest = 0.85
+	lovituri = [DIAGONALA, LATERALA, DE_JOS]
+	sunete_atac = [preload("res://sunete/cutit_fasait.ogg")]
+	volum_atac = -2.0
+	inaltime_atac = 0.8  # (mai grav: lamă lungă)
+	lama_de_la = Vector3(0, 0, -0.16)
+	lama_la = Vector3(0, 0.03, -0.89)
+	urma_tarie = 0.85
+	urma_viata = 0.12
 
 
-func _trage() -> void:
-	gata = 0.6
-	_care = 1 - _care
-	var t := create_tween().set_trans(Tween.TRANS_SINE)
-	if _care == 1:
-		# în diagonală: ridicată peste umărul drept, trasă până în stânga-jos, înapoi
-		t.tween_property(self, "anim_poz", Vector3(0.06, 0.12, 0.06), 0.13).set_ease(Tween.EASE_OUT)
-		t.parallel().tween_property(self, "anim_rot", Vector3(0.25, -0.5, -0.5), 0.13)
-		t.tween_property(self, "anim_poz", Vector3(-0.36, -0.14, -0.12), 0.12).set_ease(Tween.EASE_IN)
-		t.parallel().tween_property(self, "anim_rot", Vector3(-1.3, 1.0, 0.9), 0.12)
-		t.parallel().tween_callback(_loveste).set_delay(0.06)
-		t.tween_interval(0.06)
-		t.tween_property(self, "anim_poz", Vector3.ZERO, 0.32).set_ease(Tween.EASE_IN_OUT)
-		t.parallel().tween_property(self, "anim_rot", Vector3.ZERO, 0.32)
-	else:
-		# în lateral: dusă în stânga, culcată, apoi trasă orizontal spre dreapta
-		t.tween_property(self, "anim_poz", Vector3(-0.3, 0.08, 0.04), 0.14).set_ease(Tween.EASE_OUT)
-		t.parallel().tween_property(self, "anim_rot", Vector3(-0.75, 0.9, 1.2), 0.14)
-		t.tween_property(self, "anim_poz", Vector3(0.18, 0.02, -0.14), 0.12).set_ease(Tween.EASE_IN)
-		t.parallel().tween_property(self, "anim_rot", Vector3(-0.85, -0.7, 1.3), 0.12)
-		t.parallel().tween_callback(_loveste).set_delay(0.06)
-		t.tween_interval(0.06)
-		t.tween_property(self, "anim_poz", Vector3.ZERO, 0.32).set_ease(Tween.EASE_IN_OUT)
-		t.parallel().tween_property(self, "anim_rot", Vector3.ZERO, 0.32)
-	Sunet.reda(SUNET_FASAIT, Sunet.VOLUM_EFECTE - 2.0, 0.12, &"Efecte", 0.8)  # (mai grav: lamă lungă)
+## Ca din teacă: pornește culcată la șoldul stâng, iese cântând, se ridică și se așază.
+func _scoate() -> void:
+	var t := _gest_nou()
+	g_poz = Vector3(-0.5, -0.1, 0.12)
+	g_rot = Vector3(-0.95, 1.35, 1.3)
+	t.tween_interval(0.06)
+	t.tween_callback(_suna.bind(SUNET_SCOASA_LAMA, -2.0))
+	t.tween_property(self, "g_poz", Vector3(0.05, 0.1, -0.06), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(self, "g_rot", Vector3(0.15, -0.4, -0.25), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_callback(_izbeste.bind(Vector3(0.5, 0.3, 0), Vector3(1.5, -2.5, -2.0)))
+	t.tween_interval(0.08)
+	_poza(t, Vector3.ZERO, Vector3.ZERO, 0.28)
 
 
-func _loveste() -> void:
-	var de_la := _camera.global_position
-	var privire := _directie(0.0)
-	var lovit_perete := {}
-	var deja: Array = []
-	var a_taiat := false
-	for unghi: float in [0.0, -latime, latime]:
-		var directie := privire.rotated(Vector3.UP, unghi)
-		var cerere := PhysicsRayQueryParameters3D.create(de_la, de_la + directie * bataie, 1 | Ragdoll.STRAT)
-		cerere.exclude = [_jucator.get_rid()]
-		var lovit := get_world_3d().direct_space_state.intersect_ray(cerere)
-		if lovit.is_empty():
-			continue
-		var tinta: Object = lovit.collider
-		if tinta in deja:
-			continue
-		deja.append(tinta)
-		if tinta.has_method("lovit_de"):
-			tinta.lovit_de(id, directie, lovit.position)
-			a_taiat = true
-		elif tinta.has_method("impuscat"):
-			tinta.impuscat(directie, lovit.position)
-			a_taiat = true
-		elif tinta is RigidBody3D:
-			(tinta as RigidBody3D).apply_impulse(directie * 10.0, lovit.position - (tinta as RigidBody3D).global_position)
-			a_taiat = true
-		elif lovit_perete.is_empty():
-			lovit_perete = lovit
-		if a_taiat:
-			Sunet.reda_la(SUNET_CARNE, lovit.position, Sunet.VOLUM_EFECTE, 0.1)
-			break
-	if not a_taiat and not lovit_perete.is_empty():
-		Sunet.reda_la(SUNET_PERETE, lovit_perete.position, Sunet.VOLUM_EFECTE - 3.0, 0.1)
-		_scantei(lovit_perete.position, lovit_perete.normal)
-	# un mic recul în mână la impact
-	if a_taiat or not lovit_perete.is_empty():
-		var t := create_tween()
-		t.tween_property(self, "anim_poz", anim_poz + Vector3(0.0, 0.0, 0.04), 0.04)
-
-
-func _scantei(punct: Vector3, normala: Vector3) -> void:
-	var p := _particule(10, 0.35, 0.02, Color(1.0, 0.85, 0.5))
-	p.direction = normala
-	p.spread = 50.0
-	p.initial_velocity_min = 1.5
-	p.initial_velocity_max = 3.5
-	p.gravity = Vector3(0, -8.0, 0)
-	get_tree().current_scene.add_child(p)
-	p.global_position = punct + normala * 0.02
-	p.emitting = true
-	get_tree().create_timer(0.8, false).timeout.connect(p.queue_free)
+## R: „chiburi” (o scuturi scurt spre jos, ca de sânge), o învârți pe lângă tine, apoi îi admiri tăișul.
+func _tasta_r() -> void:
+	var t := _gest_nou()
+	_poza(t, Vector3(-0.12, 0.12, 0.02), Vector3(0.3, 0.5, 0.3), 0.18)
+	t.tween_callback(_suna.bind(sunete_atac[0], -5.0, 0.95))
+	t.tween_property(self, "g_poz", Vector3(-0.02, 0.1, -0.12), 0.08).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(self, "g_rot", Vector3(-1.05, -0.2, 0.0), 0.08).set_ease(Tween.EASE_IN)
+	t.tween_callback(_izbeste.bind(Vector3(0, -0.6, 0), Vector3(-3.0, 0, 0)))
+	t.tween_interval(0.22)
+	_poza(t, Vector3(0.02, 0.05, 0.0), Vector3(-0.2, -0.2, 0.0), 0.16)
+	_invarte(t, -1.0, 0.42)
+	_poza(t, Vector3(-0.2, 0.1, -0.02), Vector3(-0.35, 0.75, 0.55), 0.24)
+	t.tween_callback(_suna.bind(SUNET_CLINCHET, -5.0))
+	t.tween_interval(0.4)
+	_poza(t, Vector3.ZERO, Vector3.ZERO, 0.3)
