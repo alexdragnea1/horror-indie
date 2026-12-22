@@ -12,12 +12,12 @@ const SUNET_CLIC := preload("res://sunete/ui_clic.ogg")
 ## stau mai departe în app_userdata\Horror Indie, prin `config/custom_user_dir_name` din project.godot.
 const TITLU := "Unlucky Spells"
 ## Ecranul „Music” (butonul mic din dreapta jos, owner 17.10): cine a făcut muzica, fără locul din joc.
-## [artist, [piese], notă mică (licența) sau ""]. Luate din etichetele fișierelor din Sound/Music.
+## Doar artistul și numele pieselor (owner 22.12: fără licențe). [artist, [piese]]. Luate din etichetele fișierelor din Sound/Music.
 const MUZICA := [
 	["Human Gazpacho (CW Lomneth)", ["Ranger's Lament", "Necromancy in the Underdark", "Antechamber of Madness",
-		"That Slowmotion Montage Where We Fall in Love", "Cryptic Chamber"], ""],
-	["Ion (Romania) feat. Herodot", ["I.E"], "CC BY-NC-SA 3.0 - freemusicarchive.org"],
-	["Made with Udio", ["Whispers of the Void"], ""],
+		"That Slowmotion Montage Where We Fall in Love", "Cryptic Chamber"]],
+	["Ion (Romania) feat. Herodot", ["I.E"]],
+	["Udio", ["Whispers of the Void"]],
 ]
 
 ## De unde se uită camera și spre ce (în coordonatele scenei de afară).
@@ -436,12 +436,6 @@ func _ecran_muzica(parinte: Control) -> Control:
 		piese.add_theme_font_size_override("font_size", 9)
 		piese.add_theme_constant_override("line_spacing", -2)
 		panou.add_child(piese)
-		if intrare[2] != "":
-			var nota := Label.new()
-			nota.text = "   " + intrare[2]
-			nota.add_theme_font_size_override("font_size", 8)
-			nota.add_theme_color_override("font_color", TemaMeniu.STINS)
-			panou.add_child(nota)
 	panou.add_theme_constant_override("separation", 2)
 	panou.add_child(_spatiu(4))
 	var inapoi := TemaMeniu.buton(panou, "Back", func() -> void: _arata("principal"))
