@@ -1642,3 +1642,34 @@ unic bara_pusa "$OUT/_bara.wav"
 rm -f "$OUT/_bara.wav"
 # ganterele luate de pe rastel / puse la loc: un clinchet scurt de fontă
 unic gantera_pusa "Materials/metal_blunt_tap.wav" mono "asetrate=44100*0.8,aresample=44100,lowpass=f=2500,afade=t=out:st=0.3:d=0.2"
+
+# --- clubul de lângă Lexy (club.tscn, owner 22.12): „Club” (în club) și „Club boss” (doar în ring), amândouă în buclă.
+# muzica_bucla NUME SURSA START INTRARE SFARSIT LUFS → taie [START, SFARSIT) și topește ultimele 40 ms în ce e chiar
+# înainte de INTRARE: la capăt sare la INTRARE (loop_offset = INTRARE - START, în .import) fără să se simtă. Punctele
+# sunt pe bătaie, găsite prin corelație (aceleași note după un număr întreg de măsuri):
+#  - Club: 130 BPM, bucla = 24 de măsuri (44,3077 s); bătăile la 0,012 + n × 60/130 (MuzicaClub citește de aici ritmul);
+#  - Club boss: 110 BPM, intro liniștit 4 măsuri, „drop”-ul la 8,739 s, apoi bucla = 32 de măsuri (69,8182 s).
+muzica_bucla() {
+	local nume="$1" sursa="$2" s="$3" intrare="$4" sf="$5" tinta="$6" d=0.04 tmp="$OUT/_m.wav" i
+	ffmpeg -v error -y -i "$sursa" -filter_complex \
+		"[0]aresample=44100,asplit[x][y];[x]atrim=start=$s:end=$sf,asetpts=PTS-STARTPTS[a];[y]atrim=start=$(awk -v a=$intrare -v d=$d 'BEGIN{printf "%.6f",a-d}'):end=$intrare,asetpts=PTS-STARTPTS[b];[a][b]acrossfade=d=$d:c1=qsin:c2=qsin" \
+		-ac 2 -c:a pcm_f32le "$tmp"
+	i=$(ffmpeg -hide_banner -i "$tmp" -af ebur128 -f null - 2>&1 | grep -A2 "Integrated loudness" | grep -o "I: *[-0-9.]*" | grep -o "[-0-9.]*$")
+	ffmpeg -v error -y -i "$tmp" -af "volume=$(awk -v i=$i -v t=$tinta 'BEGIN{printf "%.2f",t-i}')dB" -c:a libvorbis -q:a 6 "$OUT/$nume.ogg"
+	rm -f "$tmp"
+	echo "$nume.ogg  (buclă pe măsură)"
+}
+muzica_bucla muzica_club "Sound/Music/Club.mp3" 2.807 2.807 47.114692 -18
+muzica_bucla muzica_club_boss "Sound/Music/Club boss.mp3" 1.672 24.582 94.400182 -17
+# basul care se aude prin pereții casei (afara_lexy.gd): aceeași buclă, doar sub 160 Hz, mono (3D)
+ffmpeg -v error -y -i "$OUT/muzica_club.ogg" -af "lowpass=f=160,lowpass=f=160,volume=4dB,$LIMITATOR" -ac 1 -c:a libvorbis -q:a 4 "$OUT/muzica_club_afara.ogg"
+# gongul ringului: trei bătăi de clopot (parțiale de metal care se sting) peste un clinchet
+ffmpeg -v error -y -f lavfi -i "aevalsrc='0.5*sin(2*PI*784*t)*exp(-2.6*t)+0.35*sin(2*PI*1571*t)*exp(-3.6*t)+0.3*sin(2*PI*2340*t)*exp(-5*t)+0.2*sin(2*PI*3127*t)*exp(-8*t)+0.15*sin(2*PI*4410*t)*exp(-14*t)':s=44100:d=2" -filter_complex \
+	"[0]afade=t=in:d=0.002,asplit=3[a][b][c];[b]adelay=230[b1];[c]adelay=460[c1];[a][b1][c1]amix=inputs=3:normalize=0,afade=t=out:st=1.7:d=0.7,volume=0.6" -ac 1 "$OUT/_gong.wav"
+unic ring_gong "$OUT/_gong.wav"
+# pumnul care taie aerul (greu, coborât) și mănușile lovite una de alta
+unic king_pumn_aer "Sound/Soundpack 3/FGHTClth_Anime Swing 2.wav" mono "aformat=channel_layouts=mono,aresample=44100,asetrate=44100*0.75,aresample=44100,lowpass=f=4500,atrim=end=0.6,afade=t=out:st=0.4:d=0.2"
+unic king_manusi "Materials/cardboard_hit.wav" mono "aformat=channel_layouts=mono,aresample=44100,asetrate=44100*0.7,aresample=44100,lowpass=f=2200"
+rm -f "$OUT/_gong.wav"
+# coroana lui King care sare pe pânza ringului: un clinchet de metal subțire
+unic metal_coroana "Materials/metal_blunt_tap.wav" mono "aformat=channel_layouts=mono,aresample=44100,asetrate=44100*1.7,aresample=44100,highpass=f=500,atrim=end=0.5,afade=t=out:st=0.2:d=0.3"

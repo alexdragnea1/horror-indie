@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/jucator.tscn" id="jucator"]
+[ext_resource type="Script" path="res://scripts/model_ps2.gd" id="model"]
+[ext_resource type="Material" path="res://shaders/material_model.tres" id="mat"]
+[ext_resource type="Material" path="res://shaders/material_negru.tres" id="mat_negru"]
+[ext_resource type="PackedScene" path="res://models/club.glb" id="club"]
+[ext_resource type="PackedScene" path="res://models/usa_lexy.glb" id="usa"]
+[ext_resource type="Script" path="res://scripts/acustica.gd" id="acustica"]
+[ext_resource type="Script" path="res://scripts/usa_scena.gd" id="usa_scena"]
+[ext_resource type="Script" path="res://scripts/punct_sosire.gd" id="sosire"]
+[ext_resource type="Script" path="res://scripts/zona_suprafata.gd" id="zona"]
+[ext_resource type="Script" path="res://scripts/muzica_club.gd" id="muzica"]
+[ext_resource type="Script" path="res://scripts/lumini_club.gd" id="lumini"]
+[ext_resource type="Script" path="res://scripts/multime_club.gd" id="multime"]
+[ext_resource type="Script" path="res://scripts/lupta_king.gd" id="lupta"]
+[ext_resource type="AudioStream" path="res://sunete/usa_scartait.ogg" id="usa_scartait"]
+[ext_resource type="AudioStream" path="res://sunete/usa_inchisa.ogg" id="usa_inchisa"]
+[ext_resource type="AudioStream" path="res://sunete/pas_lemn_1.ogg" id="pas1"]
+[ext_resource type="AudioStream" path="res://sunete/pas_lemn_2.ogg" id="pas2"]
+
+[sub_resource type="Environment" id="mediu"]
+background_mode = 1
+background_color = Color(0, 0, 0, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.32, 0.12, 0.16, 1)
+ambient_light_energy = 0.16
+reflected_light_source = 1
+fog_enabled = true
+fog_light_color = Color(0.03, 0.008, 0.014, 1)
+fog_density = 0.028
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.028
+volumetric_fog_albedo = Color(0.9, 0.85, 0.9, 1)
+volumetric_fog_length = 30.0
+
+[sub_resource type="BoxShape3D" id="forma_usa"]
+size = Vector3(1, 2.18, 0.05)
+
+[sub_resource type="BoxShape3D" id="forma_ring"]
+size = Vector3(8.2, 1, 8.2)
+
+[node name="Club" type="Node3D"]
+
+[node name="Mediu" type="WorldEnvironment" parent="."]
+environment = SubResource("mediu")
+
+[node name="Acustica" type="Node" parent="."]
+script = ExtResource("acustica")
+marime_camera = 0.72
+amortizare = 0.6
+ecou = 0.16
+
+[node name="Sala" parent="." instance=ExtResource("club")]
+script = ExtResource("model")
+material = ExtResource("mat")
+stralucitoare = PackedStringArray("Lumini")
+stralucire = 1.6
+materiale = {
+"PereteNegru": ExtResource("mat_negru")
+}
+coliziune = 3
+
+[node name="Jucator" parent="." instance=ExtResource("jucator")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.25, 8.9)
+suprafata_implicita = "beton"
+
+[node name="SosireUsa" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.25, 8.9)
+script = ExtResource("sosire")
+
+[node name="UsaIesire" type="StaticBody3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.5, 4.2, 10.04)
+script = ExtResource("usa_scena")
+indiciu = "[E] Go outside"
+scena = "res://scenes/casa_lexy.tscn"
+titlu = ""
+sosire = "SosireClub"
+sunet_usa = ExtResource("usa_scartait")
+sunete_tranzitie = Array[AudioStream]([ExtResource("pas1"), ExtResource("pas2"), ExtResource("usa_inchisa")])
+
+[node name="Model" parent="UsaIesire" instance=ExtResource("usa")]
+script = ExtResource("model")
+material = ExtResource("mat")
+sticla = "Geam"
+
+[node name="Coliziune" type="CollisionShape3D" parent="UsaIesire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.09, 0)
+shape = SubResource("forma_usa")
+
+[node name="PanzaRing" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, -4.5)
+script = ExtResource("zona")
+
+[node name="Coliziune" type="CollisionShape3D" parent="PanzaRing"]
+shape = SubResource("forma_ring")
+
+[node name="Muzica" type="Node" parent="."]
+script = ExtResource("muzica")
+
+[node name="Lumini" type="Node3D" parent="." node_paths=PackedStringArray("muzica", "sala")]
+script = ExtResource("lumini")
+muzica = NodePath("../Muzica")
+sala = NodePath("../Sala")
+
+[node name="Multime" type="Node3D" parent="." node_paths=PackedStringArray("muzica")]
+script = ExtResource("multime")
+muzica = NodePath("../Muzica")
+
+[node name="LuptaKing" type="Node3D" parent="." node_paths=PackedStringArray("muzica", "lumini", "multime", "sala", "mediu")]
+script = ExtResource("lupta")
+muzica = NodePath("../Muzica")
+lumini = NodePath("../Lumini")
+multime = NodePath("../Multime")
+sala = NodePath("../Sala")
+mediu = NodePath("../Mediu")
+viata_maxima = 1000.0

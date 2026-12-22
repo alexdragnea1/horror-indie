@@ -6,7 +6,8 @@ extends Node3D
 ##  - casele vecinilor, în ceață (același model ca a ei), cu ușă, alee și draperiile trase la toate geamurile
 ##    (owner 16.11: să nu se vadă înăuntru). Casa din stânga e a lui Jean: coliziune pe plasă (veranda, treptele) și
 ##    ușa `UsaJean` („Press E to knock”, apoi casa_jean.tscn); în fața ei punctul `SosireJean` (de acolo ieși, și acolo
-##    te pune Retry după ce te-a împușcat). Cea din dreapta are o cutie de coliziune pe toată casa.
+##    te pune Retry după ce te-a împușcat). Cea din dreapta (owner 22.12) e la fel, cu `UsaClub` spre club.tscn și
+##    `SosireClub`; pe lângă ea se aude basul prin pereți, iar când se deschide ușa pâlpâie roșu pe ritm.
 ## Ca să muți ceva: schimbă numerele de mai jos (z-ul gardurilor, unde e cripta) sau `saminta` (alt cimitir).
 
 @export var saminta := 13
@@ -64,17 +65,16 @@ func _ready() -> void:
 		copac.scale = Vector3.ONE * r.randf_range(0.8, 1.25)
 	# --- casele vecinilor, în ceață, cu ușă, alee și draperiile trase
 	for i in vecini.size():
-		var casa := _pune(CASA, vecini[i][0], vecini[i][1], "Geam", 3 if i == 0 else 0)
-		if i > 0:
-			# cutia care cuprinde casa: ieșea peste `Limite` și treceai prin ea (owner 10.11)
-			ColiziuneModel.pentru_nod(casa, false)
+		var casa := _pune(CASA, vecini[i][0], vecini[i][1], "Geam", 3)
 		_usa_vecin(casa, i == 0)
-		if i == 0:
-			_intuneric_jean(casa)
+		_intuneric_usa(casa, i == 0)
+		if i > 0:
+			_club_prin_pereti(casa)
 		_draperii(casa)
 		# fără draperie în geamul ușii: triunghiul e prea mic, falduri ieșeau peste el ca niște bare (owner 16.11)
 		_alee(casa)
-	_punct_sosire(_casa_jean())
+	_punct_sosire(_casa_jean(), MasaSah.SOSIRE_RETRY)
+	_punct_sosire(_case[1], SOSIRE_CLUB)
 
 
 const USA := preload("res://models/usa_lexy.glb")
@@ -84,6 +84,9 @@ const SUNETE_INTRARE: Array[AudioStream] = [preload("res://sunete/pas_lemn_1.ogg
 	preload("res://sunete/usa_inchisa.ogg")]
 ## Balamaua ușii la casa_lexy.glb (ca `UsaIntrare` din casa_lexy.tscn), în coordonatele casei.
 const BALAMA := Vector3(-0.5, 0.45, -0.1)
+## Unde ieși din club (club.tscn, `UsaIesire`).
+const SOSIRE_CLUB := "SosireClub"
+const MUZICA_CLUB_AFARA := preload("res://sunete/muzica_club_afara.ogg")
 
 
 func _casa_jean() -> Node3D:
@@ -93,18 +96,16 @@ func _casa_jean() -> Node3D:
 var _case := {}
 
 
-## Ușa (închisă) a unei case vecine. La Jean: `UsaJean` (bați, apoi intri); la cealaltă, o ușă fără nimic.
+## Ușa (închisă) a unei case vecine (`UsaJean`: bați, se deschide singură, intri): la Jean, respectiv în club.
 func _usa_vecin(casa: Node3D, a_lui_jean: bool) -> Node3D:
 	_case[_case.size()] = casa
-	var corp := (UsaJean.new() if a_lui_jean else StaticBody3D.new()) as StaticBody3D
-	corp.name = "UsaJean" if a_lui_jean else "UsaVecin"
-	if a_lui_jean:
-		var usa_jean := corp as UsaJean
-		usa_jean.scena = "res://scenes/casa_jean.tscn"
-		usa_jean.titlu = "Jean's house"
-		usa_jean.sosire = "SosireUsa"
-		usa_jean.sunet_usa = SUNET_USA
-		usa_jean.sunete_tranzitie = SUNETE_INTRARE
+	var corp := UsaJean.new()
+	corp.name = "UsaJean" if a_lui_jean else "UsaClub"
+	corp.scena = "res://scenes/casa_jean.tscn" if a_lui_jean else "res://scenes/club.tscn"
+	corp.titlu = "Jean's house" if a_lui_jean else "The Club"
+	corp.sosire = "SosireUsa"
+	corp.sunet_usa = SUNET_USA
+	corp.sunete_tranzitie = SUNETE_INTRARE
 	casa.add_child(corp)
 	corp.position = BALAMA
 	var model := USA.instantiate() as Node3D
@@ -227,10 +228,10 @@ func _alee(casa: Node3D) -> void:
 		noua.global_transform = casa.global_transform * lemn.transform
 
 
-## `SosireJean`: în fața ușii lui Jean, pe verandă, cu spatele la ușă (cu fața spre stradă).
-func _punct_sosire(casa: Node3D) -> void:
+## `SosireJean` / `SosireClub`: în fața ușii, pe verandă, cu spatele la ușă (cu fața spre stradă).
+func _punct_sosire(casa: Node3D, nume: String) -> void:
 	var p := PunctSosire.new()
-	p.name = MasaSah.SOSIRE_RETRY
+	p.name = nume
 	casa.add_child(p)
 	p.position = Vector3(0.0, 0.47, 1.1)
 	p.rotation.y = PI
@@ -303,7 +304,8 @@ const LUMANARE := preload("res://models/lumanare.glb")
 
 ## În spatele ușii lui Jean (owner 16.11): când se deschide, nu se vede interiorul casei (e casa lui Lexy), ci negru
 ## și câteva lumânări pe jos. O cutie neagră văzută dinăuntru (doar fețele din spate), fără ceață, cu o lumină mică.
-func _intuneric_jean(casa: Node3D) -> void:
+## La club (`lumanari` fals): aceeași cutie, fără lumânări; lumina roșie pe ritm o face `_club_prin_pereti`.
+func _intuneric_usa(casa: Node3D, lumanari: bool) -> void:
 	var cutie := MeshInstance3D.new()
 	cutie.name = "IntunericUsa"
 	var forma := BoxMesh.new()
@@ -319,6 +321,8 @@ func _intuneric_jean(casa: Node3D) -> void:
 	casa.add_child(cutie)
 	# fundul cutiei la 1 cm deasupra podelei casei (0,45): la aceeași înălțime se băteau texturile una prin alta
 	cutie.position = Vector3(0.0, BALAMA.y + 0.01 + 1.19, BALAMA.z - 0.08 - 0.65)
+	if not lumanari:
+		return
 	for loc in [Vector3(-0.42, 0.0, -1.18), Vector3(0.36, 0.0, -1.1), Vector3(0.08, 0.0, -1.32), Vector3(-0.15, 0.0, -0.95)]:
 		var l := LUMANARE.instantiate() as Node3D
 		l.set_script(SCRIPT_MODEL)
@@ -336,3 +340,27 @@ func _intuneric_jean(casa: Node3D) -> void:
 	lumina.set("energie", 0.7)
 	casa.add_child(lumina)
 	lumina.position = Vector3(0.0, BALAMA.y + 0.5, -1.05)
+
+
+## Casa clubului: basul se aude prin pereți (doar de aproape), iar în spatele ușii bate o lumină roșie, pe același ritm
+## (130 BPM, o bătaie pe clipire). Se văd doar când ușa se deschide.
+func _club_prin_pereti(casa: Node3D) -> void:
+	var bas := AudioStreamPlayer3D.new()
+	bas.name = "BasClub"
+	bas.stream = MUZICA_CLUB_AFARA
+	bas.bus = &"Muzica"
+	bas.unit_size = 4.0
+	bas.max_distance = 17.0
+	bas.volume_db = Sunet.VOLUM_MUZICA - 2.0
+	bas.autoplay = true
+	casa.add_child(bas)
+	bas.position = Vector3(0.0, 1.5, -2.0)
+	var lumina := OmniLight3D.new()
+	lumina.light_color = Color(1.0, 0.1, 0.08)
+	lumina.light_energy = 0.0
+	lumina.omni_range = 2.0
+	casa.add_child(lumina)
+	lumina.position = Vector3(0.0, BALAMA.y + 1.2, -1.0)
+	var t := lumina.create_tween().set_loops()
+	t.tween_property(lumina, "light_energy", 2.6, 0.03)
+	t.tween_property(lumina, "light_energy", 0.15, 60.0 / MuzicaClub.BPM_CLUB - 0.03)

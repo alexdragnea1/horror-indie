@@ -21,6 +21,7 @@ const NUME_LOCURI := {
 	"res://scenes/casa_lexy.tscn": "Lexy's place",
 	"res://scenes/casa_jean.tscn": "Jean's house",
 	"res://scenes/pivnita.tscn": "Jean's cellar",
+	"res://scenes/club.tscn": "The Club",
 	"res://scenes/conac.tscn": "Coven Headquarters",
 	"res://scenes/conac_interior.tscn": "Coven Headquarters",
 	"res://scenes/casino.tscn": "Sketchy Laundromat",
