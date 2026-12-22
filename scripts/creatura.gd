@@ -23,6 +23,8 @@ var alearga := false
 var _brate: Array[Node3D] = []
 var _picioare: Array[Node3D] = []
 var _faza := 0.0
+## 0 = stă, 1 = aleargă: poza intră și iese lin.
+var _cat := Miscare.Arc.new()
 ## Unde cad pașii într-un ciclu (0..1): două perechi, inegal, ca un galop șchiop.
 const BATAI: Array[float] = [0.0, 0.09, 0.5, 0.56]
 var _ultima_bataie: Array[float] = [-1.0, -1.0, -1.0, -1.0]
@@ -36,22 +38,27 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not alearga:
+	_cat.spre(1.0 if alearga else 0.0, delta, 9.0)
+	var c := _cat.x
+	if not alearga and c < 0.002:
 		return
-	_faza += delta * pasi_pe_secunda * PI  # un ciclu întreg = doi pași
-	var u := sin(_faza)
+	_faza += delta * pasi_pe_secunda * PI * (1.0 if alearga else c)  # un ciclu întreg = doi pași
+	# galop: membrele se aruncă repede în față și împing lung în spate, brațele puțin după picioare
+	var u := sin(_faza + 0.3 * sin(_faza))
+	var u_b := sin(_faza - 0.35 + 0.3 * sin(_faza - 0.35))
 	for i in 2:
 		var semn := 1.0 if i == 0 else -1.0
 		if _picioare[i]:
-			_picioare[i].rotation.x = deg_to_rad(amplitudine_picioare) * u * semn
+			_picioare[i].rotation = Vector3(deg_to_rad(amplitudine_picioare) * u * semn, 0.0, deg_to_rad(3.0) * semn * cos(_faza)) * c
 		if _brate[i]:
 			# brațele lungi se bălăngăne pe dos față de picioare, și puțin în lături
-			_brate[i].rotation.x = -deg_to_rad(amplitudine_brate) * u * semn - deg_to_rad(20.0)
-			_brate[i].rotation.z = deg_to_rad(8.0) * semn
-	_model.rotation.x = deg_to_rad(aplecare)
-	# saltă la fiecare pas, cu capul smucit
-	_model.position.y = absf(cos(_faza)) * 0.12
-	_model.rotation.z = sin(_faza) * deg_to_rad(6.0)
+			_brate[i].rotation = Vector3(-deg_to_rad(amplitudine_brate) * u_b * semn - deg_to_rad(20.0), 0.0,
+				deg_to_rad(8.0 + 6.0 * cos(_faza - 0.6)) * semn) * c
+	# spatele se arcuiește la fiecare pas (de două ori pe ciclu), umerii se răsucesc după brațe
+	_model.rotation = Vector3(deg_to_rad(aplecare) + sin(_faza * 2.0 + 0.4) * 0.07, sin(_faza - 0.2) * 0.09, sin(_faza) * deg_to_rad(6.0)) * c
+	_model.position.y = (0.5 + 0.5 * cos(_faza * 2.0)) * 0.12 * c
+	if not alearga:
+		return
 	# pașii: nu un mers normal, ci un galop șchiop, pe patru „picioare” (tălpile și pumnii),
 	# în perechi apropiate — ta-tam ... ta-tam — grei, umezi, cu încheieturi care pocnesc
 	var ciclu := _faza / TAU

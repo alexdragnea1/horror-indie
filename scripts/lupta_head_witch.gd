@@ -645,7 +645,9 @@ func _atac_matura() -> void:
 		if get_tree().paused:
 			continue
 		t += get_process_delta_time()
-		var k := minf(t / durata, 1.0)
+		# prinde viteza în prima zecime și frânează în ultima (nu pornește și nu se oprește într-un cadru)
+		var u := minf(t / durata, 1.0)
+		var k := _zbor_neted(u)
 		_sefa.global_position = start.lerp(capat, k)
 		_aseaza_matura()
 		var d := Vector2(j.global_position.x - _sefa.global_position.x, j.global_position.z - _sefa.global_position.z).length()
@@ -664,6 +666,16 @@ func _atac_matura() -> void:
 	create_tween().tween_property(_sefa, "plutire", 0.8 if _faza_doi else 0.5, 0.4)
 	_sefa.ridica_mana(0.0, 0.5, 0.0)
 	_sefa.ridica_toiagul(0.0, 0.5)
+
+
+## 0..1 → 0..1 cu viteză constantă la mijloc, care crește în primele 12% și scade în ultimele 12%.
+func _zbor_neted(u: float) -> float:
+	const C := 0.12
+	if u < C:
+		return u * u / (2.0 * C) / (1.0 - C)
+	if u > 1.0 - C:
+		return 1.0 - (1.0 - u) * (1.0 - u) / (2.0 * C) / (1.0 - C)
+	return (u - C * 0.5) / (1.0 - C)
 
 
 func _aseaza_matura() -> void:

@@ -23,6 +23,9 @@ var _brat_d: Node3D
 var _brat_s: Node3D
 var _timp := randf() * 10.0
 var _privire := Vector3.ZERO
+var _cap_x := Miscare.Arc.new()
+var _cap_y := Miscare.Arc.new()
+var _umeri := Miscare.ArcV.new()
 var _raza: MeshInstance3D
 var _raza_spre := Vector3.ZERO
 
@@ -55,12 +58,18 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_timp += delta
 	# se leagănă încet, ca într-un descântec
-	_model.rotation.z = sin(_timp * 1.1) * 0.03
-	_model.rotation.x = sin(_timp * 0.8 + 1.0) * 0.02
+	var d := clampf(-_brat_d.rotation.x, -0.5, 2.5)
+	var s := clampf(-_brat_s.rotation.x, -0.5, 2.5)
+	# umărul care aruncă merge înainte, spatele se lasă după brațe
+	_umeri.spre(Vector3(-(d + s) * 0.03 + 0.03 * d, (d - s) * 0.1, 0.0), delta, 9.0)
+	_model.rotation = Vector3(sin(_timp * 0.8 + 1.0) * 0.02, sin(_timp * 0.47) * 0.03, sin(_timp * 1.1) * 0.03) + _umeri.x
+	Miscare.strat(_brat_d, Vector3(sin(_timp * 1.1 + 0.7) * 0.03, 0.0, sin(_timp * 0.9) * 0.02 - 0.02))
+	Miscare.strat(_brat_s, Vector3(sin(_timp * 1.1 + 1.6) * 0.03, 0.0, sin(_timp * 0.9 + 2.0) * 0.02 + 0.02))
 	if _privire != Vector3.ZERO:
 		var local: Vector3 = (_cap.get_parent() as Node3D).to_local(_privire) - _cap.position
-		_cap.rotation.y = lerp_angle(_cap.rotation.y, clampf(atan2(local.x, local.z), -0.9, 0.9), delta * 3.0)
-		_cap.rotation.x = lerp_angle(_cap.rotation.x, clampf(-atan2(local.y, Vector2(local.x, local.z).length()), -0.6, 0.6), delta * 3.0)
+		_cap_y.spre(clampf(atan2(local.x, local.z), -0.9, 0.9) + Miscare.leagan(_timp, 5.0) * 0.03, delta, 6.5)
+		_cap_x.spre(clampf(-atan2(local.y, Vector2(local.x, local.z).length()), -0.6, 0.6) + Miscare.leagan(_timp, 7.0) * 0.02, delta, 6.5)
+		_cap.rotation = Vector3(_cap_x.x, _cap_y.x, clampf(-_cap_y.v * 0.05, -0.12, 0.12))
 	if _raza:
 		_aseaza_raza()
 
@@ -85,31 +94,33 @@ func apare() -> void:
 
 ## Ridică brațul drept spre `tinta` și aruncă o vrajă de felul lui (sau `fel_vraja`). Întoarce vraja (după ce a plecat).
 func arunca(tinta: Vector3, marime := 0.9, durata := 1.3, fel_vraja := "") -> VrajaAtac:
-	var t := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(_brat_d, "rotation:x", -1.75, 0.3)
+	var t := create_tween()
+	# trage puțin înapoi, apoi aruncă: brațul ajunge sus cu viteză
+	Miscare.pas(t, _brat_d, "rotation:x", 0.35, 0.12)
+	Miscare.pas(t, _brat_d, "rotation:x", -1.75, 0.18, Miscare.LOVITURA)
 	await t.finished
 	var de_la := _brat_d.to_global(MANA_DREAPTA)
 	var vraja := VrajaAtac.trage(self, de_la, tinta, fel_vraja if fel_vraja != "" else FELURI[fel % FELURI.size()], marime, durata, randf_range(1.0, 3.0))
 	# reculul, apoi brațul coboară
-	t = create_tween().set_trans(Tween.TRANS_SINE)
-	t.tween_property(_brat_d, "rotation:x", -1.3, 0.12)
-	t.tween_property(_brat_d, "rotation:x", -0.2, 0.7)
+	t = create_tween()
+	Miscare.pas(t, _brat_d, "rotation:x", -1.45, 0.3)
+	Miscare.pas(t, _brat_d, "rotation:x", -0.2, 0.8)
 	return vraja
 
 
 ## Ambele brațe sus, spre `punct`, și o rază de energie din mâini până acolo (vraja mare a Warlock-ului). `oprit` = le lasă jos.
 func canalizeaza(punct: Vector3, culoare := Color(0.95, 0.2, 0.15), oprit := false) -> void:
-	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	var t := create_tween().set_parallel()
 	if oprit:
-		t.tween_property(_brat_d, "rotation", Vector3.ZERO, 0.6)
-		t.tween_property(_brat_s, "rotation", Vector3.ZERO, 0.6)
+		Miscare.pas(t, _brat_d, "rotation", Vector3.ZERO, 0.7)
+		Miscare.pas(t, _brat_s, "rotation", Vector3.ZERO, 0.7)
 		if _raza:
 			_raza.queue_free()
 			_raza = null
 		return
 	_privire = punct
-	t.tween_property(_brat_d, "rotation", Vector3(-2.5, 0.0, 0.15), 0.8)
-	t.tween_property(_brat_s, "rotation", Vector3(-2.5, 0.0, -0.15), 0.8)
+	Miscare.pas(t, _brat_d, "rotation", Vector3(-2.5, 0.0, 0.15), 0.8, Miscare.ARC)
+	Miscare.pas(t, _brat_s, "rotation", Vector3(-2.5, 0.0, -0.15), 0.8, Miscare.ARC)
 	await t.finished
 	_raza_spre = punct
 	var mesh := CylinderMesh.new()

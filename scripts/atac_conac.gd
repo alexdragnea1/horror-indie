@@ -892,9 +892,7 @@ func _trage_aparatoare(model: Node3D, tinta: Vector3, scut: MeshInstance3D) -> v
 		return
 	var brat := model.get_node_or_null("BratDrept") as Node3D
 	if brat:
-		var t := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		t.tween_property(brat, "rotation:x", -1.6, 0.25)
-		await t.finished
+		await Miscare.du(brat, "rotation:x", -1.6, 0.25, Miscare.ARC).finished
 	var de_la := brat.to_global(Vector3(0.0, -0.55, 0.06)) if brat else model.global_position + Vector3.UP * 1.3
 	var v := VrajaAtac.trage(self, de_la, tinta, "verde", 0.9, 1.4, 2.0, false)
 	v.lovit.connect(func(_p: Vector3) -> void:
@@ -905,7 +903,7 @@ func _trage_aparatoare(model: Node3D, tinta: Vector3, scut: MeshInstance3D) -> v
 		t.tween_method(func(x: float) -> void: mat.set_shader_parameter("lovit", x), 1.0, 0.0, 0.5)
 		t.parallel().tween_method(func(x: float) -> void: mat.set_shader_parameter("putere", x), 1.0, 0.25, 0.8))
 	if brat:
-		create_tween().set_trans(Tween.TRANS_SINE).tween_property(brat, "rotation:x", -0.8, 0.6)
+		Miscare.du(brat, "rotation:x", -0.8, 0.6)
 
 
 ## Vraja armatei o nimerește: zboară pe spate ca o păpușă de cârpă.

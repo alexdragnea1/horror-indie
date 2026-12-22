@@ -19,6 +19,7 @@ var demon := false
 var aripi := 1.0
 
 var _contur: OmniLight3D
+var _faza_aripi := 0.0
 var _aripa_d: Node3D
 var _aripa_s: Node3D
 var _repaus_aripa_d := Vector3.ZERO
@@ -103,10 +104,13 @@ func _process(delta: float) -> void:
 	super(delta)
 	if _aripa_d:
 		# aripile bat încet (mai repede la furie); strânse = lipite de spate
-		var bataie := sin(_timp * (1.4 + furie * 1.6)) * 0.22 * aripi
+		_faza_aripi += delta * (1.4 + furie * 1.6)
+		# în jos mai repede decât în sus, cu o mică întârziere spre vârf (rotația pe Y)
+		var bataie := sin(_faza_aripi + 0.35 * sin(_faza_aripi)) * 0.22 * aripi
+		var varf := sin(_faza_aripi - 0.9) * 0.09 * aripi + _viteza_lui.x.z * 0.03
 		var strans := (1.0 - aripi) * 1.1
-		_aripa_d.rotation = _repaus_aripa_d + Vector3(0.0, -strans * 0.6, bataie - strans)
-		_aripa_s.rotation = _repaus_aripa_s + Vector3(0.0, strans * 0.6, -bataie + strans)
+		_aripa_d.rotation = _repaus_aripa_d + Vector3(0.0, -strans * 0.6 - varf, bataie - strans)
+		_aripa_s.rotation = _repaus_aripa_s + Vector3(0.0, strans * 0.6 + varf, -bataie + strans)
 
 
 ## Mâna dreaptă (sus, în vârful brațului ridicat): aici își adună globurile, ca Warlock-ul în vârful toiagului.

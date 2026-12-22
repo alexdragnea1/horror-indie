@@ -4,12 +4,16 @@ extends Node3D
 ## pământului (`plutire`), runele de pe robă și cristalul toiagului pulsează, ochii ard, o lumină roșie și jar care urcă
 ## în jurul lui. Mișcările le comandă scena: `ridica_toiagul`, `ridica_mana`, `priveste`, `aparitie`, `dispari`.
 ## Fața modelului e spre +Z (îl întorci cu rotation.y).
+## Corpul are inerție: se apleacă în direcția în care plutește, brațele rămân puțin în urmă, umerii se duc după brațul ridicat,
+## capul și tresăritul sunt arcuri (Miscare). Un teleport (salt de peste `SALT` metri) nu lasă urme.
 
 const MODEL := preload("res://models/warlock.glb")
 const MATERIAL := preload("res://shaders/material_model.tres")
 const SCRIPT_MODEL := preload("res://scripts/model_ps2.gd")
 ## Mâna stângă, față de umăr (brațul atârnă; vezi warlock() în tools/blender/warlock.py).
 const MANA_STANGA := Vector3(0.05, -0.74, 0.08)
+
+const SALT := 1.2
 
 ## Cât de sus plutește (metri).
 var plutire := 0.5
@@ -25,6 +29,20 @@ var _lumina: OmniLight3D
 var _jar: CPUParticles3D
 var _timp := randf() * 10.0
 var _privire := Vector3.ZERO
+var _cap_x := Miscare.Arc.new()
+var _cap_y := Miscare.Arc.new()
+var _cap_z := Miscare.Arc.new()
+## Poza capului când nu se uită la nimeni (x = în jos).
+var _cap_poza := 0.0
+var _aplecat := Miscare.Arc.new()
+## Impulsul unei lovituri (x = pe spate, y = răsucit).
+var _lovit := Miscare.ArcV.new()
+## Viteza netezită, în coordonatele lui, și ce lasă ea în corp (inerția).
+var _viteza_lui := Miscare.ArcV.new()
+var _umeri := Miscare.ArcV.new()
+var _loc_vechi := Vector3.INF
+var _faza_puls := 0.0
+var _tremurat := 0.0
 
 
 func _ready() -> void:
@@ -72,12 +90,18 @@ func _process(delta: float) -> void:
 	_timp += delta
 	_model.position.y = plutire + sin(_timp * 1.3) * 0.07 * clampf(plutire * 2.0, 0.0, 1.0)
 	_model.rotation.z = sin(_timp * 0.7) * 0.02
-	if _aplecare != 0.0 or _tremura:
-		_model.rotation.x = _aplecare
-	if _tremura:
-		var j := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.025
-		_model.position = Vector3(j.x, _model.position.y + j.y, j.z)
-	var puls := 0.5 + 0.5 * sin(_timp * (3.0 + furie * 9.0))
+	_inertie(delta)
+	_model.rotation.x = _aplecat.spre(_aplecare, delta, 13.0) + _lovit.x.x + _viteza_lui.x.z * 0.035 + _umeri.x.x + sin(_timp * 0.9 + 1.0) * 0.012
+	_model.rotation.y = _lovit.x.y + _umeri.x.y + sin(_timp * 0.53) * 0.02
+	_model.rotation.z -= _viteza_lui.x.x * 0.04
+	# tremurul: mărunt și repede, dar un tremur, nu un zgomot
+	_tremurat = lerpf(_tremurat, 1.0 if _tremura else 0.0, 1.0 - exp(-delta * 6.0))
+	if _tremurat > 0.001:
+		_model.position.x = (sin(_timp * 47.0) + sin(_timp * 31.0)) * 0.009 * _tremurat
+		_model.position.y += (sin(_timp * 53.0) + sin(_timp * 37.0)) * 0.007 * _tremurat
+		_model.position.z = sin(_timp * 43.0 + 1.0) * 0.012 * _tremurat
+	_faza_puls += delta * (3.0 + furie * 9.0)
+	var puls := 0.5 + 0.5 * sin(_faza_puls)
 	var arde := 1.0 + furie * 2.5 + puls * (0.4 + furie) + _sclipire * 4.0
 	for nume in ["Lumini", "Cap/Ochi"]:
 		var m := _model.get_node_or_null(nume) as GeometryInstance3D
@@ -86,31 +110,53 @@ func _process(delta: float) -> void:
 	if _cristal:
 		(_cristal as GeometryInstance3D).set_instance_shader_parameter("stralucire", arde * 1.4)
 	_lumina.light_energy = (1.5 + furie * 5.0) * (0.85 + 0.15 * puls)
+	_capul(delta)
+
+
+## Cât de repede plutește (fără teleporturi) și ce face asta cu brațele și umerii.
+func _inertie(delta: float) -> void:
+	var v := Vector3.ZERO
+	if _loc_vechi != Vector3.INF and delta > 0.0 and _loc_vechi.distance_to(global_position) < SALT:
+		v = (global_basis.orthonormalized().inverse() * (global_position - _loc_vechi) / delta).limit_length(7.0)
+	_loc_vechi = global_position
+	_viteza_lui.spre(v, delta, 6.0)
+	_lovit.spre(Vector3.ZERO, delta, 14.0)
+	# umărul brațului ridicat merge înainte, spatele se lasă puțin pe spate
+	var d := clampf(-_brat_d.rotation.x, -0.5, 2.5)
+	var s := clampf(-_brat_s.rotation.x, -0.5, 2.5)
+	_umeri.spre(Vector3(-(d + s) * 0.022, (d - s) * 0.07, 0.0), delta, 7.0)
+	var trage := Vector3(_viteza_lui.x.z * 0.05, 0.0, _viteza_lui.x.x * 0.05)
+	Miscare.strat(_brat_d, trage + Vector3(sin(_timp * 1.3 + 0.6) * 0.025, 0.0, -0.02 + sin(_timp * 1.1) * 0.02))
+	Miscare.strat(_brat_s, trage + Vector3(sin(_timp * 1.3 + 1.4) * 0.03, 0.0, 0.02 + sin(_timp * 1.1 + 2.0) * 0.02))
+
+
+func _capul(delta: float) -> void:
+	var la := Vector2(_cap_poza, 0.0)
 	if _privire != Vector3.ZERO:
 		var local: Vector3 = (_cap.get_parent() as Node3D).to_local(_privire) - _cap.position
-		var unghi := atan2(local.x, local.z)
-		var sus := atan2(local.y, Vector2(local.x, local.z).length())
-		_cap.rotation.y = lerp_angle(_cap.rotation.y, clampf(unghi, -1.0, 1.0), delta * 4.0)
-		_cap.rotation.x = lerp_angle(_cap.rotation.x, clampf(-sus, -0.6, 0.6), delta * 4.0)
+		la = Vector2(clampf(-atan2(local.y, Vector2(local.x, local.z).length()), -0.6, 0.6), clampf(atan2(local.x, local.z), -1.0, 1.0))
+	_cap_x.spre(la.x + Miscare.leagan(_timp, 7.0) * 0.02, delta, 8.0)
+	_cap_y.spre(la.y + Miscare.leagan(_timp, 5.0) * 0.03, delta, 8.0)
+	_cap_z.spre(clampf(-_cap_y.v * 0.05, -0.15, 0.15) + Miscare.leagan(_timp, 9.0) * 0.03, delta, 6.0)
+	_cap.rotation = Vector3(_cap_x.x - _lovit.x.x * 0.8, _cap_y.x, _cap_z.x)
 
 
 ## Capul se întoarce spre `punct` (în lume); Vector3.ZERO = drept înainte.
 func priveste(punct: Vector3) -> void:
 	_privire = punct
+	_cap_poza = 0.0
 
 
 ## Brațul cu toiagul: `cat` radiani pe X (minus = înainte și în sus; -2,9 = toiagul drept spre cer).
 func ridica_toiagul(cat: float, durata: float) -> Tween:
-	var t := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(_brat_d, "rotation:x", cat, durata)
-	return t
+	return Miscare.du(_brat_d, "rotation:x", cat, durata, Miscare.ARC)
 
 
 ## Brațul stâng (cu ghearele): `cat` ca la toiag; `lateral` = cât îl deschide în lături (Z).
 func ridica_mana(cat: float, durata: float, lateral := 0.0) -> Tween:
-	var t := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(_brat_s, "rotation:x", cat, durata)
-	t.tween_property(_brat_s, "rotation:z", lateral, durata)
+	var t := create_tween().set_parallel()
+	Miscare.pas(t, _brat_s, "rotation:x", cat, durata, Miscare.ARC)
+	Miscare.pas(t, _brat_s, "rotation:z", lateral, durata, Miscare.ARC)
 	return t
 
 
@@ -155,11 +201,9 @@ func ascunde(durata: float) -> Tween:
 ## L-a lovit ceva: tresare (se dă puțin înapoi), runele și ochii sclipesc o clipă.
 func tresare(dinspre: Vector3, putere := 1.0) -> void:
 	var d := global_basis.inverse() * Vector3(dinspre.x, 0.0, dinspre.z).normalized()
-	_model.rotation.x = _aplecare + clampf(d.z, -1.0, 1.0) * 0.12 * putere
-	_model.rotation.y = clampf(-d.x, -1.0, 1.0) * 0.1 * putere
-	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	t.tween_property(_model, "rotation:x", _aplecare, 0.25)
-	t.tween_property(_model, "rotation:y", 0.0, 0.25)
+	# un impuls: arcul urcă la 0,12 / 0,1 rad în ~70 ms, apoi revine
+	_lovit.loveste((Vector3(clampf(d.z, -1.0, 1.0) * 0.12, clampf(-d.x, -1.0, 1.0) * 0.1, 0.0) * putere).limit_length(0.45), 14.0)
+	var t := create_tween()
 	_sclipire = 1.0
 	t.tween_property(self, "_sclipire", 0.0, 0.2)
 
@@ -171,12 +215,11 @@ func prabusire(durata: float) -> Tween:
 	t.tween_property(self, "plutire", -0.3, durata)
 	t.tween_property(self, "_aplecare", 0.45, durata)
 	t.tween_property(self, "furie", 0.0, durata)
-	t.tween_property(_brat_d, "rotation:x", 0.35, durata)
-	t.tween_property(_brat_d, "rotation:z", 0.15, durata)
-	t.tween_property(_brat_s, "rotation:x", 0.1, durata)
-	t.tween_property(_brat_s, "rotation:z", 0.0, durata)
-	t.tween_property(_cap, "rotation:x", 0.5, durata)
-	t.tween_property(_cap, "rotation:y", 0.0, durata)
+	Miscare.pas(t, _brat_d, "rotation", Vector3(0.35, 0.0, 0.15), durata, Miscare.ARC)
+	Miscare.pas(t, _brat_s, "rotation", Vector3(0.1, 0.0, 0.0), durata, Miscare.ARC)
+	_cap_poza = 0.5
+	# izbitura de pământ
+	t.chain().tween_callback(func() -> void: _lovit.loveste(Vector3(0.06, 0.0, 0.0), 14.0))
 	return t
 
 
@@ -187,10 +230,9 @@ func smuls(durata: float) -> Tween:
 	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_property(self, "plutire", 0.7, durata)
 	t.tween_property(self, "_aplecare", -0.25, durata)
-	t.tween_property(_brat_d, "rotation:z", -1.1, durata)
-	t.tween_property(_brat_d, "rotation:x", -0.4, durata)
-	t.tween_property(_brat_s, "rotation:z", 1.1, durata)
-	t.tween_property(_brat_s, "rotation:x", -0.4, durata)
-	t.tween_property(_cap, "rotation:x", -0.55, durata)
+	Miscare.pas(t, _brat_d, "rotation", Vector3(-0.4, 0.0, -1.1), durata)
+	Miscare.pas(t, _brat_s, "rotation", Vector3(-0.4, 0.0, 1.1), durata)
+	_privire = Vector3.ZERO
+	_cap_poza = -0.55
 	t.tween_property(self, "furie", 1.0, durata * 0.6)
 	return t

@@ -38,17 +38,31 @@ var _garda := {}
 ## Unde e mănușa acum și cine o mișcă (un pumn are prioritate față de gardă).
 var _mana := {}
 var _ocupat := {"D": false, "S": false}
-var _tw := {}
+## Rămâne la capătul drumului (brațul armat, brațele în lături), nu se întoarce singur în gardă.
+var _tine := {"D": false, "S": false}
+## Drumul fiecărei mănuși și al trunchiului (Miscare.Drum: un pumn nou pleacă din viteza celui vechi).
+var _drumuri := {}
+var _r_rasucire := Miscare.Drum.new()
+var _r_ghemuit := Miscare.Drum.new()
+var _r_aplecare := Miscare.Drum.new()
 var _coroana: Node3D
 var _mantia: Node3D
 var _faza := 0.0
 var _mers := 0.0
+var _mers_arc := Miscare.Arc.new()
 var _rasucire := 0.0
 var _ghemuit := 0.0
 var _inaltime := 0.0
 var _culcat := 0.0
 var _corp_loc := Vector3.ZERO
-var _smucit := Vector3.ZERO
+var _ameteala := 0.0
+var _obosit := 0.0
+var _faza_aer := 0.0
+var _smucit := Miscare.ArcV.new()
+var _garda_arc := {}
+var _axa := {"D": Vector3.ZERO, "S": Vector3.ZERO}
+var _viteza_l := Miscare.Arc.new()
+var _salt_tw: Tween
 
 
 func _ready() -> void:
@@ -74,7 +88,8 @@ func _ready() -> void:
 		_v2[l] = (_manusa[l] as Node3D).position
 		_garda[l] = (_brat[l] as Node3D).position + (_v1[l] as Vector3) + (_v2[l] as Vector3)
 		_mana[l] = _garda[l]
-		_tw[l] = null
+		_drumuri[l] = Miscare.Drum.new(_garda[l])
+		_garda_arc[l] = Miscare.ArcV.new(_garda[l])
 	_brat_d = _brat["D"]
 	_brat_s = _brat["S"]
 	_lumina = OmniLight3D.new()
@@ -106,20 +121,31 @@ func ascunde_mantia() -> void:
 func _process(delta: float) -> void:
 	_timp += delta
 	_sclipiri()
-	_mers = lerpf(_mers, clampf(viteza / 4.5, 0.0, 1.35) if not mort else 0.0, 1.0 - exp(-delta * 9.0))
+	_rasucire = _r_rasucire.spre(delta).x
+	_ghemuit = _r_ghemuit.spre(delta).x
+	_aplecare = _r_aplecare.spre(delta).x
+	_smucit.spre(Vector3.ZERO, delta, 15.0)
+	_mers = _mers_arc.spre(clampf(viteza / 4.5, 0.0, 1.35) if not mort else 0.0, delta, 13.0)
+	var mers := maxf(_viteza_l.spre(viteza, delta, 20.0), 0.0)
 	var lung := lerpf(1.15, 2.7, clampf(_mers, 0.0, 1.0))  # metri la doi pași
 	var inainte := sin(_faza)
-	_faza = fposmod(_faza + viteza / lung * TAU * delta, TAU * 64.0)
+	_faza = fposmod(_faza + mers / lung * TAU * delta, TAU * 64.0)
 	if viteza > 0.3 and signf(sin(_faza)) != signf(inainte) and not mort:
 		pas.emit()
 	_picioarele()
 	# trunchiul: aplecat la fugă, clătinat când e amețit, umflat când gâfâie
-	var respira := sin(_timp * (2.2 + obosit * 5.0)) * (0.012 + obosit * 0.05)
-	var leagan := sin(_timp * 3.1) * 0.22 * ameteala
+	_ameteala = lerpf(_ameteala, ameteala, 1.0 - exp(-delta * 8.0))
+	_obosit = lerpf(_obosit, obosit, 1.0 - exp(-delta * 6.0))
+	_faza_aer += delta * (2.2 + _obosit * 5.0)
+	var leagan := sin(_timp * 3.1) * 0.22 * _ameteala
+	var respira := sin(_faza_aer) * (0.012 + _obosit * 0.05)
 	var fuga := clampf(_mers, 0.0, 1.2)
-	_corp.rotation = Vector3(_aplecare + 0.06 + fuga * 0.24 + obosit * 0.3 + respira + _smucit.x + absf(leagan) * 0.5,
-		_rasucire + sin(_faza) * 0.16 * fuga, leagan + _smucit.z)
-	_corp.position = _corp_loc + Vector3(sin(_timp * 3.1) * 0.05 * ameteala, -_ghemuit + absf(cos(_faza)) * 0.05 * fuga, 0.0)
+	# jocul de glezne: pe loc saltă ușor de pe un picior pe altul
+	var salta := (1.0 - clampf(_mers * 3.0, 0.0, 1.0)) * (1.0 - _obosit) * (1.0 - _ameteala) * (0.0 if mort else 1.0)
+	_corp.rotation = Vector3(_aplecare + 0.06 + fuga * 0.24 + _obosit * 0.3 + respira + _smucit.x.x + leagan * leagan * 1.6,
+		_rasucire + sin(_faza) * 0.16 * fuga + sin(_timp * 2.6) * 0.035 * salta, leagan + _smucit.x.z + sin(_timp * 2.6) * 0.018 * salta)
+	_corp.position = _corp_loc + Vector3(sin(_timp * 3.1) * 0.05 * _ameteala + sin(_timp * 2.6) * 0.02 * salta,
+		-_ghemuit + (0.5 + 0.5 * cos(_faza * 2.0)) * 0.05 * fuga + sin(_timp * 5.2) * 0.008 * salta, 0.0)
 	_bratele(delta)
 	_model.position.y = plutire + _inaltime + _culcat * 0.24
 	_model.rotation.x = -_culcat * PI * 0.49
@@ -134,7 +160,7 @@ func _picioarele() -> void:
 		var u := _faza + (0.0 if l == "D" else PI)
 		var stat := (0.2 if l == "S" else -0.16) * (1.0 - clampf(k * 2.0, 0.0, 1.0)) * (1.0 - _culcat)
 		var sold := a + stat + sin(u) * 0.72 * k
-		var genunchi := 2.0 * a + maxf(cos(u), 0.0) * 1.35 * k + maxf(-stat, 0.0) * 0.5
+		var genunchi := 2.0 * a + maxf(cos(u), 0.0) * maxf(cos(u), 0.0) * 1.45 * k + maxf(-stat, 0.0) * 0.5
 		(_coapsa[l] as Node3D).rotation = Vector3(-sold, 0.0, (0.1 if l == "S" else -0.1) * (1.0 - k * 0.6) + (0.12 if l == "S" else -0.12) * _culcat)
 		(_gamba[l] as Node3D).rotation.x = genunchi
 		(_coapsa[l] as Node3D).position.y = SOLD - _ghemuit * 0.98 - 0.02
@@ -142,17 +168,28 @@ func _picioarele() -> void:
 
 func _bratele(delta: float) -> void:
 	for l in ["D", "S"]:
-		if not _ocupat[l]:
+		var drum: Miscare.Drum = _drumuri[l]
+		var garda: Miscare.ArcV = _garda_arc[l]
+		if _ocupat[l]:
+			_mana[l] = drum.spre(delta)
+			garda.x = drum.x
+			garda.v = drum.v
+			if not drum.merge() and not _tine[l]:
+				_ocupat[l] = false
+		else:
 			var s := -1.0 if l == "D" else 1.0
 			var t: Vector3 = _garda[l]
 			# jocul de brațe: garda tremură pe pas, la fugă pompează, obosit sau amețit cade
 			t.y += sin(_timp * 5.0 + s) * 0.018
+			t.z += sin(_timp * 2.6 + s) * 0.015
 			var f := clampf(_mers - 0.35, 0.0, 1.0)
 			t += Vector3(0.06 * s, -0.2, -0.05 - sin(_faza) * 0.3 * s * -1.0) * f
-			t = t.lerp(Vector3(0.36 * s, 0.02, 0.2), clampf(obosit * 0.85 + ameteala, 0.0, 1.0))
+			t = t.lerp(Vector3(0.36 * s, 0.02, 0.2), clampf(_obosit * 0.85 + _ameteala, 0.0, 1.0))
 			if mort:
 				t = Vector3(0.62 * s, 0.4, -0.02)
-			_mana[l] = (_mana[l] as Vector3).lerp(t, 1.0 - exp(-delta * 11.0))
+			_mana[l] = garda.spre(t, delta, 15.0)
+			drum.x = garda.x
+			drum.v = garda.v
 		_ik(l, _mana[l])
 
 
@@ -164,11 +201,17 @@ func _ik(l: String, tinta: Vector3) -> void:
 	var t := tinta - brat.position
 	var l1 := v1.length()
 	var l2 := v2.length()
-	var d := clampf(t.length(), absf(l1 - l2) + 0.02, l1 + l2 - 0.004)
+	var d := maxf(Miscare.intins(t.length(), l1 + l2 - 0.003), absf(l1 - l2) + 0.02)
 	var dir := t.normalized() if t.length() > 0.001 else Vector3.FORWARD
 	var unghi := acos(clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0))
-	var axa := dir.cross(Vector3(-0.55 if l == "D" else 0.55, -1.0, -0.25))
-	axa = axa.normalized() if axa.length() > 0.001 else Vector3.RIGHT
+	# axa cotului se mută lin (când mănușa trece prin dreptul cotului, altfel el s-ar răsturna într-un cadru)
+	var noua := dir.cross(Vector3(-0.55 if l == "D" else 0.55, -1.0, -0.25))
+	var veche: Vector3 = _axa[l]
+	var axa := noua.normalized() if noua.length() > 0.001 else Vector3.RIGHT
+	if veche != Vector3.ZERO:
+		axa = Miscare.axa_lina(veche, axa, dir, (1.0 - exp(-get_process_delta_time() * 28.0)) * clampf(noua.length() * 1.5, 0.1, 1.0))
+	_axa[l] = axa
+	axa = (axa - dir * axa.dot(dir)).normalized()
 	var u := dir.rotated(axa, unghi)
 	var f := (dir * d - u * l1).normalized()
 	var r1 := Basis(Quaternion(v1.normalized(), u))
@@ -177,13 +220,14 @@ func _ik(l: String, tinta: Vector3) -> void:
 
 
 func _capul(delta: float) -> void:
-	var dorit := Vector2(0.12 * obosit + 0.25 * ameteala, 0.0)
+	var dorit := Vector2(0.12 * _obosit + 0.25 * _ameteala, 0.0)
 	if _privire != Vector3.ZERO and not mort and ameteala < 0.5:
 		var local := _corp.to_local(_privire) - _cap.position
 		dorit = Vector2(clampf(-atan2(local.y, Vector2(local.x, local.z).length()), -0.5, 0.5), clampf(atan2(local.x, local.z), -1.0, 1.0))
-	_cap.rotation.x = lerp_angle(_cap.rotation.x, dorit.x, 1.0 - exp(-delta * 7.0))
-	_cap.rotation.y = lerp_angle(_cap.rotation.y, dorit.y, 1.0 - exp(-delta * 7.0))
-	_cap.rotation.z = sin(_timp * 4.2) * 0.3 * ameteala
+	_cap_x.spre(dorit.x, delta, 12.0)
+	_cap_y.spre(dorit.y, delta, 12.0)
+	_cap_z.spre(sin(_timp * 4.2) * 0.3 * _ameteala - _smucit.x.z * 1.4 + clampf(-_cap_y.v * 0.03, -0.1, 0.1), delta, 14.0)
+	_cap.rotation = Vector3(_cap_x.x + _smucit.x.x * 1.2, _cap_y.x, _cap_z.x)
 
 
 func _sclipiri() -> void:
@@ -198,87 +242,62 @@ func _sclipiri() -> void:
 # Loviturile
 # ---------------------------------------------------------------------------------------------------------------
 
-func _muta_mana(l: String) -> Tween:
-	if _tw[l]:
-		(_tw[l] as Tween).kill()
+## Duce mănușa `l` pe `drum` ([punct, durată, fel], ...), din poziția și viteza ei de acum. `tine` = rămâne acolo.
+func _drum(l: String, drum: Array, tine := false) -> void:
 	_ocupat[l] = true
-	_tw[l] = create_tween()
-	return _tw[l]
-
-
-func _spre(t: Tween, l: String, unde: Vector3, durata: float, trans := Tween.TRANS_QUAD, usor := Tween.EASE_OUT) -> void:
-	t.tween_method(func(v: Vector3) -> void: _mana[l] = v, _mana[l], unde, durata).set_trans(trans).set_ease(usor)
-
-
-## Duce mănușa `l` la fiecare punct din `drum` ([punct, durată]), apoi o lasă înapoi în gardă.
-func _drum(l: String, drum: Array) -> Tween:
-	var t := _muta_mana(l)
-	var de_la: Vector3 = _mana[l]
-	for d in drum:
-		t.tween_method(func(v: Vector3) -> void: _mana[l] = v, de_la, d[0], d[1]).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		de_la = d[0]
-	t.tween_callback(func() -> void: _ocupat[l] = false)
-	return t
+	_tine[l] = tine
+	(_drumuri[l] as Miscare.Drum).porneste(drum)
 
 
 ## Pumn scurt cu `l`: `armare` s trage înapoi (de aici știi că vine), apoi pleacă drept înainte în 0,09 s.
 func pumn(l: String, armare: float) -> void:
 	var s := -1.0 if l == "D" else 1.0
-	_drum(l, [[Vector3(0.36 * s, 0.4, 0.05), armare], [Vector3(-0.04 * s, 0.56, 0.95), 0.09], [Vector3(-0.02 * s, 0.54, 0.8), 0.1]])
-	var t := create_tween().set_trans(Tween.TRANS_QUAD)
-	t.tween_property(self, "_rasucire", 0.5 * s * -1.0, armare)
-	t.tween_property(self, "_rasucire", 0.55 * s, 0.09)
-	t.tween_property(self, "_rasucire", 0.0, 0.3)
+	_drum(l, [[Vector3(0.38 * s, 0.36, 0.17), armare], [Vector3(-0.04 * s, 0.56, 0.95), 0.09, Miscare.LOVITURA], [Vector3(-0.02 * s, 0.54, 0.8), 0.12]])
+	_r_rasucire.unu([[-0.5 * s, armare], [0.55 * s, 0.09, Miscare.LOVITURA], [0.0, 0.42]])
+	_r_aplecare.unu([[-0.05, armare], [0.12, 0.09, Miscare.LOVITURA], [0.0, 0.42]])
 
 
 ## Lovitura grea, partea 1: brațul drept tras mult în spate, genunchii îndoiți, mănușile se aprind.
 func incarca(durata: float) -> void:
-	var t := _muta_mana("D")
-	_spre(t, "D", Vector3(-0.62, 0.5, -0.3), durata)
-	var c := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	c.tween_property(self, "_rasucire", -0.8, durata)
-	c.tween_property(self, "_ghemuit", 0.14, durata)
+	_drum("D", [[Vector3(-0.62, 0.5, -0.3), durata]], true)
+	_r_rasucire.unu([[-0.8, durata]])
+	_r_ghemuit.unu([[0.14, durata]])
+	var c := create_tween()
 	c.tween_property(self, "aprins", 1.0, durata * 0.7)
 
 
 ## Partea 2: tot corpul după pumn.
 func loveste_greu() -> void:
-	_drum("D", [[Vector3(0.05, 0.62, 0.98), 0.12], [Vector3(0.4, 0.4, 0.6), 0.2]])
-	var c := create_tween().set_trans(Tween.TRANS_QUAD)
-	c.tween_property(self, "_rasucire", 0.9, 0.12)
-	c.parallel().tween_property(self, "_aplecare", 0.35, 0.12)
-	c.tween_interval(0.2)
-	c.tween_property(self, "_rasucire", 0.0, 0.35)
-	c.parallel().tween_property(self, "_aplecare", 0.0, 0.35)
-	c.parallel().tween_property(self, "_ghemuit", 0.0, 0.35)
-	c.parallel().tween_property(self, "aprins", 0.0, 0.3)
+	_drum("D", [[Vector3(0.05, 0.62, 0.98), 0.12, Miscare.LOVITURA, Vector3(-0.32, 0.0, 0.12)], [Vector3(0.4, 0.4, 0.6), 0.26]])
+	_r_rasucire.unu([[0.9, 0.12, Miscare.LOVITURA], [0.98, 0.2], [0.0, 0.5]])
+	_r_aplecare.unu([[0.35, 0.12, Miscare.LOVITURA], [0.38, 0.2], [0.0, 0.45]])
+	_r_ghemuit.unu([[0.14, 0.32], [0.0, 0.4]])
+	var c := create_tween()
+	c.tween_property(self, "aprins", 0.0, 0.3).set_delay(0.32)
 
 
 ## Brațul întins în lateral (fuga din corzi).
 func brat_intins(da: bool) -> void:
 	if da:
-		_spre(_muta_mana("D"), "D", Vector3(-0.85, 0.52, 0.42), 0.18)
+		_drum("D", [[Vector3(-0.85, 0.52, 0.42), 0.2]], true)
 	else:
 		_drum("D", [[_garda["D"], 0.25]])
 
 
 ## Sare: se ghemuiește `ghemuit` s, zboară `zbor` s, aterizează cu amândouă mănușile în pânză.
 func salt(ghemuit: float, zbor: float) -> void:
-	var c := create_tween().set_trans(Tween.TRANS_QUAD)
-	c.tween_property(self, "_ghemuit", 0.32, ghemuit).set_ease(Tween.EASE_OUT)
-	c.parallel().tween_property(self, "aprins", 1.0, ghemuit)
-	c.tween_property(self, "_inaltime", 1.9, zbor * 0.5).set_ease(Tween.EASE_OUT)
-	c.parallel().tween_property(self, "_ghemuit", 0.1, zbor * 0.3)
-	c.tween_property(self, "_inaltime", 0.0, zbor * 0.5).set_ease(Tween.EASE_IN)
-	c.tween_property(self, "_ghemuit", 0.34, 0.06)
-	c.parallel().tween_property(self, "_aplecare", 0.7, 0.06)
-	c.tween_interval(0.35)
-	c.tween_property(self, "_ghemuit", 0.0, 0.4)
-	c.parallel().tween_property(self, "_aplecare", 0.0, 0.4)
-	c.parallel().tween_property(self, "aprins", 0.0, 0.4)
+	var c := create_tween()
+	_salt_tw = c
+	c.tween_property(self, "aprins", 1.0, ghemuit)
+	# în aer: o parabolă adevărată (urcă încetinind, cade accelerând)
+	c.tween_method(func(v: float) -> void: _inaltime = 1.9 * 4.0 * v * (1.0 - v), 0.0, 1.0, zbor)
+	c.tween_interval(0.41)
+	c.tween_property(self, "aprins", 0.0, 0.4)
+	_r_ghemuit.unu([[0.32, ghemuit], [0.0, zbor * 0.2], [0.12, zbor * 0.8], [0.34, 0.07], [0.3, 0.34], [0.0, 0.5]])
+	_r_aplecare.unu([[0.3, ghemuit], [-0.12, zbor * 0.4], [0.25, zbor * 0.6], [0.7, 0.08], [0.62, 0.33], [0.0, 0.5]])
 	for l in ["D", "S"]:
 		var s := -1.0 if l == "D" else 1.0
-		_drum(l, [[Vector3(0.4 * s, 0.2, -0.1), ghemuit], [Vector3(0.25 * s, 1.0, 0.25), zbor * 0.6], [Vector3(0.2 * s, 0.05, 0.6), zbor * 0.4],
+		_drum(l, [[Vector3(0.44 * s, 0.13, 0.12), ghemuit], [Vector3(0.25 * s, 1.0, 0.25), zbor * 0.6, Miscare.NETED, Vector3(0.1 * s, 0.0, 0.3)], [Vector3(0.2 * s, 0.05, 0.6), zbor * 0.4, Miscare.LOVITURA, Vector3(0.0, 0.0, 0.2)],
 			[Vector3(0.2 * s, 0.02, 0.6), 0.4]])
 
 
@@ -286,7 +305,7 @@ func salt(ghemuit: float, zbor: float) -> void:
 func bate_manusile() -> void:
 	for l in ["D", "S"]:
 		var s := -1.0 if l == "D" else 1.0
-		_drum(l, [[Vector3(0.42 * s, 0.5, 0.4), 0.22], [Vector3(0.1 * s, 0.46, 0.5), 0.08], [Vector3(0.14 * s, 0.46, 0.5), 0.12]])
+		_drum(l, [[Vector3(0.42 * s, 0.5, 0.4), 0.22], [Vector3(0.1 * s, 0.46, 0.5), 0.09, Miscare.LOVITURA], [Vector3(0.14 * s, 0.46, 0.5), 0.12]])
 
 
 ## Brațele în lături, spre public (`da`), sau înapoi în gardă.
@@ -294,20 +313,23 @@ func triumf(da: bool, durata := 0.7) -> void:
 	for l in ["D", "S"]:
 		var s := -1.0 if l == "D" else 1.0
 		if da:
-			_spre(_muta_mana(l), l, Vector3(0.62 * s, 0.98, 0.12), durata)
+			_drum(l, [[Vector3(0.62 * s, 0.98, 0.12), durata]], true)
 		else:
 			_drum(l, [[_garda[l], durata]])
 
 
 ## Oprește tot ce făcea (moarte, Retry, final): garda sus, pe picioare.
 func calmeaza() -> void:
+	if _salt_tw and _salt_tw.is_valid():
+		_salt_tw.kill()
 	for l in ["D", "S"]:
-		if _tw[l]:
-			(_tw[l] as Tween).kill()
 		_ocupat[l] = false
+		_tine[l] = false
 	viteza = 0.0
 	var c := create_tween().set_parallel()
-	for v in ["_rasucire", "_ghemuit", "_aplecare", "_inaltime", "aprins", "ameteala", "obosit"]:
+	for d: Miscare.Drum in [_r_rasucire, _r_ghemuit, _r_aplecare]:
+		d.unu([[0.0, 0.3]])
+	for v in ["_inaltime", "aprins", "ameteala", "obosit"]:
 		c.tween_property(self, v, 0.0, 0.2)
 
 
@@ -335,11 +357,10 @@ func arunca_mantia() -> void:
 
 func tresare(dinspre: Vector3, putere := 1.0) -> void:
 	var d := global_basis.inverse() * Vector3(dinspre.x, 0.0, dinspre.z).normalized()
-	_smucit = Vector3(-d.z * 0.14, 0.0, d.x * 0.12) * putere
+	# un impuls în arc: 0,14 / 0,12 rad în ~65 ms, capul mai tare decât umerii
+	_smucit.loveste((Vector3(-d.z * 0.14, 0.0, d.x * 0.12) * putere).limit_length(0.45), 15.0)
 	_sclipire = 1.0
-	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	t.tween_property(self, "_smucit", Vector3.ZERO, 0.25)
-	t.tween_property(self, "_sclipire", 0.0, 0.2)
+	create_tween().tween_property(self, "_sclipire", 0.0, 0.2).set_trans(Tween.TRANS_SINE)
 
 
 ## KO: cade pe spate, lat. Coroana cade cu un sfert de secundă mai târziu (`cade_coroana`).

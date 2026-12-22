@@ -31,7 +31,13 @@ var vorbeste := false
 var _timp := 0.0
 var _furie := 0.0     # 0 = stă, 1 = răcnește: brațele în lături, capul pe spate, gura căscată
 var _aripi := 1.0     # 0 = deschise de tot, 1 = strânse pe spate
-var _lovit := 0.0     # tresăritul de la un glonț (1 → 0)
+var _lovit := 0.0     # tresăritul de la un glonț
+var _lovit_arc := Miscare.Arc.new()
+var _cap_x := Miscare.Arc.new()
+var _cap_y := Miscare.Arc.new()
+var _cap_z := Miscare.Arc.new()
+var _umeri := Miscare.Arc.new()
+var _aripi_arc := Miscare.Arc.new(1.0)
 var _agonie := 0.0    # dezintegrarea: se zbate, cu gura larg deschisă
 var _tremur := 0.0    # tremurul corpului (dezintegrare)
 var _poz_cap := Vector3.ZERO
@@ -63,6 +69,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_timp += delta
 	var respiratie := sin(_timp * 1.25)
+	_lovit = _lovit_arc.spre(0.0, delta, 13.0)
+	var stranse := _aripi_arc.spre(_aripi, delta, 11.0, 0.7)
 	# umerii și capul urcă la inspirație (trunchiul e o singură bucată cu picioarele)
 	var sus := Vector3.UP * (respiratie * 0.012)
 	_cap.position = _poz_cap + sus
@@ -79,10 +87,12 @@ func _process(delta: float) -> void:
 	var zbatere := sin(_timp * 23.0) * 0.12 + sin(_timp * 13.0) * 0.08
 	var cap_x := lerpf(spre_x, -0.6, maxf(_furie, _agonie)) - _lovit * 0.35 + zbatere * _agonie
 	var cap_y := spre_y * (1.0 - _furie) + sin(_timp * 0.6) * 0.05 + zbatere * _agonie * 0.7
-	var k := 1.0 - exp(-delta * 6.0)
-	_cap.rotation.x = lerpf(_cap.rotation.x, cap_x, k)
-	_cap.rotation.y = lerp_angle(_cap.rotation.y, cap_y, k)
-	_cap.rotation.z = lerpf(_cap.rotation.z, sin(_timp * 0.45) * 0.06 + zbatere * _agonie * 0.5, k)
+	# lovitura trece direct în cap (nu prin arcul privirii), umerii vin după cap
+	_cap_x.spre(cap_x + _lovit * 0.35, delta, 10.0)
+	_cap_y.spre(cap_y, delta, 9.0)
+	_cap_z.spre(sin(_timp * 0.45) * 0.06 + zbatere * _agonie * 0.5 - _cap_y.x * 0.08, delta, 8.0)
+	_cap.rotation = Vector3(_cap_x.x - _lovit * 0.35, _cap_y.x, _cap_z.x)
+	_umeri.spre(_cap_y.x * 0.16, delta, 4.5)
 	# falca: întredeschisă (respiră pe gură); vorbește; căscată la răcnet și în agonie
 	var gura := 0.06 + 0.03 * respiratie
 	if vorbeste:
@@ -100,13 +110,13 @@ func _process(delta: float) -> void:
 	_antebrat_d.rotation.x = cot + sin(_timp * 1.3) * 0.03
 	# aripile: pe spate (rotite spre -Z) sau deschise; bat încet
 	var bataie := sin(_timp * 0.85) * 0.07 * (1.0 - _aripi * 0.5) + _agonie * sin(_timp * 19.0) * 0.15
-	_aripa_s.rotation = Vector3(0.0, 0.95 * _aripi, bataie + 0.15 * _furie)
-	_aripa_d.rotation = Vector3(0.0, -0.95 * _aripi, -bataie - 0.15 * _furie)
+	_aripa_s.rotation = Vector3(respiratie * 0.02, 0.95 * stranse + sin(_timp * 0.85 - 0.9) * 0.03, bataie + 0.15 * _furie)
+	_aripa_d.rotation = Vector3(respiratie * 0.02, -0.95 * stranse - sin(_timp * 0.85 - 0.9) * 0.03, -bataie - 0.15 * _furie)
 	_coada.rotation = Vector3(sin(_timp * 0.5) * 0.08, sin(_timp * 0.7) * 0.3 + _agonie * sin(_timp * 15.0) * 0.3, 0.0)
 	# tot corpul: se dă pe spate când îl lovește un glonț, tremură când arde
-	_model.rotation.x = -_lovit * 0.12 - _furie * 0.06
-	_model.position.x = randf_range(-1.0, 1.0) * _tremur * 0.02
-	_model.position.z = randf_range(-1.0, 1.0) * _tremur * 0.02
+	_model.rotation = Vector3(-_lovit * 0.12 - _furie * 0.06, _umeri.x, Miscare.leagan(_timp, 2.0) * 0.012)
+	_model.position.x = (sin(_timp * 61.0) + sin(_timp * 43.0)) * 0.009 * _tremur
+	_model.position.z = (sin(_timp * 53.0 + 1.0) + sin(_timp * 37.0)) * 0.009 * _tremur
 	# ochii și pecetea mocnesc
 	var jar := stralucire_ochi * (0.85 + 0.15 * sin(_timp * 6.7) + 0.6 * _furie)
 	_ochi.set_instance_shader_parameter("stralucire", jar)
@@ -125,9 +135,9 @@ func aparitie(durata := 2.6) -> void:
 	await t.finished
 	await get_tree().create_timer(0.3, false).timeout
 	Sunet.reda(SUNET_RAGET, Sunet.VOLUM_EFECTE)  # stereo, cu ecoul camerei: 2D
-	t = create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(self, "_furie", 1.0, 0.35)
-	t.tween_property(self, "_aripi", 0.0, 0.5)
+	t = create_tween().set_parallel()
+	t.tween_property(self, "_furie", 1.0, 0.42).set_custom_interpolator(Miscare.curba(Miscare.ARC))
+	t.tween_property(self, "_aripi", 0.0, 0.4).set_custom_interpolator(Miscare.curba())
 	await get_tree().create_timer(1.6, false).timeout
 	t = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	t.tween_property(self, "_furie", 0.0, 0.9)
@@ -144,8 +154,7 @@ func mareste_furia(cat: float, durata: float) -> void:
 func impuscat(directie: Vector3, punct := Vector3.ZERO) -> void:
 	if punct == Vector3.ZERO:
 		punct = global_position + Vector3.UP * 1.5
-	_lovit = 1.0
-	create_tween().tween_property(self, "_lovit", 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_lovit_arc.loveste(1.0, 13.0)  # urcă la 1 în ~75 ms, apoi revine
 	Sunet.reda_la(SUNET_LOVIT, punct, Sunet.VOLUM_EFECTE, 0.1)
 	var sange := _particule(18, 0.6, 0.05, PackedColorArray([Color(0.3, 0.05, 0.05), Color(0.15, 0.04, 0.05, 0.0)]), false)
 	sange.direction = -directie + Vector3.UP * 0.3
