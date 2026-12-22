@@ -176,12 +176,12 @@ func _randul_lui() -> void:
 		# brațul în spate, lângă ureche, apoi înainte, repede: săgeata pleacă din mână
 		await om.du_mana("D", om.global_transform * Vector3(-0.2, 1.72, 0.05), 0.45)
 		await _asteapta(0.35)
-		om.du_mana("D", om.global_transform * Vector3(-0.12, 1.62, 0.6), 0.12)
-		await _asteapta(0.08)
+		om.du_mana("D", om.global_transform * Vector3(-0.12, 1.56, 0.62), 0.17)
+		await _asteapta(0.1)
 		var tinta := Vector2(0.0, (R_T0 + R_T1) / 2.0)
 		var unde := tinta + Vector2(randfn(0.0, precizie), randfn(0.0, precizie))
 		var de_la := om.punct_mana("D")
-		om.lasa_mana("D", 0.5)
+		_lasa_dupa_aruncare()
 		await _arunca(SAGEATA_EL, de_la, unde, 1)
 		# prim-plan pe tablă, să vezi unde a nimerit, apoi înapoi din lateral
 		_cam.fov = 34.0
@@ -196,6 +196,13 @@ func _randul_lui() -> void:
 	await _asteapta(0.4)
 	await _mergi_om(_repaus_om, 1.0)
 	await _asteapta(0.3)
+
+
+## Mâna își duce aruncarea până la capăt (urmează săgeata), abia apoi coboară.
+func _lasa_dupa_aruncare() -> void:
+	await get_tree().create_timer(0.16, false).timeout
+	if not _mort:
+		om.lasa_mana("D", 0.6)
 
 
 ## E în timpul jocului (JocBar): dacă ochești, renunți la aruncare.

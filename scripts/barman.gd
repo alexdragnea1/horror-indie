@@ -503,14 +503,8 @@ func _strange_tejgheaua(acum := false) -> void:
 
 ## Merge (alunecă, cu un mic legănat și pașii) până la `unde` (coordonatele părintelui lui `om`), întors spre `unghi`.
 func _mergi(unde: Vector3, unghi: float, durata: float) -> void:
-	var de_la := om.position
-	var unghi0 := om.rotation.y
 	var pasi := 3
-	var misca := func(v: float) -> void:
-		om.position = de_la.lerp(unde, v) + Vector3.UP * absf(sin(v * PI * pasi)) * 0.02
-		om.rotation.y = lerp_angle(unghi0, unghi, clampf(v * 1.6, 0.0, 1.0))
-	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t.tween_method(misca, 0.0, 1.0, durata)
+	var t := om.mergi(unde, unghi, durata, pasi)
 	for i in pasi:
 		Sunet.reda_la(SUNET_PASI[i % SUNET_PASI.size()], om.global_position, Sunet.VOLUM_PASI - 3.0, 0.1)
 		await get_tree().create_timer(durata / pasi, false).timeout

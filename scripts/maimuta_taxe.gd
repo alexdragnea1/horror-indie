@@ -27,6 +27,14 @@ const H := 30
 const CELULA := Vector2i(6, 4)
 const SUS := 5  # bara verde (2 px) + capul de tabel (3 px)
 const STANGA := 4  # coloana cu numerele rândurilor
+## Mâinile pe taste: ținte mutate lin în `_process` (o bătaie = o undă, nu un salt), `_scriu` 0..1 = cât de tare bat.
+const BATAI := 6.5
+var _taste := {}
+var _tasta := {}
+var _scriu := 0.0
+var _scriu_spre := 0.0
+var _faza := 0.0
+
 ## Ecranul, în coordonatele omului (privește spre +Z): centrul și mărimea (m).
 const ECRAN := Vector3(0.0, 0.95, 0.585)
 const MARIME_ECRAN := Vector2(0.3, 0.23)
@@ -60,7 +68,31 @@ func _ready() -> void:
 	_jucator = get_tree().get_first_node_in_group("jucator") as Node3D
 	om.priveste_punct = om.to_global(ECRAN)
 	_baza = {"D": om._tinta_globala("D"), "S": om._tinta_globala("S")}
+	for l in ["D", "S"]:
+		var n := Node3D.new()
+		om.add_child(n)
+		n.global_position = _baza[l]
+		_taste[l] = n
+		_tasta[l] = Miscare.ArcV.new()
+		om.du_mana(l, n, 0.4)
 	_lucreaza()
+
+
+## Degetele: fiecare mână urcă și coboară pe rând, iar sus își alege tasta următoare.
+func _process(delta: float) -> void:
+	if _taste.is_empty():
+		return
+	_scriu = lerpf(_scriu, _scriu_spre, 1.0 - exp(-delta * 7.0))
+	var inainte := _faza
+	_faza += delta * BATAI * PI * (0.85 + 0.3 * Miscare.leagan(_faza * 0.4, volum))
+	for l in ["D", "S"]:
+		var dec := 0.0 if l == "D" else PI
+		var arc: Miscare.ArcV = _tasta[l]
+		if floorf((_faza + dec) / TAU) != floorf((inainte + dec) / TAU):
+			arc.set_meta("t", Vector3(randf_range(-0.05, 0.05), 0.0, randf_range(-0.02, 0.03)))
+		var p := arc.spre((arc.get_meta("t", Vector3.ZERO) as Vector3) * _scriu_spre, delta, 16.0)
+		var sus := (0.5 + 0.5 * cos(_faza + dec)) * 0.03 * _scriu
+		(_taste[l] as Node3D).global_position = _baza[l] + om.global_basis * p + Vector3.UP * sus
 
 
 # ------------------------------------------------------------------ munca
@@ -85,33 +117,26 @@ func _lucreaza() -> void:
 func _rafala() -> void:
 	_sunet.play(randf_range(0.0, 2.5))
 	var n := randi_range(6, 18)
+	_scriu_spre = 1.0
 	for i in n:
-		var l := "D" if i % 2 == 0 else "S"
-		# o tastă: deasupra ei, apoi jos (dreapta = -X la om, în față = +Z)
-		var tasta: Vector3 = _baza[l] + om.global_basis.x * randf_range(-0.05, 0.05) + om.global_basis.z * randf_range(-0.02, 0.03)
-		om.du_mana(l, tasta + Vector3.UP * 0.035, 0.05)
-		await get_tree().create_timer(0.06, false).timeout
-		if not is_inside_tree():
-			return
-		om.du_mana(l, tasta, 0.04)
-		await get_tree().create_timer(randf_range(0.04, 0.1), false).timeout
+		await get_tree().create_timer(1.0 / BATAI, false).timeout
 		if not is_inside_tree():
 			return
 		if i % 3 == 2:
 			_scrie()
 	_sunet.stop()
 	_urmatoarea_celula()
-	om.du_mana("D", _baza["D"], 0.15)
-	await om.du_mana("S", _baza["S"], 0.15)
+	_scriu_spre = 0.0
+	await get_tree().create_timer(0.2, false).timeout
 
 
 ## Mâna dreaptă pe mouse (în dreapta tastaturii), un click (sau două), apoi înapoi pe taste.
 func _click() -> void:
 	var mouse := om.to_global(Vector3(-0.36, 0.8, 0.48))
-	await om.du_mana("D", mouse, 0.3)
+	await om.du_mana("D", mouse, 0.4)
 	for k in randi_range(1, 2):
-		await om.du_mana("D", mouse + Vector3.DOWN * 0.012, 0.05)
-		await om.du_mana("D", mouse, 0.05)
+		await om.du_mana("D", mouse + Vector3.DOWN * 0.012, 0.08)
+		await om.du_mana("D", mouse, 0.08)
 		_cursor = Vector2i(randi() % _coloane(), randi() % _randuri())
 		_deseneaza_cursor()
 		await get_tree().create_timer(0.25, false).timeout
@@ -120,7 +145,7 @@ func _click() -> void:
 	await get_tree().create_timer(randf_range(0.3, 0.9), false).timeout
 	if not is_inside_tree():
 		return
-	await om.du_mana("D", _baza["D"], 0.3)
+	await om.du_mana("D", _taste["D"], 0.4)
 
 
 func _aproape() -> bool:

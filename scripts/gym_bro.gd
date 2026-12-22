@@ -90,6 +90,5 @@ func _ciclu() -> void:
 
 
 func _bara_la(unde: Vector3, durata: float) -> void:
-	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t.tween_property(bara, "position", unde, durata)
+	var t := Miscare.du(bara, "position", unde, durata)
 	await t.finished

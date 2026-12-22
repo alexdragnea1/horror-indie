@@ -26,6 +26,7 @@ func _ready() -> void:
 
 func _ciclu() -> void:
 	var l := "D"
+	om.viata = 1.4  # se leagănă la fiecare ridicare
 	while is_inside_tree():
 		var s := -1.0 if l == "D" else 1.0
 		var tinta := Node3D.new()
@@ -34,9 +35,12 @@ func _ciclu() -> void:
 		await om.du_mana(l, tinta, randf_range(1.3, 1.7))
 		Sunet.reda_la(SUNETE_ICNET.pick_random(), om.gura(), Sunet.VOLUM_EFECTE - 14.0, 0.1, 1.35)
 		# tremură sus (1 kg!)
-		for k in 6:
-			tinta.position = Vector3(sus.x * s + randf_range(-0.012, 0.012), sus.y + randf_range(-0.015, 0.01), sus.z)
-			await get_tree().create_timer(0.07, false).timeout
+		var start := tinta.position
+		var t := om.create_tween()
+		t.tween_method(func(v: float) -> void:
+			var cat := sin(PI * v)
+			tinta.position = start + Vector3(sin(v * 23.0) * 0.007, sin(v * 31.0 + 1.0) * 0.008 - 0.012, 0.0) * cat, 0.0, 1.0, 0.55)
+		await t.finished
 		await om.lasa_mana(l, 1.0)
 		tinta.queue_free()
 		await get_tree().create_timer(randf_range(pauza.x, pauza.y), false).timeout

@@ -87,5 +87,5 @@ func _maini_sus(sus: bool) -> void:
 		return
 	Sunet.reda_la(SUNET_MAINI_SUS, om.global_position + Vector3.UP * 1.2, Sunet.VOLUM_EFECTE - 4.0, 0.05)
 	var cap := om.global_position + om.global_basis * Vector3(0.0, 1.32, 0.0)
-	om.du_mana("D", cap + om.global_basis * Vector3(-0.32, 0.3, 0.1), 0.3)
-	await om.du_mana("S", cap + om.global_basis * Vector3(0.32, 0.3, 0.1), 0.3)
+	om.du_mana("D", cap + om.global_basis * Vector3(-0.32, 0.3, 0.1), 0.42)
+	await om.du_mana("S", cap + om.global_basis * Vector3(0.32, 0.3, 0.1), 0.42)

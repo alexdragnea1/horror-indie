@@ -242,8 +242,8 @@ func _mananca_bomboana(obiect: Node3D, jucator: Node3D) -> void:
 	for val in [[1.5, 1.0, 0.0], [0.8, 0.8, -4.0]]:  # [durata, putere, volum]
 		Voma.sunet(Voma.SUNET_JET, om.gura(), val[2], 0.85 if val[2] == 0.0 else 0.92)
 		var sus := create_tween().set_loops(int(val[0] / 0.25))
-		sus.tween_property(om, "aplecare", 0.62, 0.12)
-		sus.tween_property(om, "aplecare", 0.55, 0.13)
+		sus.tween_property(om, "aplecare", 0.66, 0.12)
+		sus.tween_property(om, "aplecare", 0.5, 0.13)
 		await v.jet(om.gura() + om.global_basis * Vector3(0, -0.04, 0.06), om.global_basis * Vector3(0, -0.5, 0.35) * val[1], val[0])
 		sus.kill()
 		await get_tree().create_timer(0.5, false).timeout

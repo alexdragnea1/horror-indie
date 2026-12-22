@@ -115,11 +115,11 @@ func _scena() -> void:
 	c.priveste(_fata(), 0.35)
 	Sunet.reda_la(SUNET_SCAUN, om.global_position, Sunet.VOLUM_EFECTE, 0.05, 1.4)
 	Sunet.reda_la(SUNET_MAINI_SUS, om.global_position + Vector3.UP * 1.2, Sunet.VOLUM_EFECTE - 4.0, 0.05)
-	var t := _tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(om, "position", _om_jos + om.basis * ridicare, 0.45)
+	var t := _tween()
+	Miscare.pas(t, om, "position", _om_jos + om.basis * ridicare, 0.5, Miscare.ARC)
 	if scaun:
 		t.tween_property(scaun, "position", _scaun_jos + scaun.basis * Vector3(0, 0, -fuga_scaun), 0.4)
-	om.tresare(om.global_basis * Vector3.FORWARD)
+	om.tresare(om.global_basis * Vector3.FORWARD, 0.5)
 	_maini_sus()
 	await t.finished
 	await c.priveste(_fata(), 0.3)
@@ -128,7 +128,7 @@ func _scena() -> void:
 	om.lasa_mana("D", 1.4)
 	om.lasa_mana("S", 1.4)
 	t = _tween()
-	t.tween_property(om, "position", _om_jos, 1.6)
+	Miscare.pas(t, om, "position", _om_jos, 1.6)
 	if scaun:
 		t.tween_property(scaun, "position", _scaun_jos, 1.4)
 	var loc := loc_jucator
@@ -155,7 +155,7 @@ func _scena() -> void:
 			# ultima: amenințarea; tresare, ridică mâinile și cedează
 			await _spune(replici_haggle_3.slice(0, 1))
 			Sunet.reda_la(SUNET_MAINI_SUS, om.global_position + Vector3.UP * 1.2, Sunet.VOLUM_EFECTE - 4.0, 0.05)
-			om.tresare(om.global_basis * Vector3.FORWARD)
+			om.tresare(om.global_basis * Vector3.FORWARD, 0.5)
 			await _maini_sus()
 			await _spune(replici_haggle_3.slice(1, 2))
 			om.lasa_mana("D", 0.9)
@@ -211,8 +211,8 @@ func _da_banii(c: Cutscena, suma: int, grosime: float) -> void:
 ## Mâinile sus, lângă cap, cu palmele spre tine (speriat).
 func _maini_sus() -> void:
 	var cap := om.global_position + om.global_basis * Vector3(0.0, 1.32, 0.0)
-	om.du_mana("D", cap + om.global_basis * Vector3(-0.34, 0.28, 0.12), 0.3)
-	await om.du_mana("S", cap + om.global_basis * Vector3(0.34, 0.28, 0.12), 0.3)
+	om.du_mana("D", cap + om.global_basis * Vector3(-0.34, 0.28, 0.12), 0.42)
+	await om.du_mana("S", cap + om.global_basis * Vector3(0.34, 0.28, 0.12), 0.42)
 
 
 ## Unde te uiți la el: fața (în picioare sau așezat).
