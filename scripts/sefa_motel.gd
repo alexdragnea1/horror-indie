@@ -72,8 +72,7 @@ func intinde_bratul(punct: Vector3, durata: float) -> Tween:
 	# brațul atârnă pe -Y; rotația pe X îl duce înainte (+Z), cea pe Z în lături
 	var x := -atan2(d.z, -d.y)
 	var z := atan2(d.x, Vector2(d.y, d.z).length())
-	var t := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(brat, "rotation", Vector3(x, 0.0, z), durata)
+	var t := Miscare.du(brat, "rotation", Vector3(x, 0.0, z), durata, Miscare.ARC)
 	return t
 
 

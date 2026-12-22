@@ -53,6 +53,9 @@ class Om:
 	var picioare: Array[Node3D] = []
 	var corp_repaus: Basis
 	var brate_repaus: Array[Basis] = []
+	var cap_x := Miscare.Arc.new()
+	var cap_y := Miscare.Arc.new()
+	var topire := Miscare.Topire.new()
 
 	func _init(n: Node3D) -> void:
 		nod = n
@@ -109,13 +112,14 @@ func _impreuna(delta: float, jucator: Node3D) -> void:
 	var inainte := _faza
 	_faza += delta * ritm * TAU
 	var u := sin(_faza)
-	var impins := maxf(u, 0.0)
+	# împinsa: rotundă la capete, nu tăiată la zero
+	var impins := (0.5 + 0.5 * u) * (0.5 + 0.5 * u)
 	_o_el.model.position.z = 0.05 * u
 	_o_el.corp.basis = _o_el.corp_repaus.rotated(Vector3.RIGHT, deg_to_rad(4.0 + 3.0 * u))
-	_o_el.cap.rotation = Vector3(deg_to_rad(-12.0 - 6.0 * impins), sin(_timp * 0.5) * 0.2, 0.0)
+	_pune_capul(_o_el, Vector3(deg_to_rad(-12.0 - 6.0 * impins), sin(_timp * 0.5) * 0.2, 0.0), delta)
 	_o_ea.model.position.z = 0.025 * impins
 	_o_ea.corp.basis = _o_ea.corp_repaus.rotated(Vector3.RIGHT, deg_to_rad(aplecare + 2.5 * u))
-	_o_ea.cap.rotation = Vector3(deg_to_rad(-25.0 + 10.0 * impins), sin(_timp * 0.7) * 0.25, 0.0)
+	_pune_capul(_o_ea, Vector3(deg_to_rad(-25.0 + 10.0 * impins), sin(_timp * 0.7) * 0.25, 0.0), delta)
 	var aproape := jucator != null and _distanta(jucator) < raza_auzit
 	_gafait.volume_db = lerpf(_gafait.volume_db, -6.0 if aproape else -80.0, minf(delta * 2.0, 1.0))
 	# o bufnitură pe fiecare împinsă (când sinusul trece prin vârf)
@@ -127,14 +131,14 @@ func _prinsi(jucator: Node3D) -> void:
 	_stare = INGHETAT
 	Stare.marcheaza(marcaj)
 	_gafait.stop()
-	_o_el.model.position.z = 0.0
+	create_tween().tween_property(_o_el.model, "position:z", 0.0, 0.3).set_custom_interpolator(Miscare.curba())
 	Sunet.reda_la(gasp_ea, _o_ea.cap.global_position, 0.0, 0.05)
 	await get_tree().create_timer(0.15, false).timeout
 	Sunet.reda_la(gasp_el, _o_el.cap.global_position, -2.0, 0.05)
 	# ea se îndreaptă de spate, el face un pas înapoi
-	var t := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(_o_ea.corp, "basis", _o_ea.corp_repaus, 0.35)
-	t.tween_property(_o_el.nod, "position:z", _el_spre - 0.35, 0.35)
+	var t := create_tween().set_parallel()
+	t.tween_property(_o_ea.corp, "basis", _o_ea.corp_repaus, 0.45).set_custom_interpolator(Miscare.curba(Miscare.ARC))
+	t.tween_property(_o_el.nod, "position:z", _el_spre - 0.35, 0.4).set_custom_interpolator(Miscare.curba())
 	await get_tree().create_timer(0.75, false).timeout
 	_fugi(jucator)
 
@@ -145,8 +149,13 @@ func _priveste(om: Om, jucator: Node3D, delta: float) -> void:
 	var local := om.nod.global_basis.inverse() * spre
 	var yaw := clampf(atan2(local.x, local.z), -1.4, 1.4)
 	var pitch := clampf(-asin(clampf(local.y, -1.0, 1.0)), -0.5, 0.4)
-	om.cap.rotation.y = lerp_angle(om.cap.rotation.y, yaw, minf(delta * 8.0, 1.0))
-	om.cap.rotation.x = lerpf(om.cap.rotation.x, pitch, minf(delta * 8.0, 1.0))
+	_pune_capul(om, Vector3(pitch, yaw, 0.0), delta, 12.0)
+
+
+func _pune_capul(om: Om, la: Vector3, delta: float, omega := 9.0) -> void:
+	om.cap_x.spre(la.x, delta, omega)
+	om.cap_y.spre(la.y, delta, omega)
+	om.cap.rotation = Vector3(om.cap_x.x, om.cap_y.x, clampf(-om.cap_y.v * 0.04, -0.12, 0.12))
 
 
 func _fugi(jucator: Node3D) -> void:
@@ -163,11 +172,10 @@ func _fugi(jucator: Node3D) -> void:
 	_directie = dreapta * semn
 	var unghi := atan2(_directie.x, _directie.z)
 	for om in [_o_ea, _o_el]:
-		om.cap.rotation = Vector3.ZERO
+		om.topire.porneste(om.brate + om.picioare, 0.35)
 		var t := create_tween().set_parallel()
-		t.tween_property(om.nod, "global_rotation:y", unghi, 0.25)
-		t.tween_property(om.nod, "global_position", om.nod.global_position - global_basis.z * departare_usa, 0.45)
-		t.tween_property(om.corp, "basis", om.corp_repaus.rotated(Vector3.RIGHT, deg_to_rad(16.0)), 0.3)
+		t.tween_property(om.nod, "global_rotation:y", om.nod.global_rotation.y + angle_difference(om.nod.global_rotation.y, unghi), 0.4).set_custom_interpolator(Miscare.curba())
+		t.tween_property(om.nod, "global_position", om.nod.global_position - global_basis.z * departare_usa, 0.5).set_custom_interpolator(Miscare.curba())
 	# el își trage fermoarul din fugă
 	await get_tree().create_timer(0.45, false).timeout
 	if is_inside_tree():
@@ -176,26 +184,33 @@ func _fugi(jucator: Node3D) -> void:
 
 ## Fuga: picioarele se balansează, ea dă din brațe, el aleargă cu mâna dreaptă la pantaloni; el e cu un pas în urmă.
 func _alearga(delta: float) -> void:
-	var accel := clampf((_timp - 0.3) / 0.5, 0.0, 1.0)
+	var accel := Miscare.neted((_timp - 0.2) / 0.6)
 	_faza += delta * TAU * 3.0
 	for i in 2:
 		var om: Om = [_o_ea, _o_el][i]
 		var faza := _faza + i * 1.3
 		var u := sin(faza)
-		if _timp > 0.45 + i * 0.25:
-			om.nod.global_position += _directie * viteza * accel * delta
+		var pornit := Miscare.neted((_timp - 0.4 - i * 0.2) / 0.6)
+		if pornit > 0.0:
+			om.nod.global_position += _directie * viteza * pornit * delta
+		# trunchiul: aplecat în față, umerii se răsucesc împotriva picioarelor; se mai uită o dată în urmă
+		om.corp.basis = om.corp_repaus * Basis.from_euler(Vector3(deg_to_rad(16.0) * accel + 0.05 * sin(faza * 2.0) * accel,
+			-0.16 * u * accel, 0.05 * u * accel))
+		var in_urma := pow(sin(PI * clampf((_timp - 1.4 - i * 0.5) / 1.1, 0.0, 1.0)), 2.0)
+		_pune_capul(om, Vector3(-0.1, 1.1 * in_urma * (1.0 if i == 0 else -1.0), 0.0), delta)
 		om.picioare[0].rotation.x = deg_to_rad(38.0) * u * accel
 		om.picioare[1].rotation.x = -deg_to_rad(38.0) * u * accel
-		om.model.position.y = absf(cos(faza)) * 0.06 * accel
+		om.model.position.y = (0.5 + 0.5 * cos(faza * 2.0)) * 0.07 * accel
 		if om == _o_ea:
 			# brațele de pe ușă în jos, apoi dau din ele
 			for k in 2:
 				var semn := 1.0 if k == 0 else -1.0
-				om.brate[k].basis = om.brate_repaus[k].rotated(Vector3.RIGHT, deg_to_rad(105.0) * minf(_timp / 0.3, 1.0)
+				om.brate[k].basis = om.brate_repaus[k].rotated(Vector3.RIGHT, deg_to_rad(105.0) * Miscare.neted(_timp / 0.5)
 					+ deg_to_rad(35.0) * u * semn * accel)
 		else:
 			# mâna stângă dă din ea, dreapta ține pantalonii
 			om.brate[1].basis = om.brate_repaus[1].rotated(Vector3.RIGHT, deg_to_rad(-40.0) * u * accel)
+		om.topire.aplica(delta)
 		var pas := int(faza / PI)
 		if pas != _ultimul_pas and i == 0 and accel > 0.5:
 			_ultimul_pas = pas

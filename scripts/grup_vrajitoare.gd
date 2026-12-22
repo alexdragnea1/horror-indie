@@ -23,6 +23,8 @@ var _pana_la_schimbare := 0.0
 var _pana_la_bip := 0.0
 var _timp := 0.0
 var _sorb: Array[float] = []
+## Arcurile fiecăreia (Miscare): capul (x, y, z), brațul care gesticulează, pocalul, cât de tare vorbește acum (0..1).
+var _arcuri: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -40,6 +42,7 @@ func _ready() -> void:
 		v.rotation.y = atan2(d.x, d.z) + randf_range(-0.25, 0.25)
 		_voci.append(randf_range(0.62, 0.95))
 		_sorb.append(randf_range(3.0, 12.0))
+		_arcuri.append({"cap": Miscare.ArcV.new(), "brat": Miscare.ArcV.new(), "pocal": Miscare.Arc.new(), "vorba": Miscare.Arc.new(), "umeri": Miscare.Arc.new()})
 	_vorbeste = randi() % _vrajitoare.size()
 	_timp = randf() * 10.0
 	if murmur:
@@ -86,7 +89,12 @@ func _anima(i: int, delta: float, jucator: Node3D) -> void:
 	var t := _timp + i * 1.7
 	var vorbeste := i == _vorbeste
 	# se legănă ușor de pe un picior pe altul
-	model.rotation.z = sin(t * 0.9) * 0.015
+	var a: Dictionary = _arcuri[i]
+	var vorba := (a.vorba as Miscare.Arc).spre(1.0 if vorbeste else 0.0, delta, 4.0)
+	var c := a.cap as Miscare.ArcV
+	model.rotation = Vector3(Miscare.leagan(t, i + 2.0) * 0.008 + vorba * 0.02,
+		(a.umeri as Miscare.Arc).spre(c.x.y * 0.14, delta, 4.0), sin(t * 0.9) * 0.015)
+	model.scale.y = 1.0 + sin(t * 1.9) * 0.006
 	# la cine se uită: la cea care vorbește (cea care vorbește se uită prin grup), uneori la tine
 	var tinta: Vector3 = _vrajitoare[_vorbeste].get_node("Model/Cap").global_position
 	if vorbeste:
@@ -96,19 +104,19 @@ func _anima(i: int, delta: float, jucator: Node3D) -> void:
 		tinta = jucator.global_position + Vector3.UP * 1.5
 	var local := v.to_local(tinta)
 	var unghi := clampf(atan2(local.x, local.z), -1.1, 1.1)
-	cap.rotation.y = lerp_angle(cap.rotation.y, unghi, 1.0 - exp(-delta * 4.0))
-	var dat_din_cap := sin(t * 5.0) * 0.06 if vorbeste else maxf(sin(t * 1.3), 0.0) * 0.05
-	cap.rotation.x = lerpf(cap.rotation.x, dat_din_cap, 1.0 - exp(-delta * 6.0))
-	if brat:
-		var gest := Vector3.ZERO
-		if vorbeste:
-			gest = Vector3(-0.55 - 0.25 * sin(t * 3.1), 0.0, -0.25 - 0.15 * sin(t * 2.3 + 1.0))
-		brat.rotation = brat.rotation.lerp(gest, 1.0 - exp(-delta * 5.0))
+	# dă din cap cât vorbește; celelalte aprobă din când în când
+	var dat_din_cap := lerpf(maxf(sin(t * 1.3), 0.0) * maxf(sin(t * 1.3), 0.0) * 0.06, sin(t * 5.0) * 0.045 + sin(t * 3.1) * 0.03, vorba)
+	var sus := 0.0
 	if pocal:
 		_sorb[i] -= delta
-		var sus := 0.0
 		if _sorb[i] < 0.0:
-			sus = -0.9
+			sus = 1.0
 			if _sorb[i] < -1.6:
 				_sorb[i] = randf_range(6.0, 14.0)
-		pocal.rotation.x = lerpf(pocal.rotation.x, sus, 1.0 - exp(-delta * 3.0))
+		sus = (a.pocal as Miscare.Arc).spre(sus, delta, 5.0)
+		pocal.rotation.x = -0.9 * sus + sin(t * 1.9) * 0.012
+	c.spre(Vector3(dat_din_cap - sus * 0.12, unghi + Miscare.leagan(t, i + 5.0) * 0.03, -unghi * 0.08 + Miscare.leagan(t, i + 9.0) * 0.04), delta, 6.5)
+	cap.rotation = c.x
+	if brat:
+		var gest := Vector3(-0.55 - 0.25 * sin(t * 3.1), 0.0, -0.25 - 0.15 * sin(t * 2.3 + 1.0)) * vorba
+		brat.rotation = (a.brat as Miscare.ArcV).spre(gest, delta, 9.0) + Vector3(sin(t * 1.9 + 0.5) * 0.012, 0.0, Miscare.leagan(t, i + 1.0) * 0.012)

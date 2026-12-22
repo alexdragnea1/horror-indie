@@ -19,7 +19,7 @@ const MOV := Color(0.7, 0.42, 1.0)
 @export var palma: Node3D
 ## Cât își ridică brațul la vrajă (radiani, pe X: negativ = în sus). În repaus antebrațul e întins în față, pe genunchi:
 ## la -1,9 trecea de vertical și mâna intra în ușa din spate (owner 17.11); la -1,15 palma ajunge sus, în fața feței,
-## la 0,36 m de ușă (și cu depășirea de 10% a lui TRANS_BACK).
+## la 0,36 m de ușă (și cu depășirea de 7% a lui Miscare.ARC).
 @export var ridicare_brat := -1.15
 
 var _in_curs := false
@@ -75,8 +75,7 @@ func _vraja() -> void:
 	var c := Cutscena.porneste(self)
 	await c.priveste(palma.global_position, 0.6)
 	var repaus := brat.rotation
-	var sus := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	sus.tween_property(brat, "rotation:x", repaus.x + ridicare_brat, 0.7)
+	Miscare.du(brat, "rotation:x", repaus.x + ridicare_brat, 0.8, Miscare.ARC)
 	Sunet.reda_la(SUNET_INCARCARE, palma.global_position, Sunet.VOLUM_EFECTE - 2.0)
 	# în palmă: lumina care crește și scânteile care se strâng
 	var lumina := OmniLight3D.new()
@@ -128,8 +127,7 @@ func _vraja() -> void:
 	stinge.tween_callback(aura.queue_free)
 	get_tree().create_timer(2.0, false).timeout.connect(urca.queue_free)
 	# lasă mâna jos
-	var jos := create_tween().set_trans(Tween.TRANS_SINE)
-	jos.tween_property(brat, "rotation:x", repaus.x, 0.8)
+	Miscare.du(brat, "rotation:x", repaus.x, 0.8)
 	await get_tree().create_timer(0.9, false).timeout
 	lumina.queue_free()
 	scantei.queue_free()

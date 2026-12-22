@@ -69,8 +69,25 @@ var _spre := {"D": null, "S": null}
 var _cat := {"D": 0.0, "S": 0.0}
 var _ocupata := {"D": false, "S": false}
 var _aplecare := 0.0
-var _mers := 0.0
 var _merge := false
+## Pașii legați de viteza ei (tălpile nu patinează), întoarcerea, capul și trunchiul: arcuri (Miscare).
+var _pasi := Miscare.Mers.new(0.82, 0.36, 0.95)
+var _viteza := 0.0
+var _unghi := Miscare.Arc.new()
+var _cap_x := Miscare.Arc.new()
+var _cap_y := Miscare.Arc.new()
+var _cap_z := Miscare.Arc.new()
+var _dupa := Miscare.ArcV.new()
+var _aplecat := Miscare.Arc.new()
+var _speriat := Miscare.Arc.new()
+var _faza_aer := 0.0
+var _faza := randf() * 20.0
+## Săltul mâinii pe drum, viteza ei (ca la OmLaMasa).
+var _salt := {"D": Vector3.ZERO, "S": Vector3.ZERO}
+var _mana_v := {"D": Vector3.ZERO, "S": Vector3.ZERO}
+var _mana_poz := {"D": Vector3.INF, "S": Vector3.INF}
+## Trunchiul fără legănat: de el țin mâinile din poală.
+var _corp_fix := Transform3D.IDENTITY
 var _timp := 0.0
 var _pana_la_fum := 4.0
 var _pana_la_muscatura := 2.0
@@ -176,26 +193,50 @@ func gura() -> Vector3:
 ## întinsă spre altceva, alunecă de acolo până la noua țintă (nu sare).
 func du_mana(l: String, tinta: Variant, durata: float) -> void:
 	_ocupata[l] = true
+	var v0: Vector3 = _mana_v[l]
 	var t := _tween_mana(l)
 	if _cat[l] > 0.01:
 		var de_la := _tinta_globala(l)
 		_cat[l] = 1.0
+		_salt[l] = Vector3.ZERO
 		_spre[l] = de_la
-		t.tween_method(func(v: float) -> void: _spre[l] = de_la.lerp(_punct(tinta), v), 0.0, 1.0, durata)
+		t.tween_method(func(v: float) -> void:
+			_spre[l] = de_la.lerp(_punct(tinta), Miscare.neted(v))
+			_pe_drum(l, v, v0, durata, (_punct(tinta) - de_la).length()), 0.0, 1.0, durata)
 		await t.finished
 		_spre[l] = tinta
+		_salt[l] = Vector3.ZERO
 		return
 	_spre[l] = tinta
-	t.tween_method(func(v: float) -> void: _cat[l] = v, _cat[l], 1.0, durata)
+	t.tween_method(func(v: float) -> void:
+		_cat[l] = Miscare.neted(v)
+		_pe_drum(l, v, v0, durata, (_punct(tinta) - _repaus_global(l)).length()), 0.0, 1.0, durata)
 	await t.finished
 
 
 ## Lasă mâna `l` înapoi în repaus.
 func lasa_mana(l: String, durata := 0.6) -> void:
+	var v0: Vector3 = _mana_v[l]
+	var spre: Variant = _spre[l]
+	var de_la: float = _cat[l]
+	var salt: Vector3 = _salt[l]
+	var departe := 0.0
+	if spre != null and not (spre is Object and not is_instance_valid(spre)):
+		departe = (_punct(spre) - _repaus_global(l)).length() * de_la
 	var t := _tween_mana(l)
-	t.tween_method(func(v: float) -> void: _cat[l] = v, _cat[l], 0.0, durata)
+	t.tween_method(func(v: float) -> void:
+		_cat[l] = de_la * (1.0 - Miscare.neted(v))
+		_pe_drum(l, v, v0, durata, departe)
+		_salt[l] += salt * (1.0 - Miscare.neted(v)), 0.0, 1.0, durata)
 	await t.finished
 	_ocupata[l] = false
+
+
+## Arcul de pe drum (mâna se ridică puțin la mijloc) și viteza cu care a plecat, care se stinge lin.
+func _pe_drum(l: String, v: float, v0: Vector3, durata: float, lungime: float) -> void:
+	var sus := 16.0 * v * v * (1.0 - v) * (1.0 - v) * minf(lungime * 0.16, 0.06)
+	var hv := v * (1.0 + v * v * (-6.0 + v * (8.0 - 3.0 * v))) * durata
+	_salt[l] = Vector3.UP * sus + v0.limit_length(1.5) * hv
 
 
 ## Un tween nou pentru mâna `l`; îl oprește pe cel de dinainte (altfel s-ar trage de mână în două părți).
@@ -203,7 +244,7 @@ func _tween_mana(l: String) -> Tween:
 	var vechi: Tween = _tw[l]
 	if vechi and vechi.is_valid():
 		vechi.kill()
-	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var t := create_tween()
 	_tw[l] = t
 	return t
 
@@ -212,12 +253,18 @@ func _punct(tinta: Variant) -> Vector3:
 	return (tinta as Node3D).global_position if tinta is Node3D else tinta
 
 
+## Mâna în repaus: în poală ține de trunchiul fără legănat, în picioare atârnă de umăr.
+func _repaus_global(l: String) -> Vector3:
+	var loc: Vector3 = _brat[l].position + _repaus[l]
+	return (_corp.get_parent() as Node3D).global_transform * (_corp_fix * loc).lerp(_corp.transform * loc, 1.0 - sezut)
+
+
 func _tinta_globala(l: String) -> Vector3:
-	var repaus: Vector3 = _corp.global_transform * (_brat[l].position + _repaus[l])
+	var repaus := _repaus_global(l)
 	var spre: Variant = _spre[l]
 	if _cat[l] <= 0.0 or spre == null or (spre is Object and not is_instance_valid(spre)):
 		return repaus
-	return repaus.lerp(_punct(spre), _cat[l])
+	return repaus.lerp(_punct(spre), _cat[l]) + (_salt[l] as Vector3)
 
 
 ## IK cu două oase: întoarce brațul și antebrațul ca mâna să ajungă în `tinta` (globală).
@@ -229,7 +276,7 @@ func _ik(l: String, tinta: Vector3) -> void:
 	var v2: Vector3 = MANA[l]
 	var l1 := v1.length()
 	var l2 := v2.length()
-	var d := clampf(t.length(), absf(l1 - l2) + 0.01, l1 + l2 - 0.005)
+	var d := maxf(Miscare.intins(t.length(), l1 + l2 - 0.003), absf(l1 - l2) + 0.01)
 	var dir := t.normalized() if t.length() > 0.001 else Vector3.DOWN
 	var cos_a := (l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d)
 	var a := acos(clampf(cos_a, -1.0, 1.0))
@@ -251,11 +298,13 @@ func _ik(l: String, tinta: Vector3) -> void:
 func ridica_te(durata := 1.1, inainte := 0.32) -> void:
 	var start := global_position
 	var fata := global_basis.z
-	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var t := create_tween()
 	t.tween_method(func(v: float) -> void:
-		sezut = 1.0 - v
-		_aplecare = sin(v * PI) * 0.5
-		global_position = start + fata * inainte * v, 0.0, 1.0, durata)
+		# întâi se apleacă, abia apoi se ridică (greutatea trece pe tălpi)
+		var sus := Miscare.neted((v - 0.18) / 0.82)
+		sezut = 1.0 - sus
+		_aplecare = pow(sin(PI * clampf(v * 0.95, 0.0, 1.0)), 2.0) * 0.55
+		global_position = start + fata * inainte * sus, 0.0, 1.0, durata)
 	await t.finished
 	_aplecare = 0.0
 	_actualizeaza_repaus()
@@ -263,15 +312,16 @@ func ridica_te(durata := 1.1, inainte := 0.32) -> void:
 
 ## Se așază pe scaunul de la `loc` (global, sub șolduri), cu fața spre `unghi` (rotation.y).
 func asaza_te(loc: Vector3, unghi: float, durata := 1.1) -> void:
-	var tw := create_tween().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, unghi), 0.4)
+	var intors := angle_difference(rotation.y, unghi)
+	var tw := Miscare.du(self, "rotation:y", rotation.y + intors, maxf(0.4, absf(intors) * 0.3))
 	await tw.finished
 	var start := global_position
-	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var t := create_tween()
 	t.tween_method(func(v: float) -> void:
-		sezut = v
-		_aplecare = sin(v * PI) * 0.4
-		global_position = start.lerp(loc, v), 0.0, 1.0, durata)
+		var jos := Miscare.neted(v)
+		sezut = jos
+		_aplecare = pow(sin(PI * v), 2.0) * 0.42
+		global_position = start.lerp(loc, jos), 0.0, 1.0, durata)
 	await t.finished
 	_aplecare = 0.0
 	_actualizeaza_repaus()
@@ -280,50 +330,88 @@ func asaza_te(loc: Vector3, unghi: float, durata := 1.1) -> void:
 ## Merge pe `drum` (puncte globale), cu viteza dată; se întoarce spre fiecare punct.
 func mergi(drum: Array[Vector3], viteza := 1.1) -> void:
 	_merge = true
+	var puncte: Array[Vector3] = [global_position]
+	var lungimi: Array[float] = [0.0]
 	for punct in drum:
 		punct.y = global_position.y
-		var d := punct - global_position
-		var unghi := atan2(d.x, d.z)
-		var rot := create_tween().set_trans(Tween.TRANS_SINE)
-		rot.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, unghi), 0.3)
-		var t := create_tween()
-		t.tween_property(self, "global_position", punct, d.length() / viteza)
-		await t.finished
+		if punct.distance_to(puncte.back()) > 0.02:
+			lungimi.append(lungimi.back() + punct.distance_to(puncte.back()))
+			puncte.append(punct)
+	var lung: float = lungimi.back()
+	var s := 0.0
+	_unghi.x = rotation.y
+	_unghi.v = 0.0
+	while s < lung - 0.004 and not mort:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		var dt := get_process_delta_time()
+		# pornește în ~0,4 s și încetinește spre capăt
+		var dorita := minf(viteza, sqrt(2.0 * 2.2 * (lung - s)) + 0.04)
+		_viteza = move_toward(_viteza, dorita, dt * 2.8)
+		s = minf(s + _viteza * dt, lung)
+		# colțurile drumului se taie rotund: media dintre puțin în urmă și puțin în față
+		var r := minf(0.22, minf(s, lung - s))
+		global_position = (_pe_linie(puncte, lungimi, s - r) + _pe_linie(puncte, lungimi, s) * 2.0 + _pe_linie(puncte, lungimi, s + r)) * 0.25
+		var d := _pe_linie(puncte, lungimi, minf(s + 0.35, lung)) - _pe_linie(puncte, lungimi, maxf(minf(s, lung - 0.1) - 0.1, 0.0))
+		if d.length() > 0.05:
+			rotation.y = _unghi.spre_unghi(atan2(d.x, d.z), dt, 7.0)
+	_viteza = 0.0
 	_merge = false
+
+
+func _pe_linie(puncte: Array[Vector3], lungimi: Array[float], s: float) -> Vector3:
+	for i in range(1, puncte.size()):
+		if s <= lungimi[i]:
+			return puncte[i - 1].lerp(puncte[i], clampf((s - lungimi[i - 1]) / (lungimi[i] - lungimi[i - 1]), 0.0, 1.0))
+	return puncte.back()
 
 
 # ---------------------------------------------------------------- în fiecare cadru
 
 func _process(delta: float) -> void:
 	_timp += delta
-	# picioarele: așezată (coapsele în față) + mersul
-	var leg := 0.0
-	if _merge:
-		_mers += delta * 7.0
-		leg = 1.0
-	var balans := sin(_mers) * 0.45 * leg
+	# picioarele: așezată (coapsele în față) + pașii, cât chiar merge
+	_pasi.inainteaza(_viteza, delta)
+	for i in 2:
+		var l := "S" if i == 0 else "D"
+		_coapsa[l].rotation.x = -UNGHI_COAPSA * sezut + _pasi.coapsa(i)
+		_gamba[l].rotation.x = UNGHI_COAPSA * sezut + _pasi.gamba(i)
+	_model.position.y = -COBORARE * sezut + _pasi.bazin()
+	# corpul: respiră, se apleacă când se ridică / se așază, se lasă pe spătar când stă, umerii merg invers față de șolduri
+	_speriat.spre(frica, delta, 7.0)
+	_aplecat.spre(_aplecare, delta, 18.0)
+	_faza_aer += delta * lerpf(1.6, 5.5, _speriat.x)
+	var fix := Vector3(_aplecat.x - 0.12 * sezut * (1.0 - _aplecat.x * 2.0), 0.0, 0.0)
+	_corp_fix = Transform3D(Basis.from_euler(fix), _corp.position)
+	var dupa := Vector3(0.0, _cap_y.x * 0.13, 0.0)
 	for l in ["D", "S"]:
-		var s := 1.0 if l == "D" else -1.0
-		var faza := balans * s
-		_coapsa[l].rotation.x = -UNGHI_COAPSA * sezut + faza
-		# genunchiul se îndoaie cât piciorul e în spate
-		_gamba[l].rotation.x = UNGHI_COAPSA * sezut + maxf(0.0, faza) * 1.4 * leg
-	_model.position.y = -COBORARE * sezut + absf(sin(_mers)) * 0.025 * leg
-	# corpul: respiră, se apleacă când se ridică / se așază, se lasă pe spătar când stă
-	_corp.rotation.x = _aplecare - 0.12 * sezut * (1.0 - _aplecare * 2.0) + sin(_timp * lerpf(1.6, 5.5, frica)) * lerpf(0.01, 0.018, frica)
+		if _cat[l] > 0.0 and not _sus.has(l):
+			var d: Vector3 = _corp_fix.affine_inverse() * ((_corp.get_parent() as Node3D).global_transform.affine_inverse() * _tinta_globala(l)) \
+				- (_brat[l].position + _repaus[l])
+			dupa += Vector3(clampf(d.z, -0.3, 0.5) * 0.16, clampf(d.z, -0.3, 0.5) * (0.16 if l == "D" else -0.16), 0.0)
+	_dupa.spre(dupa, delta, 6.5)
+	var pas := sin(_pasi.faza) * _pasi.cat
+	_corp.rotation = fix + _dupa.x + Vector3(sin(_faza_aer) * lerpf(0.01, 0.018, _speriat.x) + _pasi.cat * 0.05,
+		Miscare.leagan(_timp, _faza) * 0.02 + pas * 0.09, Miscare.leagan(_timp, _faza + 3.0) * 0.012 + cos(_pasi.faza) * 0.025 * _pasi.cat)
 	_actualizeaza_repaus()
 	# speriată, cu mâinile sus: palmele tremură puțin
 	for l: String in _sus:
 		var s := -1.0 if l == "D" else 1.0
-		var tremur := Vector3(sin(_timp * 31.0 + s), sin(_timp * 26.0 + s * 2.0), sin(_timp * 23.0)) * 0.006 * frica
+		var tremur := Vector3(sin(_timp * 31.0 + s), sin(_timp * 26.0 + s * 2.0), sin(_timp * 23.0)) * 0.006 * _speriat.x
 		(_sus[l] as Node3D).position = _brat[l].position + Vector3(MAINI_SUS.x * s, MAINI_SUS.y, MAINI_SUS.z) + tremur
 	# brațele: legănate la mers, altfel spre ținta lor
 	for l in ["D", "S"]:
 		var tinta := _tinta_globala(l)
-		if _merge and not _ocupata[l]:
+		if not _ocupata[l]:
+			# la mers brațul vine în față cu piciorul celălalt
 			var s := 1.0 if l == "D" else -1.0
-			tinta += global_basis.z * sin(_mers) * -s * 0.12
+			tinta += (global_basis.z * pas * s * 0.15 + Vector3.UP * pas * pas * 0.02) * (1.0 - sezut)
 		_ik(l, tinta)
+		var acum := punct_mana(l)
+		if _mana_poz[l] != Vector3.INF and delta > 0.0:
+			_mana_v[l] = (acum - (_mana_poz[l] as Vector3)) / delta
+		_mana_poz[l] = acum
 	_priveste(delta)
 	if fumeaza and not _merge:
 		_pana_la_fum -= delta
@@ -348,8 +436,10 @@ func _priveste(delta: float) -> void:
 		var local := _corp.global_transform.affine_inverse() * nod.global_position - _cap.position
 		tinta.y = clampf(atan2(local.x, local.z), -1.2, 1.2)
 		tinta.x = clampf(-atan2(local.y, Vector2(local.x, local.z).length()), -0.5, 0.6)
-	_cap.rotation.y = lerp_angle(_cap.rotation.y, tinta.y, 1.0 - exp(-delta * 4.0))
-	_cap.rotation.x = lerp_angle(_cap.rotation.x, tinta.x, 1.0 - exp(-delta * 4.0))
+	_cap_y.spre(tinta.y + Miscare.leagan(_timp * 1.2, _faza + 5.0) * 0.025, delta, 8.0)
+	_cap_x.spre(tinta.x + Miscare.leagan(_timp * 1.1, _faza + 7.0) * 0.018 - _aplecat.x * 0.4, delta, 8.0)
+	_cap_z.spre(clampf(-_cap_y.v * 0.05, -0.12, 0.12) - _cap_y.x * 0.06 + Miscare.leagan(_timp, _faza + 9.0) * 0.02, delta, 6.0)
+	_cap.rotation = Vector3(_cap_x.x, _cap_y.x, _cap_z.x)
 
 
 # ---------------------------------------------------------------- fumatul, mâncatul
@@ -516,8 +606,8 @@ func _musca() -> void:
 
 ## Se apleacă în față (0 = dreaptă) în `durata` secunde (ex. ca să ajungă la scrumieră).
 func apleaca(cat: float, durata: float) -> void:
-	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t.tween_property(self, "_aplecare", cat, durata)
+	var t := create_tween()
+	t.tween_property(self, "_aplecare", cat, durata).set_custom_interpolator(Miscare.curba())
 	await t.finished
 
 
@@ -529,7 +619,7 @@ func mana_ocupata(l: String) -> bool:
 # ---------------------------------------------------------------- jaful (lexy_masa.gd)
 
 ## Se sperie și ridică mâinile, cu palmele lângă cap (felia rămâne în mâna dreaptă). Nu mai mănâncă.
-func maini_sus(durata := 0.35) -> void:
+func maini_sus(durata := 0.45) -> void:
 	_oprita = true
 	mananca = false
 	frica = 1.0

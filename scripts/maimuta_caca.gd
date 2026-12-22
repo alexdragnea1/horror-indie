@@ -38,6 +38,10 @@ var _stare := SE_SCREME
 var _pana_la_sunet := 1.2
 var _timp := 0.0
 var _faza := 0.0
+var _topire := Miscare.Topire.new()
+var _cap_x := Miscare.Arc.new()
+var _cap_y := Miscare.Arc.new()
+var _efort := Miscare.Arc.new()
 var _directie := Vector3.FORWARD
 var _ultimul_pas := 0
 var _jucator: Node3D
@@ -65,7 +69,7 @@ func _process(delta: float) -> void:
 		_jucator = get_tree().get_first_node_in_group("jucator") as Node3D
 	match _stare:
 		SE_SCREME:
-			_ghemuit(_timp)
+			_ghemuit(_timp, delta)
 			_pana_la_sunet -= delta
 			if _pana_la_sunet <= 0.0:
 				_se_screme()
@@ -73,7 +77,7 @@ func _process(delta: float) -> void:
 				_stare = INGHETAT
 				_timp = 0.0
 		INGHETAT:
-			_ghemuit(0.0)
+			_ghemuit(0.0, delta)
 			if _jucator:
 				_priveste(_jucator, delta)
 			if _timp >= timp_inghetat:
@@ -96,10 +100,11 @@ func _te_vede() -> bool:
 
 
 ## Poza ghemuită; `t` > 0 = se screme (tremură puțin și se apleacă în ritmul mormăielii).
-func _ghemuit(t: float) -> void:
+func _ghemuit(t: float, delta := 0.0) -> void:
 	_model.position = GHEMUIT
-	var efort := maxf(sin(t * 1.3), 0.0) if t > 0.0 else 0.0
-	_corp.rotation = Vector3(deg_to_rad(22.0 + efort * 6.0), 0.0, sin(t * 37.0) * 0.015 * efort)
+	var s := maxf(sin(t * 1.3), 0.0) if t > 0.0 else 0.0
+	var efort := _efort.spre(s, delta, 9.0) if delta > 0.0 else 0.0
+	_corp.rotation = Vector3(deg_to_rad(22.0 + efort * 6.0), 0.0, sin(_timp * 37.0) * 0.015 * efort)
 	for i in 2:
 		var semn := 1.0 if i == 0 else -1.0
 		_coapse[i].rotation = Vector3(deg_to_rad(-100.0), 0.0, deg_to_rad(-14.0) * semn)
@@ -107,7 +112,9 @@ func _ghemuit(t: float) -> void:
 		# antebrațele sprijinite pe genunchi, mâinile atârnă în față
 		_brate[i].rotation = Vector3(deg_to_rad(-48.0), 0.0, deg_to_rad(-6.0) * semn)
 	if t > 0.0:
-		_cap.rotation = Vector3(deg_to_rad(-8.0 + efort * 14.0), sin(t * 0.5) * 0.6, 0.0)
+		_cap_x.spre(deg_to_rad(-8.0 + efort * 14.0), delta, 8.0)
+		_cap_y.spre(sin(t * 0.5) * 0.6, delta, 8.0)
+		_cap.rotation = Vector3(_cap_x.x, _cap_y.x, 0.0)
 
 
 func _se_screme() -> void:
@@ -132,8 +139,9 @@ func _priveste(jucator: Node3D, delta: float) -> void:
 	var local := global_basis.inverse() * spre
 	var yaw := clampf(atan2(local.x, local.z), -1.5, 1.5)
 	var pitch := clampf(-asin(clampf(local.y, -1.0, 1.0)), -0.6, 0.4)
-	_cap.rotation.y = lerp_angle(_cap.rotation.y, yaw, minf(delta * 10.0, 1.0))
-	_cap.rotation.x = lerpf(_cap.rotation.x, pitch - _corp.rotation.x, minf(delta * 10.0, 1.0))
+	_cap_y.spre(yaw, delta, 11.0)
+	_cap_x.spre(pitch - _corp.rotation.x, delta, 11.0)
+	_cap.rotation = Vector3(_cap_x.x, _cap_y.x, clampf(-_cap_y.v * 0.03, -0.12, 0.12))
 
 
 ## Țipă, sare în picioare și peste gard, apoi fuge mai departe (`_alearga`).
@@ -150,15 +158,15 @@ func _fugi() -> void:
 	var tinta := aterizare.global_position if aterizare else start + global_basis.z * 2.5
 	_directie = Vector3(tinta.x - start.x, 0.0, tinta.z - start.z).normalized()
 	# se ridică dintr-o smucitură și se întoarce spre gard
-	var t := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(_model, "position", Vector3.ZERO, 0.25)
-	t.tween_property(self, "rotation:y", atan2(_directie.x, _directie.z), 0.25)
-	t.tween_property(_cap, "rotation", Vector3.ZERO, 0.25)
-	t.tween_property(_corp, "rotation", Vector3(deg_to_rad(15.0), 0.0, 0.0), 0.25)
+	var t := create_tween().set_parallel()
+	Miscare.pas(t, _model, "position", Vector3.ZERO, 0.28, Miscare.ARC)
+	Miscare.pas(t, self, "rotation:y", rotation.y + angle_difference(rotation.y, atan2(_directie.x, _directie.z)), 0.28)
+	Miscare.pas(t, _cap, "rotation", Vector3.ZERO, 0.28)
+	Miscare.pas(t, _corp, "rotation", Vector3(deg_to_rad(15.0), 0.0, 0.0), 0.28)
 	for i in 2:
-		t.tween_property(_coapse[i], "rotation", Vector3.ZERO, 0.2)
-		t.tween_property(_gambe[i], "rotation", Vector3.ZERO, 0.2)
-		t.tween_property(_brate[i], "rotation", Vector3(deg_to_rad(-150.0), 0.0, deg_to_rad(20.0) * (1.0 if i == 0 else -1.0)), 0.25)
+		Miscare.pas(t, _coapse[i], "rotation", Vector3.ZERO, 0.28)
+		Miscare.pas(t, _gambe[i], "rotation", Vector3.ZERO, 0.28)
+		Miscare.pas(t, _brate[i], "rotation", Vector3(deg_to_rad(-150.0), 0.0, deg_to_rad(20.0) * (1.0 if i == 0 else -1.0)), 0.32, Miscare.ARC)
 	await t.finished
 	# săritura: un arc peste gard, picioarele strânse, brațele sus; scapă un pârț de frică în vârf
 	var durata := 0.75
@@ -170,10 +178,13 @@ func _fugi() -> void:
 			return
 		timp += get_process_delta_time()
 		var v := minf(timp / durata, 1.0)
-		global_position = start.lerp(tinta, v) + Vector3.UP * sin(v * PI) * inaltime_salt
+		global_position = start.lerp(tinta, v) + Vector3.UP * 4.0 * v * (1.0 - v) * inaltime_salt
 		for i in 2:
-			_coapse[i].rotation.x = lerpf(_coapse[i].rotation.x, deg_to_rad(-80.0), 0.3)
-			_gambe[i].rotation.x = lerpf(_gambe[i].rotation.x, deg_to_rad(100.0), 0.3)
+			# strânse în aer, întinse iar înainte de aterizare
+			var strans := Miscare.neted(v / 0.35) * (1.0 - 0.7 * Miscare.neted((v - 0.6) / 0.4))
+			_coapse[i].rotation.x = deg_to_rad(-80.0) * strans
+			_gambe[i].rotation.x = deg_to_rad(100.0) * strans
+		_corp.rotation.x = deg_to_rad(15.0) - 0.35 * sin(v * TAU) * 0.6
 		if v > 0.45 and not a_zanganit:
 			a_zanganit = true
 			if gard:
@@ -184,6 +195,7 @@ func _fugi() -> void:
 	if not pasi.is_empty():
 		Sunet.reda_la(pasi.pick_random(), global_position, Sunet.VOLUM_PASI, 0.08)
 	_timp = 0.0
+	_topire.porneste([_corp, _cap, _model] + _brate + _coapse + _gambe, 0.3)
 	_stare = FUGE
 
 
@@ -191,16 +203,19 @@ func _fugi() -> void:
 func _alearga(delta: float) -> void:
 	var accel := minf(_timp / 0.4, 1.0)
 	global_position += _directie * viteza * (0.5 + 0.5 * accel) * delta
-	_faza += delta * TAU * 3.6
+	_faza += delta * TAU * 3.0
 	var u := sin(_faza)
 	for i in 2:
 		var semn := 1.0 if i == 0 else -1.0
-		_coapse[i].rotation = Vector3(deg_to_rad(-40.0) * u * semn - deg_to_rad(10.0), 0.0, deg_to_rad(-10.0) * semn)
-		_gambe[i].rotation = Vector3(deg_to_rad(55.0) * maxf(u * semn, 0.0) + deg_to_rad(10.0), 0.0, 0.0)
-		_brate[i].rotation = Vector3(deg_to_rad(-150.0) + u * semn * 0.5, 0.0, deg_to_rad(25.0 + 10.0 * u) * semn)
-	_corp.rotation = Vector3(deg_to_rad(20.0), 0.0, sin(_faza) * 0.12)
+		var aer := maxf(cos(_faza) * -semn, 0.0)
+		_coapse[i].rotation = Vector3(deg_to_rad(-40.0) * u * semn - deg_to_rad(6.0) - 0.3 * aer, 0.0, deg_to_rad(-10.0) * semn)
+		_gambe[i].rotation = Vector3(deg_to_rad(65.0) * aer * aer + deg_to_rad(10.0), 0.0, 0.0)
+		# brațele lungi rămân puțin în urma corpului
+		_brate[i].rotation = Vector3(deg_to_rad(-150.0) + sin(_faza - 0.5) * semn * 0.5, 0.0, deg_to_rad(25.0 + 10.0 * sin(_faza - 0.7)) * semn)
+	_corp.rotation = Vector3(deg_to_rad(20.0) + 0.05 * sin(_faza * 2.0), -0.12 * u, sin(_faza) * 0.12)
 	_cap.rotation = Vector3(deg_to_rad(-10.0), 0.0, sin(_faza * 0.5) * 0.15)
-	_model.position.y = absf(cos(_faza)) * 0.08
+	_model.position = Vector3(0.0, (0.5 + 0.5 * cos(_faza * 2.0)) * 0.08, 0.0)
+	_topire.aplica(delta)
 	var pas := int(_faza / PI)
 	if pas != _ultimul_pas:
 		_ultimul_pas = pas

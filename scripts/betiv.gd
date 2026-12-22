@@ -41,14 +41,9 @@ extends Personaj
 const MATERIAL := preload("res://shaders/material_model.tres")
 const SCRIPT_MODEL := preload("res://scripts/model_ps2.gd")
 
-var _cap_baza := Vector3.ZERO
+var _ritm := Miscare.Arc.new()
+var _jos := 0.0
 var _timp_dans := 0.0
-
-
-func _ready() -> void:
-	super()
-	if cap:
-		_cap_baza = cap.rotation
 
 
 func poate_fi_folosit() -> bool:
@@ -79,19 +74,19 @@ func interactioneaza() -> void:
 func _process(delta: float) -> void:
 	if mort:
 		return  # l-ai împușcat: acum e un ragdoll (vezi Personaj.omoara)
-	super(delta)  # respiră + capul se uită după tine (rotation.y)
 	var ritm := boombox.ritm if boombox else 0.0
 	_timp_dans += delta * (1.0 + ritm * 0.6)
-	if cap:
-		# dă din cap pe bas și i se lasă capul într-o parte, ca unui om care adoarme
-		var tinta_x := _cap_baza.x - 0.12 + ritm * 0.16 + sin(_timp_dans * 2.4) * 0.03
-		var tinta_z := _cap_baza.z + sin(_timp_dans * 0.45) * 0.16
-		cap.rotation.x = lerpf(cap.rotation.x, tinta_x, 1.0 - exp(-delta * 10.0))
-		cap.rotation.z = lerpf(cap.rotation.z, tinta_z, 1.0 - exp(-delta * 3.0))
-	if _model:
-		# tot corpul se clatină încet
-		_model.rotation.z = sin(_timp_dans * 0.6) * 0.035
-		_model.rotation.x = sin(_timp_dans * 0.37) * 0.02
+	_ritm.spre(ritm, delta, 16.0)
+	# dă din cap pe bas și i se lasă capul într-o parte, ca unui om care adoarme
+	_cap_adaos = Vector3(-0.12 + _ritm.x * 0.2 + sin(_timp_dans * 2.4) * 0.03, 0.0, sin(_timp_dans * 0.45) * 0.16)
+	_omega_cap = Vector3(16.0, 8.0, 4.0)
+	super(delta)
+
+
+## Tot corpul se clatină încet, ca un om beat, și se lasă puțin pe bătaie; `_jos` = aplecat după altă bere.
+func _legan(t: float) -> Vector3:
+	return super(t) + Vector3(sin(_timp_dans * 0.37) * 0.02 + _ritm.x * 0.02 + _jos * 0.3,
+		sin(_timp_dans * 0.31) * 0.02, sin(_timp_dans * 0.6) * 0.035)
 
 
 func _da_bere() -> void:
@@ -100,12 +95,11 @@ func _da_bere() -> void:
 		return
 	Stare.meniu_deschis = true  # cât bei nu te miști și nu te uiți în jur
 	# îți întinde sticla
-	var tw := create_tween().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(brat, "rotation:x", ridicare_brat, 0.7)
+	var tw := Miscare.du(brat, "rotation:x", ridicare_brat, 0.7)
 	await tw.finished
 	Sunet.reda_la(sunet_clinchet, sticla_mana.global_position, Sunet.VOLUM_EFECTE, 0.05)
 	sticla_mana.hide()
-	create_tween().set_trans(Tween.TRANS_SINE).tween_property(brat, "rotation:x", 0.0, 0.9)
+	Miscare.du(brat, "rotation:x", 0.0, 0.9)
 
 	# berea ta, în fața camerei
 	var camera: Camera3D = jucator.get_node("Cap/Camera3D")
@@ -149,13 +143,22 @@ func _da_bere() -> void:
 	EfectBeat.porneste(jucator, durata_beat)
 	Realizari.deblocheaza(Realizari.BETIV)
 	# el își ia altă bere de pe jos
-	await get_tree().create_timer(1.5, false).timeout
+	await get_tree().create_timer(1.0, false).timeout
+	if mort:
+		return
+	Miscare.du(brat, "rotation", Vector3(0.5, 0.0, 0.25), 0.7)
+	var aplecat := create_tween()
+	aplecat.tween_property(self, "_jos", 1.0, 0.7).set_custom_interpolator(Miscare.curba())
+	await aplecat.finished
 	if sticle_pline:
 		for s in sticle_pline.get_children():
 			if s.visible:
 				s.hide()
 				break
 	sticla_mana.show()
+	Miscare.du(brat, "rotation", Vector3.ZERO, 0.9, Miscare.ARC)
+	aplecat = create_tween()
+	aplecat.tween_property(self, "_jos", 0.0, 0.9).set_custom_interpolator(Miscare.curba())
 
 
 ## „Wait!”: ridică mâinile (are pistolul tău în față), îți cere o vrăjitoare în locul lui, apoi le lasă jos.
@@ -172,11 +175,12 @@ func _roaga() -> void:
 
 
 func _maini(sus: bool, durata: float) -> Tween:
-	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT if sus else Tween.EASE_IN_OUT)
+	var tw := create_tween().set_parallel()
+	var curba := Miscare.curba(Miscare.ARC if sus else Miscare.NETED)
 	# întâi ridicat în față-sus (X), apoi deschis spre exterior (Z): brațul drept e pe -X, cel stâng pe +X
 	var drept := Quaternion(Basis(Vector3.BACK, maini_sus.y) * Basis(Vector3.RIGHT, maini_sus.x)) if sus else Quaternion.IDENTITY
 	var stang := Quaternion(Basis(Vector3.BACK, -maini_sus.y) * Basis(Vector3.RIGHT, maini_sus.x)) if sus else Quaternion.IDENTITY
-	tw.tween_property(brat, "quaternion", drept, durata)
+	tw.tween_property(brat, "quaternion", drept, durata).set_custom_interpolator(curba)
 	if brat_stang:
-		tw.tween_property(brat_stang, "quaternion", stang, durata)
+		tw.tween_property(brat_stang, "quaternion", stang, durata).set_custom_interpolator(curba)
 	return tw

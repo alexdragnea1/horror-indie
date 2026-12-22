@@ -77,8 +77,7 @@ func _da_pistolul() -> void:
 		await Dialog.terminat
 	# „Here.”: scoate pistolul și ți-l întinde
 	var pistol := _pistol_in_mana()
-	var tween := create_tween().set_trans(Tween.TRANS_SINE)
-	tween.tween_property(brat, "rotation:x", ridicare_brat, 0.6)
+	Miscare.du(brat, "rotation:x", ridicare_brat, 0.65, Miscare.ARC)
 	Dialog.spune(replici.slice(replici.size() - 1))
 	if Dialog.activ:
 		await Dialog.terminat
@@ -122,7 +121,7 @@ func _ia_pistolul(pistol: Node3D) -> void:
 	pistol.queue_free()
 	Stare.da_obiect(Pistol.ID, "Pink pistol")
 	Stare.tine_in_mana(Pistol.ID)
-	create_tween().set_trans(Tween.TRANS_SINE).tween_property(brat, "rotation:x", 0.0, 0.8)
+	Miscare.du(brat, "rotation:x", 0.0, 0.8)
 
 
 func _zbor_acasa() -> void:
@@ -165,8 +164,7 @@ func _urcati_pe_matura(c: Cutscena, d: Vector3) -> Vector3:
 	var sol := global_position.y
 
 	# 1. scoate mătura: îi apare în mână, în picioare, cu un fum mov
-	var bratul := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	bratul.tween_property(brat, "rotation", Vector3(-0.5, 0.0, -0.6), 0.45)
+	var bratul := Miscare.du(brat, "rotation", Vector3(-0.5, 0.0, -0.6), 0.5, Miscare.ARC)
 	await bratul.finished
 	_matura = model_matura.instantiate() as Node3D
 	_matura.set_script(SCRIPT_MODEL)
@@ -187,18 +185,17 @@ func _urcati_pe_matura(c: Cutscena, d: Vector3) -> Vector3:
 	var mijloc := Vector3(global_position.x, sol + inaltime_matura, global_position.z) - d * loc_ea
 	var culcata := Basis.looking_at(d, Vector3.UP)  # coada (-Z a măturii) înainte
 	tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, unghi), 0.7)
+	Miscare.pas(tween, self, "rotation:y", rotation.y + angle_difference(rotation.y, unghi), 0.8)
 	tween.tween_property(_matura, "global_position", mijloc, 0.8)
 	var q_start := _matura.global_basis.get_rotation_quaternion()
 	var q_culcata := culcata.get_rotation_quaternion()
 	tween.tween_method(func(t: float) -> void: _matura.global_basis = Basis(q_start.slerp(q_culcata, t)), 0.0, 1.0, 0.8)
-	tween.tween_property(brat, "rotation", Vector3(-0.45, 0.0, 0.0), 0.8)
+	Miscare.pas(tween, brat, "rotation", Vector3(-0.45, 0.0, 0.0), 0.8)
 	await tween.finished
 
 	# 3. se urcă pe ea (sare puțin), apoi tu te așezi în spatele ei
-	tween = create_tween().set_trans(Tween.TRANS_SINE)
-	tween.tween_property(self, "global_position:y", sol + 0.3, 0.25).set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "global_position:y", sol + 0.12, 0.25).set_ease(Tween.EASE_IN)
+	tween = create_tween()
+	tween.tween_method(_pe_coada.bind(sol), 0.0, 1.0, 0.55)
 	await tween.finished
 	jucator.seteaza_purtat(true)
 	var loc := mijloc - d * loc_tu + d.cross(Vector3.UP) * 0.28
@@ -213,6 +210,41 @@ func _urcati_pe_matura(c: Cutscena, d: Vector3) -> Vector3:
 	_tu_pe_matura = _matura.to_local(jucator.global_position)
 	_pe_matura = true
 	return mijloc
+
+
+## Direcția și înclinarea măturii pe un drum lung, trecute prin arcuri (Miscare): în punctele prin care trece curba, virajul
+## se schimbă dintr-odată, iar mătura s-ar smuci cu tot cu tine.
+var _drum_dir := Miscare.ArcV.new()
+var _drum_banc := Miscare.Arc.new()
+
+
+## Mătura la distanța `s` pe `curba`: poziția, nasul pe direcția drumului, aplecată în viraje. Aplecarea e și în `_drum_banc.x`.
+func _matura_pe_curba(curba: Curve3D, s: float, lungime: float, cat_se_apleaca: float, maxim: float, la_capat: Vector3) -> Transform3D:
+	var poz := curba.sample_baked(s, true)
+	var inainte := curba.sample_baked(minf(s + 2.5, lungime), true) - poz
+	var inapoi := poz - curba.sample_baked(maxf(s - 2.5, 0.0), true)
+	if inainte.length() < 0.01:
+		inainte = la_capat if la_capat != Vector3.ZERO else inapoi
+	var cotitura := 0.0
+	if inapoi.length() > 0.01:
+		cotitura = Vector2(inapoi.x, inapoi.z).angle_to(Vector2(inainte.x, inainte.z))
+	var banc := clampf(cotitura * cat_se_apleaca, -maxim, maxim)
+	if _drum_dir.x == Vector3.ZERO:
+		_drum_dir.x = inainte.normalized()
+		_drum_dir.v = Vector3.ZERO
+		_drum_banc.x = banc
+		_drum_banc.v = 0.0
+	else:
+		var delta := get_process_delta_time()
+		_drum_dir.spre(inainte.normalized(), delta, 7.0)
+		_drum_banc.spre(banc, delta, 4.0)
+	return Transform3D(Basis.looking_at(_drum_dir.x.normalized(), Vector3.UP) * Basis(Vector3.FORWARD, _drum_banc.x), poz)
+
+
+## Săltul pe coada măturii: se lasă puțin pe vine, sare și se așază (`v` 0..1), fără opriri în aer.
+func _pe_coada(v: float, sol: float) -> void:
+	var asezat := 0.12 * Miscare.neted((v - 0.25) / 0.75)
+	global_position.y = sol + asezat + 0.2 * pow(sin(PI * clampf((v - 0.12) / 0.88, 0.0, 1.0)), 2.0) - 0.03 * pow(sin(PI * clampf(v / 0.3, 0.0, 1.0)), 2.0)
 
 
 ## Pașii 4–5: decolați (sus, apoi înainte și tot mai sus), iar la `dupa_decolare` s: negru și scena următoare.
@@ -245,7 +277,9 @@ func _decolare(c: Cutscena, d: Vector3, camera: Camera3D, scena_noua: String, ti
 	var tween := create_tween()
 	tween.tween_method(func(t: float) -> void:
 		# întâi sare drept în sus, apoi o ia înainte și tot mai sus, tot mai repede
-		var sus := 1.6 * ease(minf(t / 0.7, 1.0), 0.4) + maxf(t - 0.5, 0.0) * maxf(t - 0.5, 0.0) * 3.5 + maxf(t - 0.5, 0.0) * 3.0
+		# (urcarea de 3 m/s se adună treptat, în 0,5 s, nu dintr-odată)
+		var u := maxf(t - 0.35, 0.0)
+		var sus := 1.6 * Miscare.neted(t / 0.9) + maxf(t - 0.5, 0.0) * maxf(t - 0.5, 0.0) * 3.5 + 3.0 * (u * u if u < 0.5 else u - 0.25)
 		var inainte := maxf(t - 0.4, 0.0) * maxf(t - 0.4, 0.0) * 3.0
 		_matura.global_position = start + Vector3.UP * sus + d * inainte
 		# vârful cozii se ridică la decolare
@@ -269,7 +303,8 @@ func _process(delta: float) -> void:
 	if jucator:
 		jucator.global_position = _matura.to_global(_tu_pe_matura)
 		var camera: Camera3D = jucator.get_node("Cap/Camera3D")
-		camera.position = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * 0.006 * _tremur
+		var ms := Time.get_ticks_msec() * 0.001
+		camera.position = Vector3(sin(ms * 41.0) + sin(ms * 27.0), sin(ms * 37.0) + sin(ms * 23.0), 0.0) * 0.003 * _tremur
 		camera.rotation.z = sin(Time.get_ticks_msec() * 0.003) * 0.03 * _tremur
 
 
@@ -319,9 +354,7 @@ var _privire_normala := 0.0
 
 ## Întinde brațul (scutul) sau îl lasă jos.
 func brat_scut(sus: bool, durata := 0.5) -> Tween:
-	var t := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(brat, "rotation", Vector3(-1.55, 0.0, 0.25) if sus else Vector3.ZERO, durata)
-	return t
+	return Miscare.du(brat, "rotation", Vector3(-1.55, 0.0, 0.25) if sus else Vector3.ZERO, durata, Miscare.ARC if sus else Miscare.NETED)
 
 
 ## Suflul o aruncă pe spate, `departe` metri pe direcția `spre` (orizontal): zboară puțin și cade culcată.
@@ -331,14 +364,14 @@ func cade(spre: Vector3, departe := 2.2) -> void:
 	distanta_privire = 0.0
 	var d := Vector3(spre.x, 0.0, spre.z).normalized()
 	# cade pe spate = cu fața în sus, cu capul pe direcția în care a fost aruncată
-	rotation.y = atan2(-d.x, -d.z)
 	var start := global_position
 	var t := create_tween().set_parallel()
+	Miscare.pas(t, self, "rotation:y", rotation.y + angle_difference(rotation.y, atan2(-d.x, -d.z)), 0.18)
 	t.tween_method(func(k: float) -> void:
 		global_position = start + d * departe * k + Vector3.UP * 0.9 * 4.0 * k * (1.0 - k), 0.0, 1.0, 0.7)
 	t.tween_property(_model, "rotation:x", -PI / 2.0, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.tween_property(_model, "position:y", inaltime_culcata, 0.6)
-	t.tween_property(brat, "rotation", Vector3(0.25, 0.0, 0.55), 0.5)
+	Miscare.pas(t, brat, "rotation", Vector3(0.25, 0.0, 0.55), 0.6, Miscare.ARC)
 	await t.finished
 	Sunet.reda_la(SUNET_ATERIZARE, global_position, Sunet.VOLUM_EFECTE, 0.05)
 	_culcata = true
@@ -352,7 +385,7 @@ func culca_te() -> void:
 	distanta_privire = 0.0
 	_model.rotation.x = -PI / 2.0
 	_model.position.y = inaltime_culcata
-	brat.rotation = Vector3(0.25, 0.0, 0.55)
+	Miscare.pune(brat, &"rotation", Vector3(0.25, 0.0, 0.55))
 	_culcata = true
 
 
@@ -371,16 +404,15 @@ func ridica_te() -> void:
 	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_method(func(k: float) -> void:
 		global_position = start.lerp(unde, k) + Vector3.UP * 0.35 * sin(k * PI), 0.0, 1.0, 2.2)
-	t.tween_property(_model, "rotation:x", 0.0, 2.2)
+	Miscare.pas(t, _model, "rotation:x", 0.0, 2.2)
 	t.tween_property(_model, "position:y", 0.0, 2.2)
-	t.tween_property(brat, "rotation", Vector3.ZERO, 1.6)
+	Miscare.pas(t, brat, "rotation", Vector3.ZERO, 1.6)
 	await t.finished
 	_culcata = false
 	# se clatină puțin, încă amețită
-	var clatina := create_tween().set_trans(Tween.TRANS_SINE)
-	clatina.tween_property(_model, "rotation:z", 0.08, 0.35)
-	clatina.tween_property(_model, "rotation:z", -0.05, 0.4)
-	clatina.tween_property(_model, "rotation:z", 0.0, 0.4)
+	var clatina := create_tween()
+	for c in [[0.08, 0.4], [-0.05, 0.45], [0.0, 0.45]]:
+		Miscare.pas(clatina, _model, "rotation:z", c[0], c[1])
 	await clatina.finished
 	distanta_privire = _privire_normala
 	var jucator := _jucator()

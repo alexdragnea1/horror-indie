@@ -3,7 +3,8 @@ extends Interactabil
 ## Un personaj cu care vorbești (ex. Mom). În "replici" scrii fiecare rând cu numele în față:
 ##   MOM: Today is your birthday!
 ##   You: Ok...
-## Când vorbești cu el se întoarce spre tine. Capul te urmărește cât ești aproape.
+## Când vorbești cu el se întoarce spre tine. Capul te urmărește cât ești aproape (cu ochii la ochii tăi), pornește și se oprește
+## lin (Miscare.Arc), iar umerii se lasă puțin după el; respiră, își mută greutatea, brațele atârnă viu, dă din cap cât vorbește.
 
 ## Capul modelului (se rotește spre jucător). Opțional.
 @export var cap: Node3D
@@ -51,10 +52,29 @@ var _vorbeste := false
 var _timp := 0.0
 var _model: Node3D
 var _cadavru: Ragdoll
+var _faza := randf() * 20.0
+var _cap_repaus := Vector3.ZERO
+var _cap_x := Miscare.Arc.new()
+var _cap_y := Miscare.Arc.new()
+var _cap_z := Miscare.Arc.new()
+var _umeri := Miscare.Arc.new()
+var _vorba := Miscare.Arc.new()
+## Ce adaugă subclasa la cap (radiani; bețivul care moțăie) și cât de iute se mișcă pe fiecare axă.
+var _cap_adaos := Vector3.ZERO
+var _omega_cap := Vector3(9.0, 8.0, 6.0)
+## Brațele care atârnă (cele din model), mișcate puțin de respirație și de întoarceri.
+var _atarna: Array[Node3D] = []
 
 
 func _ready() -> void:
 	_model = get_node_or_null("Model")
+	if cap:
+		_cap_repaus = cap.rotation
+	if _model:
+		for nume in ["BratDrept", "BratStang", "BratBere"]:
+			var b := _model.find_child(nume, true, false) as Node3D
+			if b:
+				_atarna.append(b)
 	CapTinta.adauga(self, cap)
 	if id_cadavru != "":
 		add_to_group("cadavre")  # cazanul îl caută aici (cazan.gd)
@@ -160,26 +180,51 @@ func intoarce_spre(nod: Node3D) -> Tween:
 		return null
 	var d := nod.global_position - global_position
 	var tinta := atan2(d.x, d.z)  # modelele privesc spre +Z
-	var tween := create_tween().set_trans(Tween.TRANS_SINE)
-	tween.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, tinta), durata_intoarcere)
-	return tween
+	var intors := angle_difference(rotation.y, tinta)
+	# o întoarcere mare ține puțin mai mult (altfel s-ar răsuci pe loc ca o morișcă)
+	return Miscare.du(self, "rotation:y", rotation.y + intors, maxf(durata_intoarcere, absf(intors) * 0.27))
 
 
 func _process(delta: float) -> void:
 	if mort:
 		return
 	_timp += delta
+	var t := _timp + _faza
+	var aer := sin(t * 2.2)
+	_vorba.spre(1.0 if _vorbeste and Dialog.activ else 0.0, delta, 5.0)
 	# respiră: se umflă puțin pe verticală
 	if _model:
-		_model.scale.y = 1.0 + sin(_timp * 2.2) * 0.008
+		_model.scale.y = 1.0 + aer * 0.008
+		Miscare.strat(_model, _legan(t))
+	var intoarcere := Miscare.canal(self, &"rotation").v.y if has_meta(&"misc_rotation") else 0.0
+	for i in _atarna.size():
+		if is_instance_valid(_atarna[i]):
+			var s := -1.0 if _atarna[i].position.x < 0.0 else 1.0
+			Miscare.strat(_atarna[i], Vector3(aer * 0.012 + Miscare.leagan(t, 3.0 + i) * 0.02, 0.0,
+				s * (0.008 + aer * 0.008) + clampf(intoarcere, -3.0, 3.0) * 0.03))
 	if cap == null:
 		return
-	var tinta := 0.0
+	var tinta := Vector2.ZERO
 	var jucator := _jucator()
 	if jucator and global_position.distance_to(jucator.global_position) < distanta_privire:
-		var local := to_local(jucator.global_position)
-		tinta = clampf(atan2(local.x, local.z), -deg_to_rad(unghi_maxim_cap), deg_to_rad(unghi_maxim_cap))
-	cap.rotation.y = lerp_angle(cap.rotation.y, tinta, 1.0 - exp(-delta * 5.0))
+		var ochi := jucator.get_node_or_null("Cap") as Node3D
+		var punct := ochi.global_position if ochi else jucator.global_position + Vector3.UP * 1.5
+		var local := to_local(punct) - to_local(cap.global_position)
+		var limita := deg_to_rad(unghi_maxim_cap)
+		tinta.y = clampf(atan2(local.x, local.z), -limita, limita)
+		tinta.x = clampf(-atan2(local.y, Vector2(local.x, local.z).length()), -0.4, 0.4) * 0.8
+	_cap_y.spre(tinta.y + Miscare.leagan(t * 1.2, 5.0) * 0.022, delta, _omega_cap.y)
+	_cap_x.spre(tinta.x + Miscare.leagan(t * 1.1, 7.0) * 0.016 + _cap_adaos.x
+		+ (sin(t * 6.3) * 0.03 + Miscare.leagan(t * 5.0, 2.0) * 0.03) * _vorba.x, delta, _omega_cap.x)
+	_cap_z.spre(clampf(-_cap_y.v * 0.05, -0.12, 0.12) - _cap_y.x * 0.06 + _cap_adaos.z
+		+ Miscare.leagan(t * 2.0, 9.0) * 0.03 * _vorba.x, delta, _omega_cap.z)
+	cap.rotation = Vector3(_cap_repaus.x + _cap_x.x, _cap_y.x, _cap_repaus.z + _cap_z.x)
+
+
+## Cum se leagănă tot corpul (peste ce face povestea cu el): greutatea de pe un picior pe altul, umerii după cap.
+func _legan(t: float) -> Vector3:
+	return Vector3(0.0, _umeri.spre(_cap_y.x * 0.1, get_process_delta_time(), 5.0) + Miscare.leagan(t, 1.7) * 0.012,
+		Miscare.leagan(t, 3.1) * 0.012)
 
 
 func _jucator() -> Node3D:

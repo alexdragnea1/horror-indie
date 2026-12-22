@@ -84,11 +84,18 @@ func _ready() -> void:
 		_moare(Vector3.ZERO, 0.0, false)
 
 
+var _cap_x := Miscare.Arc.new()
+var _cap_y := Miscare.Arc.new()
+var _cap_z := Miscare.Arc.new()
+var _faza_coada := 0.0
+
+
 func _process(delta: float) -> void:
 	_timp += delta
 	# coada: un leagăn lent, cu vârful care se ridică puțin; cât toarce, mai lent
 	var v := lerpf(1.0, 0.45, _placere)
-	_coada.rotation = Vector3(-0.03 - 0.04 * (0.5 + 0.5 * sin(_timp * v * 2.3)), sin(_timp * v) * 0.08, 0.0)
+	_faza_coada += delta * v
+	_coada.rotation = Vector3(-0.03 - 0.04 * (0.5 + 0.5 * sin(_faza_coada * 2.3)), sin(_faza_coada) * 0.08, 0.0)
 	# capul: după tine, cât ești aproape (dar nu la spate); cât o mângâi, cu fruntea sus în palma ta, frecându-se
 	var spre_y := 0.0
 	var spre_x := 0.0
@@ -104,10 +111,12 @@ func _process(delta: float) -> void:
 			if d.length() < distanta_privire and d.z > -0.2 * orizontal:
 				spre_y = clampf(atan2(d.x, d.z), -1.1, 1.1)
 				spre_x = clampf(-atan2(d.y, orizontal), -0.7, 0.25)
-	var k := 1.0 - exp(-delta * 4.0)
-	_cap.rotation.y = lerp_angle(_cap.rotation.y, spre_y, k)
-	_cap.rotation.x = lerpf(_cap.rotation.x, spre_x, k)
-	_cap.rotation.z = lerpf(_cap.rotation.z, frecat, k)
+	_cap_y.spre(spre_y, delta, 7.5)
+	_cap_x.spre(spre_x, delta, 7.5)
+	_cap_z.spre(frecat - _cap_y.x * 0.08, delta, 8.0)
+	_cap.rotation = Vector3(_cap_x.x, _cap_y.x, _cap_z.x)
+	# respiră (cât toarce, mai adânc)
+	_model.scale.y = 1.0 + sin(_timp * lerpf(2.4, 1.7, _placere)) * lerpf(0.008, 0.016, _placere)
 	# ochii: clipește rar; cât toarce, îi ține strânși
 	_pana_la_clipit -= delta
 	if _pana_la_clipit <= 0.0:

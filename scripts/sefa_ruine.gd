@@ -125,7 +125,7 @@ func _zbor_acasa_lung() -> void:
 	var puncte: Array[Vector3] = [_matura.global_position]
 	puncte.append_array(Array(drum_acasa))
 	var curba := Curve3D.new()
-	curba.bake_interval = 0.5
+	curba.bake_interval = 0.15
 	for i in puncte.size():
 		var p: Vector3 = puncte[i]
 		var inainte: Vector3 = puncte[maxi(i - 1, 0)]
@@ -133,6 +133,11 @@ func _zbor_acasa_lung() -> void:
 		var tangenta := (dupa - inainte) / 6.0
 		curba.add_point(p, -tangenta, tangenta)
 	_plecat = false
+	# pornește din poziția în care plutește: vârful cozii și privirea ta se ridică lin spre drum
+	_drum_dir.x = -_matura.global_basis.z.normalized()
+	_drum_dir.v = Vector3.ZERO
+	_drum_banc.x = 0.0
+	_drum_banc.v = 0.0
 	create_tween().tween_method(_zbor_pas.bind(curba, curba.get_baked_length(), cap_jucator), 0.0, 1.0, durata_drum)
 
 
@@ -157,17 +162,8 @@ func _zbor_pas(t: float, curba: Curve3D, lungime: float, cap_jucator: Node3D) ->
 func _pe_drum(curba: Curve3D, s: float, lungime: float, t: float, cap_jucator: Node3D) -> void:
 	if not is_instance_valid(_matura):
 		return
-	var poz := curba.sample_baked(s, true)
-	var inainte := curba.sample_baked(minf(s + 2.0, lungime), true) - poz
-	var inapoi := poz - curba.sample_baked(maxf(s - 2.0, 0.0), true)
-	if inainte.length() < 0.01:
-		inainte = inapoi
-	var baza := Basis.looking_at(inainte.normalized(), Vector3.UP)
-	var cotitura := 0.0
-	if inapoi.length() > 0.01:
-		cotitura = Vector2(inapoi.x, inapoi.z).angle_to(Vector2(inainte.x, inainte.z))
-	var aplecare := clampf(cotitura * 5.0, -0.5, 0.5)
-	_matura.global_transform = Transform3D(baza * Basis(Vector3.FORWARD, aplecare), poz)
+	_matura.global_transform = _matura_pe_curba(curba, s, lungime, 4.0, 0.5, Vector3.ZERO)
+	var inainte := _drum_dir.x
 	var jucator := _jucator()
 	if jucator == null:
 		return
@@ -183,5 +179,6 @@ func _pe_drum(curba: Curve3D, s: float, lungime: float, t: float, cap_jucator: N
 	# întâi la ruina pe care o ocoliți, apoi înainte, iar la sfârșit, o ultimă privire înapoi, la conacul care arde
 	var dir := spre_ruina.lerp(spre_drum, smoothstep(0.45, 0.6, t))
 	dir = dir.lerp(spre_ruina, smoothstep(0.7, 0.82, t))
-	jucator.rotation.y = lerp_angle(jucator.rotation.y, atan2(-dir.x, -dir.z), 0.12)
-	cap_jucator.rotation.x = lerpf(cap_jucator.rotation.x, clampf(atan2(dir.y, Vector2(dir.x, dir.z).length()), -1.2, 0.6), 0.12)
+	var k := (1.0 - exp(-get_process_delta_time() * 7.5)) * Miscare.neted(t * durata_drum / 1.2)
+	jucator.rotation.y = lerp_angle(jucator.rotation.y, atan2(-dir.x, -dir.z), k)
+	cap_jucator.rotation.x = lerpf(cap_jucator.rotation.x, clampf(atan2(dir.y, Vector2(dir.x, dir.z).length()), -1.2, 0.6), k)

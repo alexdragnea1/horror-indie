@@ -14,6 +14,7 @@ var _timp := 0.0
 var _faza := 0.0
 var _pana_la_geamat := 0.0
 var _ridicat := 0.0
+var _ridicat_arc := Miscare.Arc.new()
 var _pana_la_verificare := 0.0
 
 
@@ -41,8 +42,11 @@ func _process(delta: float) -> void:
 	rotation = Vector3(sin(t * 0.8) * 0.03, sin(t * 0.21) * 0.4, sin(t * 0.63 + 1.0) * 0.025)
 	# capul atârnă în piept; când geme îl ridică puțin, apoi îl lasă iar
 	_ridicat = move_toward(_ridicat, 0.0, delta * 0.35)
+	var sus := _ridicat_arc.spre(ease(_ridicat, 0.5), delta, 4.5)
 	if _cap:
-		_cap.rotation.x = lerpf(0.5, 0.08, ease(_ridicat, 0.5)) + sin(t * 1.3) * 0.02
+		# îl ridică greu, tremurând, și îi cade iar în piept; rămâne puțin în urma frânghiei
+		_cap.rotation = Vector3(lerpf(0.5, 0.08, sus) + sin(t * 1.3) * 0.02 + sin(t * 17.0) * 0.012 * sus,
+			sin(t * 0.21 - 0.5) * 0.12, -sin(t * 0.63 + 0.4) * 0.05 + sus * 0.06)
 	_pana_la_geamat -= delta
 	_pana_la_verificare -= delta
 	if _pana_la_verificare <= 0.0:

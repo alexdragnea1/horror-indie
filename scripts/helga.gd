@@ -103,13 +103,11 @@ func _lectia_ei() -> void:
 	var privire_dupa := distanta_privire
 	distanta_privire = 0.0
 	var spre := _tinta() - global_position
-	var t := create_tween().set_trans(Tween.TRANS_SINE)
-	t.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, atan2(spre.x, spre.z)), 0.7)
+	Miscare.du(self, "rotation:y", rotation.y + angle_difference(rotation.y, atan2(spre.x, spre.z)), 0.8)
 	await mers.finished
 	await _c.priveste(global_position + Vector3.UP * 1.3, 0.5)
 	# ridică brațul spre manechin; în palmă se aprinde focul și crește
-	var ridica := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	ridica.tween_property(brat, "rotation", Vector3(ridicare_brat, 0.0, 0.1), 0.5)
+	var ridica := Miscare.du(brat, "rotation", Vector3(ridicare_brat, 0.0, 0.1), 0.55, Miscare.ARC)
 	await ridica.finished
 	var minge := MingeFoc.creeaza(palma, 1.0)
 	minge.position = Vector3(0.0, -0.06, 0.04)
@@ -121,16 +119,16 @@ func _lectia_ei() -> void:
 	await creste.finished
 	await get_tree().create_timer(0.35, false).timeout
 	# trage brațul puțin înapoi și îl aruncă înainte
-	var arunca := create_tween().set_trans(Tween.TRANS_SINE)
-	arunca.tween_property(brat, "rotation:x", ridicare_brat + 0.35, 0.22)
-	arunca.tween_property(brat, "rotation:x", ridicare_brat - 0.2, 0.09)
+	var arunca := create_tween()
+	Miscare.pas(arunca, brat, "rotation:x", ridicare_brat + 0.4, 0.2)
+	Miscare.pas(arunca, brat, "rotation:x", ridicare_brat - 0.25, 0.12, Miscare.LOVITURA)
+	Miscare.pas(arunca, brat, "rotation:x", ridicare_brat - 0.1, 0.5)
 	await get_tree().create_timer(0.27, false).timeout
 	Sunet.reda_la(SUNET_ARUNCA, palma.global_position, Sunet.VOLUM_EFECTE, 0.05)
 	minge.lanseaza(_tinta() - minge.global_position, [get_rid(), jucator.get_rid()])
 	await _urmareste(minge)
 	await get_tree().create_timer(0.6, false).timeout
-	var coboara := create_tween().set_trans(Tween.TRANS_SINE)
-	coboara.tween_property(brat, "rotation", Vector3.ZERO, 0.6)
+	Miscare.du(brat, "rotation", Vector3.ZERO, 0.7)
 	distanta_privire = privire_dupa
 	intoarce_spre(jucator)
 	await _c.priveste(cap.global_position if cap else global_position + Vector3.UP * 1.6, 0.6)

@@ -30,6 +30,8 @@ const LOCURI := [
 ## "club" = dansează; "lupta" = se uită la ring; "urale" = sar toți.
 var mod := "club"
 var _oameni: Array[Om] = []
+var _bataie := INF
+var _abatere := 0.0
 
 
 ## Corpul de care te lovești; la glonț / cuțit omul tresare.
@@ -37,8 +39,8 @@ class CorpOm extends StaticBody3D:
 	var om: Om
 
 	func impuscat(directie: Vector3, punct := Vector3.ZERO) -> void:
-		om.tresarire = 1.0
-		om.smucit = om.nod.global_basis.inverse() * directie
+		var d := om.nod.global_basis.inverse() * directie
+		om.lovit.loveste(Vector3(d.z * 0.22, 0.0, -d.x * 0.18).limit_length(0.3), 16.0)
 		Sunet.reda_la(SUNET_CARNE, punct if punct != Vector3.ZERO else global_position + Vector3.UP, Sunet.VOLUM_EFECTE, 0.1)
 
 	func lovit_de_foc(directie: Vector3, punct := Vector3.ZERO) -> void:
@@ -56,8 +58,15 @@ class Om:
 	var faza := 0.0
 	var unghi := 0.0
 	var energie := 1.0
-	var tresarire := 0.0
-	var smucit := Vector3.ZERO
+	## Tresăritul (arc cu impuls: x = pe spate, z = într-o parte), felul în care dansează acum (ponderi care trec lin una în
+	## alta, deci la „lupta” / „urale” nimeni nu sare dintr-o poză în alta) și energia de acum.
+	var lovit := Miscare.ArcV.new()
+	var intors := Miscare.Arc.new()
+	var pondere := PackedFloat32Array([0, 0, 0, 0, 0, 0])
+	var antebrat := {}
+	var picior_loc := {}
+	var saminta := randf() * 20.0
+	var pornit := false
 	var corp_y := 0.0
 
 
@@ -86,6 +95,7 @@ func _pune(scena: PackedScene, p: Vector3, unghi: float) -> Om:
 	o.nod.position = p
 	o.nod.rotation.y = unghi
 	o.unghi = unghi
+	o.intors.x = unghi
 	var m := scena.instantiate() as Node3D
 	m.set_script(SCRIPT_MODEL)
 	m.set("material", MATERIAL)
@@ -96,7 +106,10 @@ func _pune(scena: PackedScene, p: Vector3, unghi: float) -> Om:
 	o.cap = m.find_child("Cap", true, false)
 	for l in ["D", "S"]:
 		o.brat[l] = m.find_child("Brat" + l, true, false)
+		o.antebrat[l] = m.find_child("Antebrat" + l, true, false)
 		o.picior[l] = m.find_child("Picior" + l, true, false)
+		if o.picior[l]:
+			o.picior_loc[l] = (o.picior[l] as Node3D).position
 	var c := CorpOm.new()
 	c.om = o
 	var forma := CollisionShape3D.new()
@@ -118,15 +131,35 @@ func schimba(nou: String) -> void:
 func _process(delta: float) -> void:
 	if muzica == null:
 		return
-	var b0 := muzica.bataie()
+	# bătaia netedă: ceasul merge singur la tempo-ul piesei și se potrivește încet după boxe (poziția audio vine în trepte, iar la
+	# schimbarea piesei sare); se corectează cel mult o bătaie, deci stânga rămâne stânga
+	var bpm := MuzicaClub.BPM_CLUB if muzica.piesa == "club" else MuzicaClub.BPM_BOSS
+	var auzit := muzica.bataie()
+	if _bataie == INF:
+		_bataie = auzit
+	_bataie += delta * bpm / 60.0
+	var abatere := fposmod(auzit - _bataie + 1.0, 2.0) - 1.0
+	_abatere = lerpf(_abatere, clampf(abatere, -0.35, 0.35), 1.0 - exp(-delta * 8.0))
+	_bataie += _abatere * (1.0 - exp(-delta * 4.0))
+	var b0 := _bataie
 	for o in _oameni:
 		_danseaza(o, b0 + o.faza, delta)
 
 
+## Un salt pe bătaie: 38% din timp pe pământ (se lasă puțin, apoi împinge), restul în aer, pe o parabolă. -0,25..1.
+static func _saritura(f: float) -> float:
+	const JOS := 0.38
+	if f < JOS:
+		var p := sin(PI * f / JOS)
+		return -0.25 * p * p
+	var v := (f - JOS) / (1.0 - JOS)
+	# parabola, cu plecarea și aterizarea rotunjite
+	return 4.0 * v * (1.0 - v) * smoothstep(0.0, 0.22, v) * smoothstep(0.0, 0.22, 1.0 - v)
+
+
+## Dansul: fiecare fel dă o poză (bazin, trunchi, cap, brațe), iar pozele se amestecă după ponderi. Mișcarea trece prin corp ca
+## un val: bazinul pe bătaie, umerii, capul și mâinile puțin după el.
 func _danseaza(o: Om, b: float, delta: float) -> void:
-	var f := fposmod(b, 1.0)
-	var sus := sin(PI * f)            # jos pe bătaie, sus între bătăi
-	var legan := sin(PI * b)          # stânga pe una, dreapta pe cealaltă
 	var e := o.energie
 	var fel := o.fel
 	var unghi := o.unghi
@@ -135,58 +168,85 @@ func _danseaza(o: Om, b: float, delta: float) -> void:
 		var spre := RING - o.nod.position
 		unghi = atan2(spre.x, spre.z)
 		fel = 3 if mod == "urale" or fel % 2 == 1 else 1
-	o.nod.rotation.y = lerp_angle(o.nod.rotation.y, unghi, 1.0 - exp(-delta * 3.0))
-	var y := 0.0
-	var lateral := 0.0
-	var fata := 0.0
-	var cap := 0.0
-	var bd := 0.0
-	var bs := 0.0
-	match fel:
-		0:
-			y = 0.03 * sus
-			fata = 0.06 * (1.0 - sus)
-			cap = 0.28 * (1.0 - sus)
-			bd = 0.12 * legan
-			bs = -0.12 * legan
-		1:
-			y = 0.045 * sus
-			lateral = 0.05 * legan
-			cap = 0.15 * (1.0 - sus)
-			bd = -0.45 * (1.0 - sus)
-			bs = 0.15 * legan
-		2:
-			y = 0.03 * sus
-			lateral = 0.13 * legan
-			cap = 0.1 * (1.0 - sus)
-			bd = 0.3 * legan
-			bs = 0.3 * legan
-		3:
-			y = 0.17 * sus
-			cap = 0.12 * (1.0 - sus)
-			bd = -0.3 * sus
-			bs = -0.3 * sus
-		4:
-			fata = 0.12 + 0.05 * (1.0 - sus)
-			cap = 0.35 * (1.0 - sus)
-			bd = 0.08 * sin(b * TAU / 4.0)
-			bs = -0.08 * sin(b * TAU / 8.0)
-		_:
-			y = 0.0
-			cap = 0.03 * sin(b * 0.4)
-	o.tresarire = move_toward(o.tresarire, 0.0, delta * 2.5)
-	var k := ease(o.tresarire, 0.4)
-	o.corp.position.y = o.corp_y + y * e
-	o.corp.rotation = Vector3(fata * e + o.smucit.z * 0.22 * k, 0.0, lateral * e - o.smucit.x * 0.18 * k)
-	o.cap.rotation.x = cap * e
-	(o.brat["D"] as Node3D).rotation.x = bd * e
-	(o.brat["S"] as Node3D).rotation.x = bs * e
-	# picioarele rămân sub el: la sărit urcă tot omul, la legănat se îndreaptă invers
+	o.nod.rotation.y = o.intors.spre_unghi(unghi, delta, 5.0)
+	var total := 0.0
+	for i in 6:
+		var spre := 1.0 if i == fel else 0.0
+		o.pondere[i] = lerpf(o.pondere[i], spre, 1.0 - exp(-delta * 4.5)) if o.pornit else spre
+		total += o.pondere[i]
+	o.pornit = true
+	var jos := 0.5 + 0.5 * cos(TAU * b)              # 1 pe bătaie, 0 între bătăi
+	var jos_t := 0.5 + 0.5 * cos(TAU * (b - 0.1))    # umerii și capul, puțin după
+	var jos_m := 0.5 + 0.5 * cos(TAU * (b - 0.2))    # mâinile, și mai târziu
+	var legan := sin(PI * b)                         # stânga pe una, dreapta pe cealaltă
+	var legan_t := sin(PI * (b - 0.16))
+	var legan_m := sin(PI * (b - 0.3))
+	var y := 0.0         # bazinul (picioarele nu se îndoaie: coboară foarte puțin)
+	var salt := 0.0      # tot omul
+	var sold := 0.0      # bazinul într-o parte (m), cu tălpile pe loc
+	var trunchi := Vector3.ZERO
+	var cap := Vector3.ZERO
+	var brat := Vector3.ZERO   # x = dreptul, y = stângul (radiani pe X), z = amândouă în lături
+	var cot := Vector2.ZERO    # antebrațele: dreptul, stângul
+	for i in 6:
+		var p := o.pondere[i] / maxf(total, 0.001)
+		if p < 0.002:
+			continue
+		match i:
+			0:  # dă din cap
+				y += p * -0.022 * jos
+				sold += p * 0.018 * legan
+				trunchi += p * Vector3(0.06 * jos_t, 0.05 * legan_t, 0.02 * legan_t)
+				cap += p * Vector3(0.28 * jos_t, 0.0, 0.05 * legan_m)
+				brat += p * Vector3(0.12 * legan_m, -0.12 * legan_m, 0.03 * jos_m)
+				cot += p * Vector2(-0.12 * jos_m, -0.12 * jos_m)
+			1:  # pumnul în aer
+				y += p * -0.026 * jos
+				sold += p * 0.025 * legan
+				trunchi += p * Vector3(0.03 * jos_t, 0.09 * jos_t - 0.04, 0.05 * legan_t)
+				cap += p * Vector3(0.15 * jos_t, 0.05 * legan_t, -0.03 * legan_t)
+				brat += p * Vector3(-0.45 * jos_m, 0.15 * legan_m, 0.0)
+				cot += p * Vector2(0.28 * (1.0 - jos_m), -0.1 * jos_m)
+			2:  # se leagănă
+				y += p * -0.02 * jos
+				sold += p * 0.055 * legan
+				trunchi += p * Vector3(0.02 * jos_t, 0.12 * legan_t, 0.12 * legan_t)
+				cap += p * Vector3(0.1 * jos_t, -0.06 * legan_t, -0.1 * legan_m)
+				brat += p * Vector3(0.3 * legan_m, 0.3 * legan_m, 0.05 * jos_m)
+				cot += p * Vector2(-0.15 * jos_m, -0.15 * jos_m)
+			3:  # sare
+				var s := _saritura(fposmod(b, 1.0))
+				var s_m := _saritura(fposmod(b - 0.12, 1.0))
+				salt += p * maxf(s, 0.0) * 0.17
+				y += p * minf(s, 0.0) * 0.1
+				trunchi += p * Vector3(0.05 - 0.05 * s, 0.03 * legan_t, 0.02 * legan_t)
+				cap += p * Vector3(0.1 - 0.16 * s_m, 0.0, 0.03 * legan_m)
+				brat += p * Vector3(-0.32 * s_m, -0.32 * s_m, 0.05 * s_m)
+				cot += p * Vector2(0.2 * s_m, 0.2 * s_m)
+			4:  # DJ: o mână pe platane, capul pe ritm
+				trunchi += p * Vector3(0.12 + 0.05 * jos_t, 0.05 * sin(b * TAU / 8.0), 0.02 * legan_t)
+				cap += p * Vector3(0.35 * jos_t, 0.12 * sin(b * TAU / 16.0), 0.04 * legan_m)
+				brat += p * Vector3(0.08 * sin(b * TAU / 4.0), -0.08 * sin(b * TAU / 8.0), 0.0)
+				cot += p * Vector2(0.06 * sin(b * TAU / 2.0), 0.05 * sin(b * TAU / 4.0 + 1.0))
+			_:  # stă: respiră, își mută greutatea, se uită încet în jur
+				var t := b * 0.45 + o.saminta
+				sold += p * 0.012 * Miscare.leagan(t, o.saminta)
+				trunchi += p * Vector3(0.008 * sin(t * 2.0), 0.02 * Miscare.leagan(t, 2.0), 0.0)
+				cap += p * Vector3(0.03 * sin(t * 0.9), 0.3 * Miscare.leagan(t * 0.6, o.saminta + 4.0), 0.0)
+	o.lovit.spre(Vector3.ZERO, delta, 16.0)
+	o.corp.position = Vector3(sold * e, o.corp_y + (salt + y) * e, o.corp.position.z)
+	o.corp.rotation = trunchi * e + o.lovit.x
+	o.cap.rotation = cap * e - Vector3(0.0, trunchi.y * 0.5, trunchi.z * 0.5) * e + o.lovit.x * 0.7
+	(o.brat["D"] as Node3D).rotation = Vector3(brat.x, 0.0, -brat.z) * e
+	(o.brat["S"] as Node3D).rotation = Vector3(brat.y, 0.0, brat.z) * e
+	if o.antebrat["D"]:
+		(o.antebrat["D"] as Node3D).rotation.x = cot.x * e
+	if o.antebrat["S"]:
+		(o.antebrat["S"] as Node3D).rotation.x = cot.y * e
+	# picioarele: șoldul se duce într-o parte, talpa rămâne pe loc; la sărit urcă tot omul și se strâng puțin
 	for l in ["D", "S"]:
 		var p := o.picior[l] as Node3D
 		if p:
-			p.rotation.z = lateral * e * 0.5
-			p.position.y = p.get_meta("y", p.position.y)
-			if not p.has_meta("y"):
-				p.set_meta("y", p.position.y)
-			p.position.y += (y * e if fel == 3 else 0.0)
+			var loc: Vector3 = o.picior_loc[l]
+			p.position = loc + Vector3(sold, salt, 0.0) * e
+			p.rotation = Vector3(0.9 * salt * e, 0.0, -sold * e / maxf(loc.y, 0.1))

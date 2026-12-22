@@ -134,8 +134,7 @@ func _arata_scutul() -> void:
 		pas.tween_property(jucator, "global_position", unde, 0.6)
 	await _c.priveste(piept, 0.7)
 	# 1. ridică brațul spre cer, cu palma deschisă
-	var ridica := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	ridica.tween_property(brat, "rotation", Vector3(-2.3, 0.0, 0.2), 0.55)
+	var ridica := Miscare.du(brat, "rotation", Vector3(-2.3, 0.0, 0.2), 0.55, Miscare.ARC)
 	await ridica.finished
 	# 2. energia mov se adună în palmă
 	var palma := Node3D.new()
@@ -175,7 +174,7 @@ func _arata_scutul() -> void:
 	_unda(global_position + Vector3.UP * 0.04)
 	# brațul coboară în față, cu palma spre tine: ține scutul
 	var tine := create_tween().set_trans(Tween.TRANS_SINE)
-	tine.tween_property(brat, "rotation", Vector3(-1.45, 0.0, 0.25), 0.5)
+	Miscare.pas(tine, brat, "rotation", Vector3(-1.45, 0.0, 0.25), 0.5)
 	await creste.finished
 	# 4. îl ține; un puls, ca să vezi că e solid
 	await get_tree().create_timer(durata_scut * 0.5, false).timeout
@@ -188,7 +187,7 @@ func _arata_scutul() -> void:
 	stinge.tween_method(func(v: float) -> void: mat.set_shader_parameter("putere", v), 0.9, 0.0, 0.7)
 	stinge.tween_property(scut, "scale", Vector3.ONE * 1.08, 0.7)
 	stinge.tween_property(lumina, "light_energy", 0.0, 0.7)
-	stinge.tween_property(brat, "rotation", Vector3.ZERO, 0.7).set_trans(Tween.TRANS_SINE)
+	Miscare.pas(stinge, brat, "rotation", Vector3.ZERO, 0.7)
 	await stinge.finished
 	scut.queue_free()
 	palma.queue_free()

@@ -69,6 +69,12 @@ var _alearga := false
 var _clantane := false
 var _strans := false
 var _faza := 0.0
+var _topire := Miscare.Topire.new()
+var _alerga_inainte := false
+var _strans_cat := Miscare.Arc.new()
+var _clant := Miscare.Arc.new()
+## Corpul taie colțurile drumului (rămâne puțin în urma nodului), ca un om care aleargă, nu ca o bilă pe șine.
+var _urma := Miscare.ArcV.new()
 var _ultimul_pas := 0
 var _duck: Array = []
 ## Cine se uită după el: jucătorul (persoana întâi) sau camera de film.
@@ -232,8 +238,10 @@ func _in_fata(camera: Camera3D, durata: float) -> void:
 	var q0 := _schelet.basis.get_rotation_quaternion()
 	var q1 := b1.get_rotation_quaternion()
 	var p0 := _schelet.global_position
-	var t := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_method(func(v: float) -> void:
+	var arc := Miscare.curba(Miscare.ARC)
+	var t := create_tween()
+	t.tween_method(func(s: float) -> void:
+		var v: float = arc.call(s)
 		_schelet.global_position = p0.lerp(bazin, v)
 		_schelet.basis = Basis(q0.slerp(q1, clampf(v, 0.0, 1.0)))
 		# în genunchi în sicriu (picioarele în jos, nu se văd), brațele vin spre tine, cu ghearele
@@ -249,12 +257,13 @@ func _inapoi_in_sicriu(durata: float) -> void:
 	var p1 := to_global(Vector3(0.35, BAZIN + 0.08, 0.0))
 	var q0 := _schelet.global_basis.get_rotation_quaternion()
 	var q1 := Basis(Vector3.UP, PI / 2.0).get_rotation_quaternion()  # fața (+Z) spre +X
+	var brate0 := [_brate[0].rotation, _brate[1].rotation]
 	var t := create_tween().set_trans(Tween.TRANS_SINE)
 	t.tween_method(func(v: float) -> void:
 		_schelet.global_position = p0.lerp(p1, v)
 		_schelet.global_basis = Basis(q0.slerp(q1, v))
 		for i in 2:
-			_brate[i].rotation = _brate[i].rotation.lerp(Vector3.ZERO, v)
+			_brate[i].rotation = brate0[i] * (1.0 - v)
 		_cap.rotation = Vector3(-0.1 * (1.0 - v), 0.0, 0.0), 0.0, 1.0, durata)
 	await t.finished
 
@@ -264,14 +273,14 @@ func _inapoi_in_sicriu(durata: float) -> void:
 func _sari(b: Vector3, inaltime: float, durata: float) -> void:
 	var start := _schelet.global_position
 	var sfarsit := b + Vector3.UP * BAZIN
-	_intoarce_spre(sfarsit - start, 1.0)
 	_strans = true
 	var t := 0.0
 	while t < durata:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		var v := minf(t / durata, 1.0)
-		_schelet.global_position = start.lerp(sfarsit, v) + Vector3.UP * sin(v * PI) * inaltime
+		_intoarce_spre(sfarsit - start, 1.0 - exp(-get_process_delta_time() * 16.0))
+		_schelet.global_position = start.lerp(sfarsit, v) + Vector3.UP * 4.0 * v * (1.0 - v) * inaltime
 	_strans = false
 	_pas()
 
@@ -303,26 +312,35 @@ func _intoarce_spre(directie: Vector3, k: float) -> void:
 ## Mișcarea oaselor în fiecare cadru: alergatul (picioarele și brațele, aplecat, saltă, capul smucit), fălcile care
 ## clănțăne, picioarele strânse în salt.
 func _anima(delta: float) -> void:
-	if _clantane:
-		_falca.rotation.x = 0.5 + 0.15 * sin(Time.get_ticks_msec() * 0.06)
-		_cap.rotation.z = 0.12 * sin(Time.get_ticks_msec() * 0.045)
+	var cl := _clant.spre(1.0 if _clantane else 0.0, delta, 16.0)
+	if cl > 0.002 and not _alearga:
+		var ms := Time.get_ticks_msec() * 0.001
+		_falca.rotation.x = (0.5 + 0.15 * sin(ms * 52.0)) * cl
+		_cap.rotation.z = 0.12 * sin(ms * 38.0) * cl
 	if not _alearga:
+		_alerga_inainte = false
 		return
+	if not _alerga_inainte:
+		_alerga_inainte = true
+		_urma.x = _schelet.global_position
+		_urma.v = Vector3.ZERO
+		_topire.porneste([_corp, _cap, _falca] + _brate + _picioare, 0.3)
 	_faza += delta * viteza * 1.25
 	var u := sin(_faza)
+	var st := _strans_cat.spre(1.0 if _strans else 0.0, delta, 16.0)
 	for i in 2:
 		var semn := 1.0 if i == 0 else -1.0
-		if _strans:
-			_picioare[i].rotation.x = lerpf(_picioare[i].rotation.x, -1.3, 1.0 - exp(-delta * 20.0))
-			_brate[i].rotation = _brate[i].rotation.lerp(Vector3(-2.4, 0.0, semn * 0.5), 1.0 - exp(-delta * 15.0))
-		else:
-			_picioare[i].rotation = Vector3(0.75 * u * semn, 0.0, 0.0)
-			_brate[i].rotation = Vector3(-0.9 * u * semn - 0.3, 0.0, semn * 0.2)
-	_corp.rotation.x = 0.22
-	_model_schelet.position.y = -BAZIN + absf(cos(_faza)) * 0.08
-	_cap.rotation = Vector3(-0.15 + 0.1 * sin(_faza * 2.0), 0.0, 0.15 * sin(_faza * 0.5))
+		_picioare[i].rotation = Vector3(0.75 * u * semn, 0.0, 0.0).lerp(Vector3(-1.3, 0.0, 0.0), st)
+		# brațele se bălăngăne puțin după picioare
+		_brate[i].rotation = Vector3(-0.9 * sin(_faza - 0.35) * semn - 0.3, 0.0, semn * (0.2 + 0.1 * cos(_faza - 0.6))) \
+			.lerp(Vector3(-2.4, 0.0, semn * 0.5), st)
+	_corp.rotation = Vector3(0.22 + 0.06 * sin(_faza * 2.0), 0.14 * sin(_faza - 0.2), 0.0)
+	_urma.spre(_schelet.global_position, delta, 16.0)
+	_model_schelet.position = _schelet.global_transform.affine_inverse() * _urma.x + Vector3.UP * (-BAZIN + (0.5 + 0.5 * cos(_faza * 2.0)) * 0.08)
+	_cap.rotation = Vector3(-0.15 + 0.1 * sin(_faza * 2.0 - 0.6), -0.1 * sin(_faza - 0.2), 0.15 * sin(_faza * 0.5))
 	# fălcile se bălăngăne (râde de tine)
 	_falca.rotation.x = 0.25 + 0.2 * sin(_faza * 3.0)
+	_topire.aplica(delta)
 	# un pas la fiecare jumătate de ciclu
 	var pas := int(floor(_faza / PI))
 	if pas != _ultimul_pas and not _strans:

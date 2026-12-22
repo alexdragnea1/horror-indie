@@ -205,8 +205,7 @@ func _pleaca(c: Cutscena) -> void:
 	d = (d.cross(Vector3.UP) * 0.85 + d * 0.5).normalized()
 	var sol := global_position.y
 	# 1. mătura îi apare în mână, cu fum mov
-	var bratul := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	bratul.tween_property(brat, "rotation", Vector3(-0.5, 0.0, -0.6), 0.45)
+	var bratul := Miscare.du(brat, "rotation", Vector3(-0.5, 0.0, -0.6), 0.5, Miscare.ARC)
 	await bratul.finished
 	_matura = model_matura.instantiate() as Node3D
 	_matura.set_script(SCRIPT_MODEL)
@@ -226,17 +225,16 @@ func _pleaca(c: Cutscena) -> void:
 	var mijloc := Vector3(global_position.x, sol + inaltime_matura, global_position.z) - d * loc_ea
 	var culcata := Basis.looking_at(d, Vector3.UP)
 	tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, unghi), 0.7)
+	Miscare.pas(tween, self, "rotation:y", rotation.y + angle_difference(rotation.y, unghi), 0.8)
 	tween.tween_property(_matura, "global_position", mijloc, 0.8)
 	var q0 := _matura.global_basis.get_rotation_quaternion()
 	var q1 := culcata.get_rotation_quaternion()
 	tween.tween_method(func(t: float) -> void: _matura.global_basis = Basis(q0.slerp(q1, t)), 0.0, 1.0, 0.8)
-	tween.tween_property(brat, "rotation", Vector3(-0.45, 0.0, 0.0), 0.8)
+	Miscare.pas(tween, brat, "rotation", Vector3(-0.45, 0.0, 0.0), 0.8)
 	await tween.finished
 	# 3. se urcă (sare puțin) și plutește o clipă
-	tween = create_tween().set_trans(Tween.TRANS_SINE)
-	tween.tween_property(self, "global_position:y", sol + 0.3, 0.25).set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "global_position:y", sol + 0.12, 0.25).set_ease(Tween.EASE_IN)
+	tween = create_tween()
+	tween.tween_method(_pe_coada.bind(sol), 0.0, 1.0, 0.55)
 	await tween.finished
 	_ea_pe_matura = _matura.to_local(global_position)
 	_calare = true
@@ -256,8 +254,10 @@ func _pleaca(c: Cutscena) -> void:
 	tween.tween_method(func(t: float) -> void:
 		var x := t * 2.2
 		var dupa := maxf(x - 0.3, 0.0)
-		var sus := 1.2 * ease(minf(x / 0.6, 1.0), 0.4) + dupa * 1.8 + dupa * dupa * 1.2
-		var inainte := dupa * 2.0 + dupa * dupa * 5.0
+		# viteza se adună treptat (în 0,3), nu dintr-un cadru în altul
+		var lin := dupa * dupa / 0.6 if dupa < 0.3 else dupa - 0.15
+		var sus := 1.2 * Miscare.neted(x / 0.8) + lin * 1.8 + dupa * dupa * 1.2
+		var inainte := lin * 2.0 + dupa * dupa * 5.0
 		matura.global_position = start + Vector3.UP * sus + d * inainte
 		matura.global_basis = baza * Basis(Vector3.RIGHT, minf(x * 0.25, 0.3))
 		# se topește în a doua jumătate a zborului

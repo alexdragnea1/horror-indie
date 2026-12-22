@@ -61,8 +61,7 @@ func interactioneaza() -> void:
 		await Dialog.terminat
 	var c := Cutscena.porneste(self)
 	await c.priveste(global_position + Vector3.UP * 1.3, 0.4)
-	var ridica := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	ridica.tween_property(brat, "rotation", Vector3(-1.1, 0.0, -0.35), 0.35)
+	var ridica := Miscare.du(brat, "rotation", Vector3(-1.1, 0.0, -0.35), 0.35, Miscare.ARC)
 	await ridica.finished
 	await get_tree().create_timer(0.25, false).timeout
 	var unde := global_position + Vector3.UP * 1.0
@@ -124,13 +123,13 @@ func _aterizare() -> void:
 	# tu stai în spatele ei, mai într-o parte și mai sus decât la decolarea din pădure: altfel spatele ei acoperă conacul
 	var loc := final.origin - d * loc_tu + d.cross(Vector3.UP) * lateral_zbor
 	_tu_pe_matura = _matura.to_local(Vector3(loc.x, loc.y + ochi_zbor - cap_jucator.position.y, loc.z))
-	brat.rotation = Vector3(-0.45, 0.0, 0.0)
+	Miscare.pune(brat, &"rotation", Vector3(-0.45, 0.0, 0.0))
 
 	# drumul: Catmull-Rom prin puncte, cu aterizarea la capăt
 	var puncte := Array(drum)
 	puncte.append(final.origin)
 	var curba := Curve3D.new()
-	curba.bake_interval = 0.5
+	curba.bake_interval = 0.15
 	for i in puncte.size():
 		var p: Vector3 = puncte[i]
 		var inainte: Vector3 = puncte[maxi(i - 1, 0)]
@@ -138,6 +137,7 @@ func _aterizare() -> void:
 		var tangenta := (dupa - inainte) / 6.0
 		curba.add_point(p, -tangenta, tangenta)
 	var lungime := curba.get_baked_length()
+	_drum_dir.x = Vector3.ZERO  # pornește deja pe direcția drumului
 	_pune_pe_drum(curba, 0.0, lungime, final, camera)
 	_pe_matura = true
 
@@ -156,7 +156,9 @@ func _aterizare() -> void:
 	var zbor := create_tween()
 	zbor.tween_method(func(t: float) -> void:
 		# repede la început, tot mai încet spre aterizare
-		var s := lungime * (1.0 - pow(1.0 - t, 2.2))
+		const PORNIRE := 0.1  # prinde viteza în prima zecime de drum, nu dintr-odată
+		var u := (t * t / (2.0 * PORNIRE) if t < PORNIRE else t - PORNIRE * 0.5) / (1.0 - PORNIRE * 0.5)
+		var s := lungime * (1.0 - pow(maxf(1.0 - u, 0.0), 2.2))
 		_pune_pe_drum(curba, s, lungime, final, camera)
 		_tremur = lerpf(0.8, 0.15, t)
 		camera.fov = lerpf(fov + 10.0, fov, smoothstep(0.5, 1.0, t))
@@ -178,9 +180,10 @@ func _aterizare() -> void:
 
 	# ea sare jos și face un pas în față
 	_pe_matura = false
-	var pasi := create_tween().set_trans(Tween.TRANS_SINE)
-	pasi.tween_property(self, "global_position", unde_sta + Vector3.UP * 0.18 + d * 0.15, 0.22).set_ease(Tween.EASE_OUT)
-	pasi.tween_property(self, "global_position", unde_sta + d * 0.3, 0.22).set_ease(Tween.EASE_IN)
+	var de_pe := global_position
+	var pasi := create_tween()
+	pasi.tween_method(func(v: float) -> void:
+		global_position = de_pe.lerp(unde_sta + d * 0.3, Miscare.neted(v)) + Vector3.UP * 0.12 * pow(sin(PI * v), 2.0), 0.0, 1.0, 0.5)
 	Sunet.reda_la(SUNET_PAS, unde_sta, Sunet.VOLUM_EFECTE, 0.05)
 	await pasi.finished
 	unde_sta += d * 0.3
@@ -199,8 +202,7 @@ func _aterizare() -> void:
 
 	# ia mătura în mână, în picioare, și o face să dispară
 	var mana := brat.global_transform * MANA
-	var bratul := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	bratul.tween_property(brat, "rotation", Vector3(-0.5, 0.0, -0.6), 0.45)
+	var bratul := Miscare.du(brat, "rotation", Vector3(-0.5, 0.0, -0.6), 0.5, Miscare.ARC)
 	var in_picioare := Basis(Vector3.RIGHT, PI / 2.0).rotated(Vector3.UP, rotation.y)
 	var q_start := _matura.global_basis.get_rotation_quaternion()
 	var q_sus := in_picioare.get_rotation_quaternion()
@@ -217,7 +219,7 @@ func _aterizare() -> void:
 	tween.tween_property(_matura, "scale", Vector3.ONE * 0.05, 0.3)
 	await tween.finished
 	_matura.queue_free()
-	create_tween().set_trans(Tween.TRANS_SINE).tween_property(brat, "rotation", Vector3.ZERO, 0.6)
+	Miscare.du(brat, "rotation", Vector3.ZERO, 0.6)
 	distanta_privire = privire_dupa
 	await intoarce_spre(jucator).finished
 	await _c.priveste(cap.global_position, 0.5)
@@ -229,23 +231,12 @@ func _aterizare() -> void:
 ## Mătura la distanța `s` pe drum: poziția, încotro e îndreptată (cu nasul după pantă), aplecarea în viraje;
 ## privirea ta pe conac (iar spre capăt pe ușă).
 func _pune_pe_drum(curba: Curve3D, s: float, lungime: float, final: Transform3D, camera: Camera3D) -> void:
-	var poz := curba.sample_baked(s, true)
-	var inainte := curba.sample_baked(minf(s + 1.5, lungime), true) - poz
-	var inapoi := poz - curba.sample_baked(maxf(s - 1.5, 0.0), true)
-	if inainte.length() < 0.01:
-		inainte = -final.basis.z
-	var baza := Basis.looking_at(inainte.normalized(), Vector3.UP)
-	# virajul: cât se schimbă direcția pe orizontală
-	var cotitura := 0.0
-	if inapoi.length() > 0.01 and inainte.length() > 0.01:
-		cotitura = Vector2(inapoi.x, inapoi.z).angle_to(Vector2(inainte.x, inainte.z))
-	var aplecare := clampf(cotitura * 4.0, -0.45, 0.45)
-	baza = baza * Basis(Vector3.FORWARD, aplecare)
+	var pe_drum := _matura_pe_curba(curba, s, lungime, 2.6, 0.45, -final.basis.z)
 	# ultimii metri: se îndreaptă exact pe direcția de aterizare
 	var spre_final := smoothstep(lungime - 8.0, lungime, s)
-	var q := baza.get_rotation_quaternion().slerp(final.basis.get_rotation_quaternion(), spre_final)
-	_matura.global_transform = Transform3D(Basis(q), poz)
-	_inclinare = -aplecare * 0.6 * (1.0 - spre_final)
+	var q := pe_drum.basis.get_rotation_quaternion().slerp(final.basis.get_rotation_quaternion(), spre_final)
+	_matura.global_transform = Transform3D(Basis(q), pe_drum.origin)
+	_inclinare = -_drum_banc.x * 0.6 * (1.0 - spre_final)
 	# privirea
 	var jucator := _jucator()
 	if jucator == null:

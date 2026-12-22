@@ -38,8 +38,7 @@ func interactioneaza() -> void:
 
 ## Ridică mâna, pocnește din degete: fum mov și se risipește pe pixeli, de jos în sus cu fumul.
 func _dispare() -> void:
-	var tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(brat, "rotation", Vector3(-1.1, 0.0, -0.35), 0.45)
+	var tween := Miscare.du(brat, "rotation", Vector3(-1.1, 0.0, -0.35), 0.45, Miscare.ARC)
 	await tween.finished
 	await get_tree().create_timer(0.25, false).timeout
 	Sunet.reda_la(SUNET_MATURA, global_position + Vector3.UP, Sunet.VOLUM_EFECTE, 0.05)
