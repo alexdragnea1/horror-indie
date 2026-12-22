@@ -176,7 +176,8 @@ La un **joc nou**, înainte să înceapă, jocul te întreabă **„Do you want 
 127. **Animații noi la toate personajele** (22.12): nimeni nu mai „sare” dintr-o poză în alta. Capetele, umerii și mâinile pornesc și se opresc lin, cine merge calcă pe bune (piciorul nu mai alunecă), cine e lovit tresare și revine. King dă pumnii cu tot corpul, lumea din club dansează pe ritm, iar zborurile pe mătură prind viteză și se înclină lin în viraje. Loviturile din lupte vin în aceleași momente ca înainte.
 128. **Toate personajele, verificate și reparate** (23.12): 79 de modele luate la rând. Nu mai iese pielea prin păr, căciuli și pălării, nu mai sunt găuri la gât, iar gulerele, cravatele, nasturii, gurile, sprâncenele și petele de sânge stau pe corp în loc să plutească. Pantofi cu formă, nu cutii, pelerine zdrențuite la vrăjitoare și vrăjitori. Pistolul roz nu mai are puncte pe laterale.
 129. **Bătaie în club** (23.12): poți omorî pe oricine din club (dansatori, DJ, barman, paznici). Fiecare are **20 HP**, iar cine e lovit și scapă vine după tine și dă cu pumnul: îl găsești pe urmele tale și pe scări, și pe balcon. Mai repede decât mersul tău, mai încet decât fuga; scutul îi oprește. Dacă mori, Retry te pune la intrare. Cine a murit rămâne mort.
-130. Urmează: tu hotărăști (playtest, build, itch.io).
+130. **Clubul se închide, spânzurații se pot „elibera”** (23.12): după ce îl bați pe King și ieși, ușa clubului rămâne încuiată. În pivnița de sub conac poți împușca sfoara oricărui spânzurat: cade în genunchi, se uită la tine… și o vrăjitoare de lângă el îl omoară pe loc (`scripts/spanzurat.gd`, `scripts/grup_vrajitoare.gd`).
+131. Urmează: tu hotărăști (playtest, build, itch.io).
 
 **Premisa:** personajul nu vrea să facă magie niciodată, preferă armele (e mult mai lejer).
 

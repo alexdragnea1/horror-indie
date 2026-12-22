@@ -104,6 +104,8 @@ func _usa_vecin(casa: Node3D, a_lui_jean: bool) -> Node3D:
 	corp.scena = "res://scenes/casa_jean.tscn" if a_lui_jean else "res://scenes/club.tscn"
 	corp.titlu = "Jean's house" if a_lui_jean else "The Club"
 	corp.sosire = "SosireUsa"
+	if not a_lui_jean:
+		corp.marcaj_incuiata = "king_invins"  # l-ai bătut pe King și ai ieșit: nu mai intri (owner 23.12)
 	corp.sunet_usa = SUNET_USA
 	corp.sunete_tranzitie = SUNETE_INTRARE
 	casa.add_child(corp)

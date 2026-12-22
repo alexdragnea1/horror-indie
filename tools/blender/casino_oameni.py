@@ -820,10 +820,17 @@ def om(cale, nume, s, saminta):
 	z0 = s.get("sezut", 0.48)
 	masa = s.get("masa", 0.77)
 	corp = []
-	picioare = {-1: [], 1: []} if s.get("picioare_separate") else []
+	picioare = {-1: [], 1: []} if s.get("picioare_separate") or s.get("genunchi_separati") else []
 	_tors(corp, z0, s, picioare)
 	ob_corp = uneste(corp, "Corp", (0, 0.03, z0 + 0.06))
-	if isinstance(picioare, dict):
+	if s.get("genunchi_separati"):
+		# `CoapsaD` / `CoapsaS` (originea în șold) cu `GambaD` / `GambaS` (originea în genunchi): poate cădea în genunchi
+		for k, l in ((-1, "D"), (1, "S")):
+			sus = [o for o in picioare[k] if o.name.split(".")[0] in ("Coapsa", "Genunchi")]
+			jos = [o for o in picioare[k] if o not in sus]
+			coapsa = uneste(sus, "Coapsa" + l, (0.1 * k, 0.03, z0 + 0.04 * 1.18))
+			_parinte(uneste(jos, "Gamba" + l, (0.105 * k, 0.0, 0.5)), coapsa)
+	elif isinstance(picioare, dict):
 		# `PiciorD` / `PiciorS`, cu originea în șold (se balansează la fugă)
 		for k, l in ((-1, "D"), (1, "S")):
 			uneste(picioare[k], "Picior" + l, (0.1 * k, 0.03, z0 + 0.04 * 1.18))

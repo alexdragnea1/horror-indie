@@ -1811,6 +1811,7 @@ TOR_Z, TOR_TAVAN = -4.2, -1.0
 ARCURI_TORTURA = (-3.3, -1.8, -0.4, 1.0)
 GRINDA_Y, GRINDA_Z = 3.4, -1.25           # grinda de care atârnă cei trei (fața de jos); cârligele coboară până la -1,32
 SPANZURATI_X = (-2.5, -1.1, 0.3)
+FUNIE_TAIATA = 2.13                       # unde se rupe când o împuști
 FUNIE_SUS = 2.28                          # în modelul spânzuratului: capătul de sus al frânghiei (deasupra tălpilor)
 PIETRE = (PIATRA, PIATRA_INCHISA, GRI, p("5e5356"))
 
@@ -2580,19 +2581,31 @@ def _sange_spanzurat(z0, saminta, burta=0.0):
 			for _ in range(4):
 				pt = pe_tors(rs.uniform(0.05, 0.5), rs.uniform(-0.15, 0.15), spate)
 				c.append(pe_corp(sfera("Pata sange", rs.uniform(0.02, 0.035), pt, ROSU_INCHIS, scara=(1, 0.2, 1.2), segmente=8, inele=4), spate))
-		for k in (-1, 1):  # pe brațe și pe coapse
+		membre = {}
+		for k, l in ((-1, "D"), (1, "S")):  # pe brațe și pe coapse (fiecare pe membrul ei: cad odată cu el)
+			brat, coapsa = membre.setdefault("Brat" + l, []), membre.setdefault("Coapsa" + l, [])
 			umar, cot = (0.19 * k, 0.01, z0 + 0.555), (0.2 * k, 0.05, 1.7)
 			for t in (0.3, 0.7):
 				pt = _lerp(umar, cot, t)
-				c.append(sfera("Pata sange", 0.025, (pt[0], pt[1] - 0.052, pt[2]), ROSU_INCHIS, scara=(1, 0.25, 1.4), segmente=6, inele=4))
+				brat.append(sfera("Pata sange", 0.025, (pt[0], pt[1] - 0.052, pt[2]), ROSU_INCHIS, scara=(1, 0.25, 1.4), segmente=6, inele=4))
 			for t in (0.35, 0.75):
 				pt = _lerp((0.1 * k, 0.03, z0 + 0.047), (0.105 * k, 0.0, 0.5), t)
-				c.append(sfera("Pata pantaloni", rs.uniform(0.03, 0.045), (pt[0], pt[1] - 0.074, pt[2]), ROSU_INCHIS, scara=(1, 0.25, 1.3),
+				coapsa.append(sfera("Pata pantaloni", rs.uniform(0.03, 0.045), (pt[0], pt[1] - 0.074, pt[2]), ROSU_INCHIS, scara=(1, 0.25, 1.3),
 					segmente=6, inele=4))
 		ob = uneste(c, "Sange")
 		_parinte(ob, corp)
-		f = [
-			os_intre("Funie", (0, 0.04, 1.97), (0, 0.04, FUNIE_SUS), 0.016, PANZA, laturi=5),
+		for nume, pete in membre.items():
+			_parinte(uneste(pete, "Sange" + nume), bpy.data.objects[nume])
+		# frânghia e din două bucăți, care se ating la FUNIE_TAIATA (acolo se rupe când o împuști, spanzurat.gd): `FunieSus`
+		# rămâne în cârlig, `Funie` cade cu el; capetele sunt destrămate (firele stau ascunse în cealaltă bucată)
+		def fire(z, sens):
+			return [os_intre("Fir", (0, 0.04, z), (0.011 * math.cos(u), 0.04 + 0.011 * math.sin(u), z + sens * (0.03 + 0.012 * (n % 2))),
+				0.004, PANZA, laturi=3) for n, u in enumerate((0.3, 1.6, 2.9, 4.1, 5.3))]
+		ob_sus = uneste([os_intre("Funie", (0, 0.04, FUNIE_TAIATA), (0, 0.04, FUNIE_SUS), 0.016, PANZA, laturi=5)] + fire(FUNIE_TAIATA, -1),
+			"FunieSus", (0, 0.0, FUNIE_SUS))
+		_parinte(ob_sus, corp)
+		f = fire(FUNIE_TAIATA, 1) + [
+			os_intre("Funie", (0, 0.04, 1.97), (0, 0.04, FUNIE_TAIATA), 0.016, PANZA, laturi=5),
 			os_intre("Legatura", (-0.1, 0.04, 1.93), (0.1, 0.04, 1.93), 0.03, PANZA, laturi=6),
 			os_intre("Legatura", (-0.09, 0.04, 1.99), (0.09, 0.04, 1.99), 0.026, PANZA, laturi=6),
 			os_intre("Nod funie", (0, 0.04, 1.96), (0, 0.04, 2.05), 0.035, PANZA, laturi=6),
@@ -2619,7 +2632,7 @@ def spanzurati(cale):
 	import casino_oameni
 	for i, st in enumerate(SPANZURATI):
 		s = dict(st, piele=p("a56850"), piele_umbra=p("904a40"), haina=p("a56850"), haina_umbra=p("904a40"), camasa=p("a56850"),
-			stil_haina="gol", brate_goale=True, in_picioare=True, descult=True, sezut=0.86, gros_brat=0.9,
+			stil_haina="gol", brate_goale=True, in_picioare=True, genunchi_separati=True, descult=True, sezut=0.86, gros_brat=0.9,
 			poza_D=((-0.2, 0.05, 1.7), (-0.055, 0.04, 1.98)), poza_S=((0.2, 0.05, 1.7), (0.055, 0.04, 1.98)))
 		s["extra"] = _sange_spanzurat(0.86, 500 + i, st.get("burta", 0.0))
 		casino_oameni.om(cale, "spanzurat_%d" % (i + 1), s, 500 + i)
