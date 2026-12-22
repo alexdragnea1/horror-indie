@@ -16,7 +16,7 @@ Fereastra și exe-ul se cheamă **Unlucky Spells**, cu iconița tabloului cu bis
 | Mouse | privit |
 | E / click | interacționezi / treci la replica următoare |
 | Click stânga | tragi / folosești ce ții în mână (pistolul roz, armele, vraja, bomboana) |
-| Click stânga / dreapta în inventar | pui obiectul în mână / îl arunci pe jos |
+| Click stânga / dreapta în inventar | pui obiectul în mână / îl arunci pe jos. Dacă ai inventarul plin când primești un premiu sau bani, îți cad la picioare și îi iei cu E |
 | F | lanterna (la începutul jocului e stinsă) |
 | Ctrl | **scutul** (după ce te învață Head Witch, la apus; prima dată îți iese greu, apoi curat; după ce se stinge, mai poți abia peste 2 secunde) |
 | Tab | deschide / închide inventarul (5 sloturi + sarcina curentă) |
@@ -129,7 +129,7 @@ La un **joc nou**, înainte să înceapă, jocul te întreabă **„Do you want 
 81. **Autobuzul din orar vine mai repede** (17.10): după ce alegi un loc din orar, autobuzul apare după 2 secunde (înainte 4), în toate stațiile.
 82. **Pălăria de la final** (17.10): o pui pe cap cu catarama în față (înainte o puneai invers).
 83. **Free roam după final** (17.10): după generic (sau dacă îl sari) nu mai ajungi în meniu, ci te întorci în joc, în Town Center, unde ninge. De acum orarul din orice stație are doar **Home**, **Sketchy Laundromat**, **Gun Store** și **Bar** (fără locul în care ești deja). Acasă poți **dormi** (din 25.11 doar după ce ai ieșit din casă de la ultima trezire; altfel „I literally just woke up.”): te culci și te trezești în pat a doua zi („Home / Next day, 10:15 AM”), de câte ori vrei.
-84. **Butonul „Music” din meniul principal** (17.10): un buton mic în colțul din dreapta jos deschide lista cu cine a făcut muzica din joc (artiștii și piesele, fără locul în care se aud). Lista e în `scripts/meniu_principal.gd`, constanta `MUZICA`.
+84. **Butonul „Music” din meniul principal** (17.10): un buton mic în colțul din dreapta jos deschide lista cu cine a făcut muzica din joc (doar artistul și numele pieselor). Lista e în `scripts/meniu_principal.gd`, constanta `MUZICA`.
 85. **Varianta family friendly** (22.10): la un joc nou, înainte de controale, întrebarea „Do you want the family friendly version? (Warning: Crude Language)” cu Yes / No. Yes = cuvintele urâte sunt schimbate pe ecran în variante PG (`scripts/limbaj.gd`), inclusiv textul de pe panoul din pădure și cartonul „Free shit” (devine „Free stuff”).
 86. **Sicriul din spatele casei lui Lexy** (15.10, testat 23.10): în curtea din spate e un sicriu pe o grămadă de pământ. E pe el („Open the coffin”): lumea tace, dinăuntru se aude ciocănit de două ori, apoi capacul sare în aer și un **schelet cu ochi roșii** îți sare drept în față urlând (camera se zguduie). Sare din sicriu, fuge pe după colțul casei, iar camera trece pe un plan larg din stradă: aleargă prin curte, sare gardul, traversează strada, sare gardul cimitirului și dispare printre morminte, râzând. Apoi „You: Nope.” / „You: I didn't see shit.”. Se întâmplă o singură dată: după aceea sicriul rămâne deschis și gol.
 87. **Loading screen la pornire** (23.10): când pornești jocul, înainte de meniul principal, ecranul e negru și jos în dreapta zboară o mătură pixelată (saltă și lasă scântei în urmă), lângă „Loading...”. Stă cât se încarcă curtea blocului din fundalul meniului (cam 2–3 secunde), apoi se stinge și apare meniul. Când revii în meniu din joc nu mai apare.
