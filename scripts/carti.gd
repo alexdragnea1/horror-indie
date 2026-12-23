@@ -34,8 +34,30 @@ const CIFRE := {
 	"A": [".#.", "#.#", "###", "#.#", "#.#"],
 	"J": ["..#", "..#", "..#", "#.#", ".#."],
 	"Q": [".#.", "#.#", "#.#", "##.", ".##"],
-	"K": ["#.#", "##.", "#..", "##.", "#.#"],
+	"K": ["#.#", "##.", "##.", "##.", "#.#"],
 }
+
+## Figurile (J, Q, K): litera mare (8x13), coroana de deasupra ei (8x5: # = aur, r = roșu) și semnul mic (5x5) din colțuri,
+## ca să încapă lângă rama aurie (cel de 7x7 era tăiat de ea, owner 24.12).
+const FIGURI := {
+	"J": ["....####", ".....##.", ".....##.", ".....##.", ".....##.", ".....##.", ".....##.", ".....##.", ".....##.",
+		"##...##.", "##...##.", "#######.", ".#####.."],
+	"Q": ["..####..", ".######.", "##....##", "##....##", "##....##", "##....##", "##....##", "##....##", "##.##.##",
+		"##..####", ".##..##.", "..######", "......##"],
+	"K": ["##....##", "##...##.", "##..##..", "##.##...", "####....", "###.....", "####....", "##.##...", "##.##...",
+		"##..##..", "##...##.", "##....##", "##....##"],
+}
+const COROANE := {
+	"J": ["......#.", ".####.#.", "#######.", "rrrrrrrr", "........"],
+	"Q": ["...##...", "#..##..#", "##.rr.##", ".######.", "........"],
+	"K": ["#..##..#", "##.##.##", "########", "#r#rr#r#", "########"],
+}
+const CULORI_MICI := [
+	["..#..", ".###.", "#####", "..#..", ".###."],
+	[".#.#.", "#####", "#####", ".###.", "..#.."],
+	["..#..", ".###.", "#####", ".###.", "..#.."],
+	[".###.", ".###.", "#####", "#####", "..#.."],
+]
 
 const CULORI_CARTI := [
 	["...#...", "..###..", ".#####.", "#######", "##.#.##", "...#...", "..###.."],  # pică
@@ -113,16 +135,22 @@ static func textura(c: int) -> ImageTexture:
 	var semn: Array = CULORI_CARTI[culoare(c)]
 	# colțul din stânga sus: valoarea și culoarea mică; colțul din dreapta jos, întors
 	_scrie(img, text, 2, 2, cul, 1)
-	_bitmap(img, semn, 2, 8, cul, 1, false)
+	var figura := valoare(c) >= 9 and valoare(c) <= 11
+	var mic: Array = CULORI_MICI[culoare(c)] if figura else semn
+	_bitmap(img, mic, 2, 8, cul, 1, false)
 	var lat := _latime_text(text)
 	_scrie_intors(img, text, LATIME - 3 - lat + 1, INALTIME - 7, cul)
-	_bitmap(img, semn, LATIME - 9, INALTIME - 15, cul, 1, true)
-	if valoare(c) >= 9 and valoare(c) <= 11:
-		# figurile: litera mare, cu o ramă aurie
-		_dreptunghi(img, 7, 9, LATIME - 14, INALTIME - 18, AUR)
-		_dreptunghi(img, 8, 10, LATIME - 16, INALTIME - 20, ALB)
-		var l := _latime_text(text) * 3
-		_scrie(img, text, (LATIME - l) / 2, (INALTIME - 15) / 2, cul, 3)
+	var latura := mic.size()
+	_bitmap(img, mic, LATIME - 2 - latura, INALTIME - 8 - latura, cul, 1, true)
+	if figura:
+		# figurile: coroana, litera mare și semnul, într-o ramă aurie care încape între colțuri
+		_dreptunghi(img, 8, 4, LATIME - 16, INALTIME - 8, AUR)
+		_dreptunghi(img, 9, 5, LATIME - 18, INALTIME - 10, ALB)
+		var coroana: Array = COROANE[text]
+		_bitmap(img, coroana, 10, 6, AUR, 1, false)
+		_bitmap(img, coroana.map(func(r: String) -> String: return r.replace("#", ".").replace("r", "#")), 10, 6, ROSU, 1, false)
+		_bitmap(img, FIGURI[text], 10, 12, cul, 1, false)
+		_bitmap(img, semn, 11, 26, cul, 1, false)
 	else:
 		_bitmap(img, semn, (LATIME - 14) / 2, (INALTIME - 14) / 2, cul, 2, false)
 	var tex := ImageTexture.create_from_image(img)

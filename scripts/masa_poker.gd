@@ -639,10 +639,9 @@ func _plateste(castiguri: Dictionary) -> void:
 	for c: int in castiguri:
 		var teanc := _teanc(castiguri[c])
 		add_child(teanc)
-		teanc.global_position = centru.global_position
-		var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		t.tween_property(teanc, "global_position", locuri[c].global_position + locuri[c].global_basis.z * 0.05, 0.7)
-		t.tween_callback(teanc.queue_free)
+		teanc.global_position = _loc_pot()
+		_intoarce_spre(teanc, c)
+		_muta_arc(teanc, _loc_bani(c) - locuri[c].global_basis.z * 0.05, 0.7, 0.09).tween_callback(teanc.queue_free)
 		_bani[c] += castiguri[c]
 	_total = [0, 0, 0, 0, 0, 0]
 	_pariu = [0, 0, 0, 0, 0, 0]
@@ -723,9 +722,9 @@ func _pune(i: int, cat: int) -> void:
 		jucatori[i - 1].gest(_loc_pariu(i))
 	var teanc := _teanc(cat)
 	add_child(teanc)
-	teanc.global_position = locuri[i].global_position + locuri[i].global_basis.x * 0.16
-	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	t.tween_property(teanc, "global_position", _loc_pariu(i), 0.35)
+	teanc.global_position = _loc_bani(i)
+	_intoarce_spre(teanc, i)
+	var t := _muta_arc(teanc, _loc_pariu(i), 0.35, 0.03, Tween.EASE_OUT)
 	Sunet.reda_la(sunet_jetoane, _loc_pariu(i), Sunet.VOLUM_EFECTE, 0.1)
 	await t.finished
 	teanc.queue_free()
@@ -740,8 +739,7 @@ func _aduna_pariurile() -> void:
 		if _pariu[i] > 0:
 			a_fost = true
 			var teanc := _teancuri_pariu[i]
-			var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-			t.tween_property(teanc, "global_position", centru.global_position, 0.4)
+			_muta_arc(teanc, _loc_pot(), 0.4, 0.06)
 	if not a_fost:
 		return
 	Sunet.reda_la(sunet_strange, centru.global_position, Sunet.VOLUM_EFECTE - 3.0, 0.05)
@@ -851,9 +849,8 @@ func _da_carte(i: int, runda: int) -> void:
 	var loc := locuri[i]
 	var tinta := loc.global_position + loc.global_basis.x * (-0.045 + runda * 0.09) + Vector3.UP * (0.002 + runda * 0.001)
 	var unghi := loc.global_rotation.y + (randf() - 0.5) * 0.15
-	var t := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	t.tween_property(nod, "global_position", tinta, 0.22)
-	t.tween_property(nod, "rotation:y", unghi + TAU, 0.22)
+	_muta_arc(nod, tinta, 0.22, 0.11, Tween.EASE_OUT)
+	nod.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(nod, "rotation:y", unghi + TAU, 0.22)
 	Sunet.reda_la(sunet_carte, tinta, Sunet.VOLUM_EFECTE, 0.15)
 	(_carti_3d[i] as Array).append(nod)
 	await _asteapta(0.13)
@@ -878,9 +875,10 @@ func _intoarce_comuna(k: int) -> void:
 
 func _arunca_cartile(i: int) -> void:
 	for nod: Node3D in _carti_3d[i]:
-		var t := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		t.tween_property(nod, "global_position", centru.global_position + centru.global_basis.z * 0.22 + Vector3(randf() - 0.5, 0, randf() - 0.5) * 0.1, 0.3)
-		t.tween_callback(nod.queue_free)
+		# lângă cărțile mesei, nu peste pot sau peste pariul cuiva
+		var la := centru.global_position + centru.global_basis.x * 0.36 - centru.global_basis.z * 0.1 \
+			+ Vector3(randf() - 0.5, 0.0, randf() - 0.5) * 0.08 + Vector3.UP * 0.003
+		_muta_arc(nod, la, 0.3, 0.12, Tween.EASE_OUT).tween_callback(nod.queue_free)
 	(_carti_3d[i] as Array).clear()
 	Sunet.reda_la(sunet_carte, locuri[i].global_position, Sunet.VOLUM_EFECTE - 3.0, 0.15)
 	if i > 0:
@@ -906,17 +904,47 @@ func _strange_cartile() -> void:
 	await _asteapta(0.3)
 
 
+# Unde stau jetoanele (owner 24.12: „cărțile trec prin jetoane”): fiecare teanc e întors după scaunul lui (`_intoarce_spre`)
+# și e centrat pe locul lui, iar tot ce se mută zboară pe un arc (`_muta_arc`), peste ce e pe masă.
+
+## Banii lui `i`: lângă cărțile lui, spre mijlocul mesei (nu sub antebraț). La locurile 2 și 5 în stânga: în dreapta e bordura.
+func _loc_bani(i: int) -> Vector3:
+	var b := locuri[i].global_basis
+	return locuri[i].global_position + b.x * (0.2 * _parte(i)) - b.z * (0.02 if i == 0 else 0.09)
+
+
+func _parte(i: int) -> float:
+	return -1.0 if i == 2 or i == 5 else 1.0
+
+
+func _loc_pot() -> Vector3:
+	return centru.global_position + centru.global_basis.z * 0.08
+
+
+func _intoarce_spre(teanc: Node3D, i: int) -> void:
+	teanc.global_rotation = Vector3(0.0, locuri[i].global_rotation.y, 0.0)
+
+
+## Mută `nod` la `la` pe un arc care urcă `sus` metri la mijloc. Animația e a nodului: dacă el dispare, se oprește și ea.
+func _muta_arc(nod: Node3D, la: Vector3, durata: float, sus: float, cum := Tween.EASE_IN_OUT) -> Tween:
+	var de_la := nod.global_position
+	var t := nod.create_tween().set_trans(Tween.TRANS_SINE).set_ease(cum)
+	t.tween_method(func(p: float) -> void:
+		nod.global_position = de_la.lerp(la, p) + Vector3.UP * sus * 4.0 * p * (1.0 - p), 0.0, 1.0, durata)
+	return t
+
+
 func _loc_pariu(i: int) -> Vector3:
 	return locuri[i].global_position - locuri[i].global_basis.z * 0.26 + Vector3.UP * 0.002
 
 
 func _muta_butonul() -> void:
 	var loc := locuri[_dealer]
-	var tinta := loc.global_position + loc.global_basis.x * 0.2 - loc.global_basis.z * 0.12 + Vector3.UP * 0.004
-	create_tween().set_trans(Tween.TRANS_SINE).tween_property(_buton_dealer, "global_position", tinta, 0.4)
+	var tinta := loc.global_position + loc.global_basis.x * (-0.17 * _parte(_dealer)) - loc.global_basis.z * 0.1 + Vector3.UP * 0.004
+	_muta_arc(_buton_dealer, tinta, 0.4, 0.1)
 
 
-## Un teanc de jetoane pentru suma `centi`: coloane (câte o culoare), cel mult 12 jetoane pe coloană.
+## Un teanc de jetoane pentru suma `centi`: coloane (câte o culoare), cel mult 12 jetoane pe coloană, centrate pe X.
 func _teanc(centi: int) -> Node3D:
 	var n := Node3D.new()
 	var rest := centi
@@ -926,13 +954,20 @@ func _teanc(centi: int) -> Node3D:
 	m.bottom_radius = RAZA_JETON
 	m.height = GROSIME_JETON
 	m.radial_segments = 10
+	var coloane := 0
+	for v: Array in VALORI_JETOANE:
+		if rest >= int(v[0]):
+			coloane += 1
+			rest %= int(v[0])
+	rest = centi
+	var mijloc := (mini(coloane, 3) - 1) / 2.0
 	for v: Array in VALORI_JETOANE:
 		var cate := rest / int(v[0])
 		if cate <= 0:
 			continue
 		rest -= cate * int(v[0])
 		cate = mini(cate, 12)
-		var x := (coloana % 3) * RAZA_JETON * 2.1
+		var x := (coloana % 3 - mijloc) * RAZA_JETON * 2.1
 		var z := (coloana / 3) * RAZA_JETON * 2.1
 		for k in cate:
 			var j := MeshInstance3D.new()
@@ -956,14 +991,17 @@ func _actualizeaza_teancuri() -> void:
 	for i in 6:
 		_inlocuieste(_teancuri_pariu[i], _pariu[i] if _pariu.size() == 6 else 0)
 		_teancuri_pariu[i].global_position = _loc_pariu(i)
+		_intoarce_spre(_teancuri_pariu[i], i)
 		_inlocuieste(_teancuri_bani[i], _bani[i])
-		_teancuri_bani[i].global_position = locuri[i].global_position + locuri[i].global_basis.x * 0.17 + locuri[i].global_basis.z * 0.02
+		_teancuri_bani[i].global_position = _loc_bani(i)
+		_intoarce_spre(_teancuri_bani[i], i)
 	_seteaza_pot_3d(_pot_total() - _suma(_pariu) if _total.size() == 6 else 0)
 
 
 func _seteaza_pot_3d(centi: int) -> void:
 	_inlocuieste(_teanc_pot, centi)
-	_teanc_pot.global_position = centru.global_position + centru.global_basis.z * 0.08
+	_teanc_pot.global_position = _loc_pot()
+	_teanc_pot.global_rotation = centru.global_rotation
 
 
 func _inlocuieste(parinte: Node3D, centi: int) -> void:
