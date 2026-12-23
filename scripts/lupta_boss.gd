@@ -15,8 +15,8 @@ extends Node3D
 
 @export_group("Viață și damage")
 @export var viata_maxima := 3500  # Warlock-ul (owner 11.10); Head Witch își pune valoarea ei în centru.tscn
-@export var damage_pistol := 5
-@export var damage_pistol_roz := 15  # owner 22.12
+@export var damage_pistol := 25  # owner 23.12 (înainte 5)
+@export var damage_pistol_roz := 25  # owner 23.12 (înainte 15)
 @export var damage_cutit := 10
 ## Katana din parcarea barului URBAN (katana.gd).
 @export var damage_katana := 20

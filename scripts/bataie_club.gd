@@ -2,7 +2,7 @@ class_name BataieClub
 extends LuptaBoss
 ## Bătaia cu lumea din club (owner 23.12: „să poți să omori toți oamenii din club, au câte 20 HP, și dacă tragi în cineva
 ## vine după tine să îți dea damage, doar melee”). Îl face MultimeClub (multime_club.gd), care ține oamenii și dansul lor.
-##  - Fiecare om are `VIATA` HP și ia damage-ul armelor de la boși (`LuptaBoss.damage_*`: pistolul roz 15 = două gloanțe).
+##  - Fiecare om are `VIATA` HP și ia damage-ul armelor de la boși (`LuptaBoss.damage_*`: pistolul 25 = un glonț).
 ##    Cine moare cade moale (Ragdoll) și rămâne mort: marcajul `MARCAJ` ține lista; când revii în club nu mai e acolo.
 ##  - Pe cine ai rănit vine după tine, pe drumul lui (harta de mers se face din coliziunea sălii, la intrare: scări, bar,
 ##    balcon; DJ-ul sare de pe scenă), și dă cu pumnul când te ajunge. Fuge mai încet decât fuga ta, mai repede decât mersul.
