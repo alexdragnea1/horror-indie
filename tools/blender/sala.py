@@ -152,7 +152,7 @@ def cladire(cale):
 	# --- tocul ușii, vitrinele (geamul, rama, autocolantele)
 	a, b, za, zb = USA
 	for xx in (a + 0.03, b - 0.03):
-		piese.append(cub("Toc", (0.06, G + 0.02, zb - za), (xx, G / 2, (za + zb) / 2), METAL_INCHIS))
+		piese.append(cub("Toc", (0.068, G + 0.02, zb - za), (xx, G / 2, (za + zb) / 2), METAL_INCHIS))
 	piese.append(cub("Toc", (b - a, G + 0.02, 0.06), ((a + b) / 2, G / 2, zb - 0.03), METAL_INCHIS))
 	for va, vb, vz0, vz1 in VITRINE:
 		geamuri.append(cub("Geam", (vb - va, 0.012, vz1 - vz0), ((va + vb) / 2, g2, (vz0 + vz1) / 2), GEAM))
@@ -553,10 +553,10 @@ def decor(cale):
 
 	# --- oglinzile de pe peretele din stânga (în sală), cu rama și dungi de lumină
 	oy0, oy1 = PY + 0.5, D - 0.4
-	piese.append(cub("Oglinda", (0.02, oy1 - oy0, 1.9), (-W + 0.012, (oy0 + oy1) / 2, FL + 1.45), OGLINDA))
+	piese.append(cub("Oglinda", (0.02, oy1 - oy0, 1.9), (-W + 0.018, (oy0 + oy1) / 2, FL + 1.45), OGLINDA))
 	for k in range(6):
 		yy = oy0 + 0.6 + k * 1.0
-		piese.append(cub("Reflex", (0.008, 0.08, 1.6), (-W + 0.026, yy, FL + 1.45), OGLINDA_DUNGA, rot=(0.5, 0, 0)))
+		piese.append(cub("Reflex", (0.008, 0.08, 1.6), (-W + 0.032, yy, FL + 1.45), OGLINDA_DUNGA, rot=(0.5, 0, 0)))
 	for zz in (FL + 0.5, FL + 2.4):
 		piese.append(cub("Rama oglinda", (0.04, oy1 - oy0 + 0.04, 0.04), (-W + 0.02, (oy0 + oy1) / 2, zz), CROM))
 	strange()

@@ -64,7 +64,7 @@ func _ready() -> void:
 		_mat_ecran = mat
 		plan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mesh.add_child(plan)
-		plan.position = cutie.get_center() + Vector3(0, 0, cutie.size.z * 0.5 + 0.002)
+		plan.position = cutie.get_center() + Vector3(0, 0, cutie.size.z * 0.5 + 0.006)
 	_lumina = OmniLight3D.new()
 	_lumina.light_color = Color(0.55, 0.7, 1.0)
 	_lumina.light_energy = 0.6

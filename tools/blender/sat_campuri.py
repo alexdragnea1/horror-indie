@@ -15,7 +15,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from unelte import p, curata, cub, cilindru, sfera, os_intre, trunchi, uneste, exporta  # noqa: E402
+from unelte import p, curata, cub, cilindru, sfera, os_intre, trunchi, petic, uneste, exporta  # noqa: E402
 
 NEGRU = p("262d2f")
 ALB = p("83b3b0")
@@ -106,6 +106,71 @@ def floarea_soarelui(cale):
 
 # ---------------------------------------------------------------------------------------------------------------
 
+def _foaie(baza, u, lung, lat, cul, sus=0.12, jos=0.25):
+	"""O frunză dintr-o singură foaie îndoită, cu două fețe (8 triunghiuri), pentru variantele de departe."""
+	c, s = math.cos(u), math.sin(u)
+	q = lambda d, l, z: (baza[0] + c * d - s * l, baza[1] + s * d + c * l, baza[2] + z)
+	return petic("Frunza", [[q(d, -l, z), q(d, l, z)] for d, l, z in ((0.0, lat / 2, 0.0), (lung * 0.5, lat / 2, sus), (lung, lat / 4, -jos))], cul)
+
+
+def _fasie(jos, sus, lat, u, cul):
+	"""O fâșie verticală cu două fețe (tulpina văzută de departe)."""
+	c, s = math.cos(u) * lat / 2, math.sin(u) * lat / 2
+	return petic("Tulpina", [[(x - c, y - s, z), (x + c, y + s, z)] for x, y, z in (jos, sus)], cul)
+
+
+def _cap_floare(raza, laturi, cul, inainte):
+	"""Discul florii (cu două fețe), aplecat ca la modelul întreg."""
+	mij = Vector((0, -0.13 - inainte * math.cos(0.5), 1.86 - inainte * math.sin(0.5)))
+	sus = Vector((0, -math.sin(0.5), math.cos(0.5)))
+	inel = [mij + (Vector((1, 0, 0)) * math.cos(a) + sus * math.sin(a)) * raza for a in (k * math.tau / laturi for k in range(laturi))]
+	jum = laturi // 2
+	return petic("Cap", [[tuple(inel[k]), tuple(inel[-k if k else 0])] for k in range(1, jum)] if laturi > 4 else
+		[[tuple(inel[0]), tuple(inel[1])], [tuple(inel[3]), tuple(inel[2])]], cul)
+
+
+def porumb_mediu(cale):
+	"""Porumbul de la 16 la 40 m (campuri_sat.gd): aceeași formă, frunze dintr-o foaie."""
+	curata()
+	r = random.Random(5)
+	piese = [_fasie((0, 0, 0), (0, 0, 2.25), 0.045, u, MASLINIU) for u in (0.0, 1.57)]
+	for k in range(6):
+		u = k * 2.4 + r.uniform(-0.3, 0.3)
+		piese.append(_foaie((0, 0, 0.35 + k * 0.27), u, r.uniform(0.55, 0.75), 0.075, AUR if k < 2 else (MASLINIU if k % 2 else VERDE)))
+	uneste(piese, "Porumb")
+	exporta(os.path.join(cale, "porumb_mediu.glb"))
+
+
+def porumb_departe(cale):
+	"""Porumbul de la 40 m în colo, prin ceață: două foi încrucișate, aurii jos, verzi sus."""
+	curata()
+	piese = []
+	for u in (0.4, 1.97):
+		c, s = math.cos(u), math.sin(u)
+		for z0, z1, l0, l1, cul in ((0.0, 0.9, 0.03, 0.2, AUR), (0.9, 2.2, 0.2, 0.04, MASLINIU)):
+			piese.append(petic("Foaie", [[(-c * l, -s * l, z), (c * l, s * l, z)] for z, l in ((z0, l0), (z1, l1))], cul))
+	uneste(piese, "Porumb")
+	exporta(os.path.join(cale, "porumb_departe.glb"))
+
+
+def floarea_soarelui_mediu(cale):
+	curata()
+	r = random.Random(7)
+	piese = [_fasie((0, 0, 0), (0, -0.08, 1.84), 0.05, u, VERDE_INCHIS) for u in (0.0, 1.57)]
+	for k in range(4):
+		piese.append(_foaie((0, 0, 0.45 + k * 0.3), k * 2.1 + r.uniform(-0.3, 0.3), 0.32, 0.17, VERDE if k % 2 else VERDE_INCHIS, 0.05, 0.05))
+	piese += [_cap_floare(0.2, 8, AUR, 0.0), _cap_floare(0.1, 6, LEMN_INCHIS, 0.03), _cap_floare(0.13, 6, VERDE, -0.02)]
+	uneste(piese, "Floare")
+	exporta(os.path.join(cale, "floarea_soarelui_mediu.glb"))
+
+
+def floarea_soarelui_departe(cale):
+	curata()
+	piese = [_fasie((0, 0, 0), (0, -0.08, 1.84), 0.12, 0.4, VERDE_INCHIS), _cap_floare(0.2, 4, AUR, 0.0), _cap_floare(0.1, 4, LEMN_INCHIS, 0.03)]
+	uneste(piese, "Floare")
+	exporta(os.path.join(cale, "floarea_soarelui_departe.glb"))
+
+
 def vaca(cale):
 	"""O vacă bălțată românească (roșcată cu alb), cu fața spre -Y: `Corp` (trunchiul, picioarele, ugerul), `Cap` (gâtul
 	și capul, originea în ceafă: se apleacă să pască), `Coada` (originea la rădăcina ei: dă din coadă)."""
@@ -160,6 +225,10 @@ def vaca(cale):
 def toate(cale):
 	porumb(cale)
 	floarea_soarelui(cale)
+	porumb_mediu(cale)
+	porumb_departe(cale)
+	floarea_soarelui_mediu(cale)
+	floarea_soarelui_departe(cale)
 	vaca(cale)
 
 

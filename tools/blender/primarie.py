@@ -308,7 +308,7 @@ def cladire(cale):
 		for (y0, y1) in ((-0.02, 0.2), (YB - 0.2, YB + 0.02)):
 			piese.append(prisma("Fronton aripa", [(x0, HA), (x1, HA), (xm, HA + 1.6)], "xz", y0, y1, GALBEN))
 		piese.append(cub("Rasuflatoare", (0.5, 0.04, 0.35), (xm, -0.04, HA + 0.55), LEMN_INCHIS))
-		_acoperis_doua_ape(piese, x0 - 0.3, x1 + 0.3, -0.3, YB + 0.3, HA, 1.6, TABLA)
+		_acoperis_doua_ape(piese, x0 - 0.28, x1 + 0.28, -0.3, YB + 0.3, HA, 1.6, TABLA)
 		# jgheabul și burlanul ruginit
 		piese.append(cub("Jgheab", (x1 - x0 + 0.5, 0.14, 0.12), (xm, -0.38, HA - 0.02), METAL))
 		bx = x0 + 0.25 if semn < 0 else x1 - 0.25

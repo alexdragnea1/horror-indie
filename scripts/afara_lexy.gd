@@ -43,6 +43,7 @@ func _ready() -> void:
 	ColiziuneModel.pentru_nod(poarta, false)
 	_gard_curti()
 	# --- mormintele: rânduri (cu fața spre stradă), strâmbe, unele căzute într-o parte
+	var puse: Array[Rect2] = []  # locul fiecărui mormânt, văzut de sus
 	var z := cimitir_z.x
 	while z < cimitir_z.y:
 		var x := cimitir_x.x + 1.5 + r.randf_range(0.0, 1.0)
@@ -55,12 +56,14 @@ func _ready() -> void:
 				nod.rotation.z = r.randf_range(-0.08, 0.08)
 				nod.rotation.x = r.randf_range(-0.06, 0.1)
 				nod.scale = Vector3.ONE * r.randf_range(0.9, 1.1)
+				puse.append(_loc(nod))
 			x += r.randf_range(2.0, 2.8)
 		z += r.randf_range(2.6, 3.2)
 	_pune(CRIPTA, cripta, PI)
 	# --- copaci morți printre morminte și câțiva pe marginea străzii
 	for i in 9:
 		var p := Vector3(r.randf_range(cimitir_x.x, cimitir_x.y), 0.0, r.randf_range(cimitir_z.x + 1.0, cimitir_z.y))
+		p = _langa_morminte(p, puse)
 		var copac := _pune(COPACI[i % 2], p, r.randf_range(0.0, TAU))
 		copac.scale = Vector3.ONE * r.randf_range(0.8, 1.25)
 	# --- casele vecinilor, în ceață, cu ușă, alee și draperiile trase
@@ -366,3 +369,23 @@ func _club_prin_pereti(casa: Node3D) -> void:
 	var t := lumina.create_tween().set_loops()
 	t.tween_property(lumina, "light_energy", 2.6, 0.03)
 	t.tween_property(lumina, "light_energy", 0.15, 60.0 / MuzicaClub.BPM_CLUB - 0.03)
+
+
+## Dreptunghiul ocupat pe jos de un model.
+func _loc(nod: Node3D) -> Rect2:
+	var loc := Rect2()
+	for m: MeshInstance3D in nod.find_children("*", "MeshInstance3D", true, false):
+		var cutie := m.global_transform * m.get_aabb()
+		var d := Rect2(cutie.position.x, cutie.position.z, cutie.size.x, cutie.size.z)
+		loc = d if loc.size == Vector2.ZERO else loc.merge(d)
+	return loc
+
+
+## Cel mai apropiat loc de `p` unde un copac nu crește prin vreun mormânt (`liber` m în jurul trunchiului).
+func _langa_morminte(p: Vector3, morminte: Array[Rect2], liber := 0.75) -> Vector3:
+	for inel in 9:
+		for k in (1 if inel == 0 else 12):
+			var q := Vector2(p.x, p.z) + Vector2.from_angle(k * TAU / 12.0) * inel * 0.35
+			if not morminte.any(func(m: Rect2) -> bool: return q.distance_to(q.clamp(m.position, m.end)) < liber):
+				return Vector3(q.x, p.y, q.y)
+	return p

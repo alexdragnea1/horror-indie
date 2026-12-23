@@ -4,7 +4,7 @@ extends Node3D
 ##    (poarta_conac.glb) în față, spre potecă; fiecare bucată are o cutie de coliziune (gardul e limita scenei);
 ##  - felinarele de pe alee și de la scară (felinar_conac.glb + OmniLight caldă, care pâlpâie ușor ca o flacără);
 ##  - mormintele familiei în stânga curții, câțiva copaci morți pe platou;
-##  - pădurea de pe coaste (brazi, copaci goi și morți), un MultiMesh pe fiecare bucată de model, ocolind poteca.
+##  - pădurea de pe coaste (brazi, copaci goi și morți), MultiMesh pe pătrate de 48 m (Performanta.pe_bucati), ocolind poteca.
 
 const MATERIAL := preload("res://shaders/material_model.tres")
 const SCRIPT_MODEL := preload("res://scripts/model_ps2.gd")
@@ -211,17 +211,11 @@ func _construieste_multimesh() -> void:
 		var model := (scena as PackedScene).instantiate()
 		for nod in model.find_children("*", "MeshInstance3D", true, false):
 			var mi := nod as MeshInstance3D
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = mi.mesh
-			mm.instance_count = lista.size()
-			for i in lista.size():
-				mm.set_instance_transform(i, lista[i] * _transform_in_model(mi, model))
-			var mmi := MultiMeshInstance3D.new()
-			mmi.multimesh = mm
-			mmi.material_override = MATERIAL
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(mmi)
+			var locuri := []
+			var in_model := _transform_in_model(mi, model)
+			for t: Transform3D in lista:
+				locuri.append(t * in_model)
+			Performanta.pe_bucati(self, mi.mesh, locuri, MATERIAL, 48.0, false)
 		model.free()
 
 

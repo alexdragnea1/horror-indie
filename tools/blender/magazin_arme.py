@@ -181,7 +181,7 @@ def cladire(cale):
 	# --- tocul ușii, vitrina (geamul, rama, gratiile de afară, autocolantele)
 	a, b, za, zb = USA
 	for xx in (a + 0.03, b - 0.03):
-		piese.append(cub("Toc", (0.06, G + 0.02, zb - za), (xx, G / 2, (za + zb) / 2), METAL_INCHIS))
+		piese.append(cub("Toc", (0.068, G + 0.02, zb - za), (xx, G / 2, (za + zb) / 2), METAL_INCHIS))
 	piese.append(cub("Toc", (b - a, G + 0.02, 0.06), ((a + b) / 2, G / 2, zb - 0.03), METAL_INCHIS))
 	va, vb, vz0, vz1 = VITRINA
 	geamuri.append(cub("Geam", (vb - va, 0.012, vz1 - vz0), ((va + vb) / 2, g2, (vz0 + vz1) / 2), GEAM))

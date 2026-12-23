@@ -1,6 +1,6 @@
 extends Node3D
 ## Copacii pădurii Trivale, puși din cod pe terenul generat (TerenPadure), ca să fie mulți și ieftini:
-## fiecare fel de copac e un singur MultiMesh, iar trunchiurile au coliziune (cilindri).
+## fiecare fel de copac e MultiMesh pe pătrate de 24 m (Performanta.pe_bucati), iar trunchiurile au coliziune (cilindri).
 ## Pe potecă, pe platou și lângă șosea nu crește nimic. Cu cât e locul mai „creepy” (valea din stânga),
 ## cu atât copacii sunt mai morți: întâi se amestecă copaci goi, apoi rămân doar cei morți.
 ## Tot de aici se pun și pietrele și buștenii de pe marginea potecii, și „semnele” de pe ramura din stânga.
@@ -152,16 +152,11 @@ func _construieste_multimesh() -> void:
 		var model := (scena as PackedScene).instantiate()
 		for nod in model.find_children("*", "MeshInstance3D", true, false):
 			var mi := nod as MeshInstance3D
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = mi.mesh
-			mm.instance_count = lista.size()
-			for i in lista.size():
-				mm.set_instance_transform(i, lista[i] * _transform_in_model(mi, model))
-			var mmi := MultiMeshInstance3D.new()
-			mmi.multimesh = mm
-			mmi.material_override = MATERIAL
-			add_child(mmi)
+			var locuri := []
+			var in_model := _transform_in_model(mi, model)
+			for t: Transform3D in lista:
+				locuri.append(t * in_model)
+			Performanta.pe_bucati(self, mi.mesh, locuri, MATERIAL, 24.0, true)
 		model.free()
 
 

@@ -425,13 +425,13 @@ def amanet(cale):
 		piese.append(cub("Traversa gratie", (VITRINA[1] - VITRINA[0], 0.02, 0.04), ((VITRINA[0] + VITRINA[1]) / 2, -0.07, zz), NEGRU))
 	# rama ușii
 	for xx in (USA[0] - 0.04, USA[1] + 0.04):
-		piese.append(cub("Toc usa", (0.08, Y0 + 0.04, USA[3] - FL + 0.04), (xx, Y0 / 2, (FL + USA[3] + 0.04) / 2), METAL_INCHIS))
+		piese.append(cub("Toc usa", (0.09, Y0 + 0.04, USA[3] - FL + 0.04), (xx, Y0 / 2, (FL + USA[3] + 0.04) / 2), METAL_INCHIS))
 	piese.append(cub("Toc usa", (USA[1] - USA[0] + 0.16, Y0 + 0.04, 0.08), ((USA[0] + USA[1]) / 2, Y0 / 2, USA[3] + 0.04), METAL_INCHIS))
 	# copertina mică de deasupra ușii, verde închis, cu dungi
 	ux = (USA[0] + USA[1]) / 2
 	piese.append(cub("Copertina", (1.5, 0.75, 0.04), (ux, -0.36, USA[3] + 0.35), VERDE, rot=(-0.35, 0, 0)))
 	for k in range(5):
-		piese.append(cub("Dunga copertina", (0.1, 0.76, 0.042), (ux - 0.6 + k * 0.3, -0.36, USA[3] + 0.35), ALB, rot=(-0.35, 0, 0)))
+		piese.append(cub("Dunga copertina", (0.1, 0.76, 0.052), (ux - 0.6 + k * 0.3, -0.36, USA[3] + 0.35), ALB, rot=(-0.35, 0, 0)))
 	piese.append(cub("Volan copertina", (1.5, 0.02, 0.16), (ux, -0.72, USA[3] + 0.15), VERDE))
 	for xx in (ux - 0.7, ux + 0.7):
 		piese.append(os_intre("Brat copertina", (xx, -0.01, USA[3] + 0.05), (xx, -0.7, USA[3] + 0.22), 0.01, NEGRU, laturi=4))

@@ -283,7 +283,7 @@ def cladire(cale):
 	piese.append(cub("Parapet", (2 * W + 2 * G, G, 1.0), (0, G / 2, TOP + 0.5), TENCUIALA))
 	piese.append(cub("Copertina parapet", (2 * W + 2 * G + 0.1, G + 0.1, 0.06), (0, G / 2, TOP + 1.03), METAL))
 	_cutie_coliziune(col, (2 * W + 2 * G, Y2 + G, 0.3), (0, (Y2 + G) / 2, TOP - 0.15))
-	piese.append(cub("Acoperis", (2 * W + 2 * G, Y2 + G, 0.25), (0, (Y2 + G) / 2, TOP - 0.125), METAL_INCHIS))
+	piese.append(cub("Acoperis", (2 * W + 2 * G - 0.04, Y2 + G - 0.04, 0.25), (0, (Y2 + G) / 2, TOP - 0.135), METAL_INCHIS))
 	fx0, fx1, fz0, fz1 = -6.6, 3.5, 3.82, 4.62
 	piese.append(cub("Firma", (fx1 - fx0, 0.14, fz1 - fz0), ((fx0 + fx1) / 2, -0.07, (fz0 + fz1) / 2), GEAM))
 	for z in (fz0, fz1):

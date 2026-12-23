@@ -305,9 +305,9 @@ def banca(cale):
 		piese.append(cub("Scandura spatar", (1.8, 0.04, 0.13), (0, 0.27 + i * 0.03, 0.62 + i * 0.17), VERDE_VOPSIT, rot=(-0.2, 0, 0)))
 	# unde s-a cojit vopseaua și „scrijelitura”
 	piese += [
-		cub("Cojit", (0.3, 0.135, 0.042), (0.4, -0.02, 0.44), p("7a7b59")),
-		cub("Cojit", (0.2, 0.042, 0.135), (-0.5, 0.27, 0.62), p("7a7b59"), rot=(-0.2, 0, 0)),
-		cub("Scrijelit", (0.35, 0.044, 0.02), (0.1, 0.268, 0.64), p("48313b"), rot=(-0.2, 0, 0)),
+		cub("Cojit", (0.3, 0.14, 0.05), (0.4, -0.02, 0.44), p("7a7b59")),
+		cub("Cojit", (0.2, 0.05, 0.14), (-0.5, 0.27, 0.62), p("7a7b59"), rot=(-0.2, 0, 0)),
+		cub("Scrijelit", (0.35, 0.05, 0.02), (0.1, 0.268, 0.64), p("48313b"), rot=(-0.2, 0, 0)),
 	]
 	uneste(piese, "Banca")
 	exporta(os.path.join(cale, "banca.glb"))

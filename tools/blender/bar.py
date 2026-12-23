@@ -846,10 +846,10 @@ def decor(cale):
 		yy = 5.7 + (k % 5) * 0.72
 		zz = FL + 2.25 + (k // 5) * 0.3
 		cul = (AUR, ALB, PETROL, ROSU, TEAL, ALB, AUR, MASLINIU, ALB, PETROL_DESCHIS)[k]
-		piese.append(cub("Placuta", (0.012, 0.42, 0.2), (W - 0.007, yy, zz), cul, rot=(r.uniform(-0.08, 0.08), 0, 0)))
-		piese.append(cub("Numar placuta", (0.012, 0.3, 0.06), (W - 0.016, yy, zz - 0.01), NEGRU if cul != NEGRU else ALB))
-	piese.append(cub("Route 66", (0.012, 0.5, 0.55), (W - 0.007, 3.35, FL + 2.45), ALB))
-	piese.append(_text_o_fata("Scris route", "ROUTE\n66", (W - 0.016, 3.35, FL + 2.45), 0.12, NEGRU, rot=(1.5708, 0, -1.5708)))
+		piese.append(cub("Placuta", (0.012, 0.42, 0.2), (W - 0.016, yy, zz), cul, rot=(r.uniform(-0.08, 0.08), 0, 0)))
+		piese.append(cub("Numar placuta", (0.012, 0.3, 0.06), (W - 0.024, yy, zz - 0.01), NEGRU if cul != NEGRU else ALB))
+	piese.append(cub("Route 66", (0.012, 0.5, 0.55), (W - 0.016, 3.35, FL + 2.45), ALB))
+	piese.append(_text_o_fata("Scris route", "ROUTE\n66", (W - 0.025, 3.35, FL + 2.45), 0.12, NEGRU, rot=(1.5708, 0, -1.5708)))
 	for k, (xx, lat, inalt, cul) in enumerate(((-5.0, 0.6, 0.45, ROSU), (-0.2, 0.5, 0.7, PETROL), (0.7, 0.45, 0.6, AUR),
 			(4.2, 0.7, 0.5, MOV))):
 		piese.append(cub("Rama tablou", (lat + 0.08, 0.03, inalt + 0.08), (xx, D - 0.015, FL + 2.2), LEMN_INCHIS))

@@ -159,6 +159,8 @@ func _excluse() -> Array[RID]:
 
 
 func _podea(p: Vector3) -> float:
+	# puțin spre stradă: pe muchia zidului nevăzut raza lovea zidul și trecătorul apărea la 1 m în aer
+	p.x = clampf(p.x, strada.x[0] + 0.35, strada.x[1] - 0.35)
 	var cerere := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.7, p + Vector3.DOWN * 1.2, 1)
 	cerere.exclude = _excluse()
 	var lovit := get_world_3d().direct_space_state.intersect_ray(cerere)
@@ -473,8 +475,9 @@ func _misca(t: Trecator, directie: Vector3, cat: float, delta: float) -> void:
 	var nou := p + (directie.normalized() * t.viteza_vruta + impins).limit_length(maxf(cat, 1.4)) * delta
 	var pe_harta := NavigationServer3D.map_get_closest_point(_harta, nou + Vector3.UP * 0.1)
 	if Vector2(pe_harta.x - nou.x, pe_harta.z - nou.z).length() > 0.1:
-		nou.x = move_toward(nou.x, pe_harta.x, delta * 6.0)
-		nou.z = move_toward(nou.z, pe_harta.z, delta * 6.0)
+		var inapoi := delta * maxf(cat, 1.4) * 1.4  # lin: mai repede se vedea ca o smucitură
+		nou.x = move_toward(nou.x, pe_harta.x, inapoi)
+		nou.z = move_toward(nou.z, pe_harta.z, inapoi)
 	nou.x = clampf(nou.x, strada.x[0], strada.x[1])  # nu trec de zidurile nevăzute
 	nou.y = lerpf(p.y, _podea(nou), 1.0 - exp(-delta * 18.0))
 	t.global_position = nou
