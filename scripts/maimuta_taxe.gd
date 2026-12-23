@@ -9,10 +9,15 @@ extends Interactabil
 ##    liniile grilei, „textul” din celule, celula selectată); când se umple foaia, o ia de la capăt.
 ## Fără E (owner, 17.10: „la camera de taxe nu vreau nicio interacțiune”): `activ` e pus pe false, doar corpul
 ## (coliziunea) a rămas de la Interactabil.
+## Se poate omorî (owner 23.12, OmOmorabil; marcajul `<numele nodului>_moarta`): forma ei prinde glonțul, țipă, cade de pe
+## scaun și nu mai scrie nimeni în foaie.
 ## Monitorul din model e în `primarie.py` (MONITOR; fața lui dinspre ea e la 0,6 m, rama neagră a ecranului la 0,589):
 ## ecranul de aici stă la 4 mm în fața ramei, spre ea (z mai mic = mai aproape de ea).
 
 const SUNET_TASTATURA := preload("res://sunete/tastatura.ogg")
+## Biroul și scaunul [centru, mărime], ca în `_birou_maimuta` din primarie.py; te opresc doar pe tine (OmOmorabil.mobila).
+const MOBILA := [[Vector3(0, 0.385, 0.575), Vector3(1.1, 0.77, 0.75)], [Vector3(0, 0.6, 0), Vector3(0.62, 1.2, 0.62)]]
+const SUNET_MOARE := preload("res://sunete/maimuta_tipat.ogg")
 ## Culorile paletei (textures/paleta culori.hex).
 const ALB := Color("83b3b0")
 const GRILA := Color("6f6d7f")
@@ -50,6 +55,8 @@ var _cursor := Vector2i.ZERO
 var _sunet: AudioStreamPlayer3D
 var _baza := {}
 var _jucator: Node3D
+var _omorabil: OmOmorabil
+var _moarta := false
 
 
 func _ready() -> void:
@@ -64,7 +71,14 @@ func _ready() -> void:
 	_sunet.pitch_scale = randf_range(0.92, 1.08)
 	om.add_child(_sunet)
 	_sunet.position = Vector3(0, 0.78, 0.5)
+	_omorabil = OmOmorabil.adauga(om, String(name).to_snake_case() + "_moarta")
+	_omorabil.sunet = SUNET_MOARE
+	_omorabil.cadere = Vector3(randf_range(-0.4, 0.4), 0.5, -3.2)  # pe spate, de pe scaun
+	OmOmorabil.mobila(self, MOBILA)
+	_omorabil.a_murit.connect(_a_murit)
 	await get_tree().process_frame
+	if _moarta:
+		return
 	_jucator = get_tree().get_first_node_in_group("jucator") as Node3D
 	om.priveste_punct = om.to_global(ECRAN)
 	_baza = {"D": om._tinta_globala("D"), "S": om._tinta_globala("S")}
@@ -76,6 +90,26 @@ func _ready() -> void:
 		_tasta[l] = Miscare.ArcV.new()
 		om.du_mana(l, n, 0.4)
 	_lucreaza()
+
+
+func impuscat(directie: Vector3, punct := Vector3.ZERO) -> void:
+	_omorabil.lovit_om(directie, punct)
+
+
+func lovit_de_foc(directie: Vector3, punct := Vector3.ZERO) -> void:
+	_omorabil.lovit_om(directie, punct)
+
+
+func _a_murit(_acum: bool) -> void:
+	_moarta = true
+	set_process(false)
+	_sunet.stop()
+	($Forma as CollisionShape3D).set_deferred("disabled", true)
+
+
+## Se oprește din lucru: ai ieșit din primărie cât scria sau a murit.
+func _gata() -> bool:
+	return _moarta or not is_inside_tree()
 
 
 ## Degetele: fiecare mână urcă și coboară pe rând, iar sus își alege tasta următoare.
@@ -98,10 +132,10 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------ munca
 
 func _lucreaza() -> void:
-	while is_inside_tree():
+	while not _gata():
 		await _rafala()
-		if not is_inside_tree():
-			return  # ai ieșit din primărie cât scria
+		if _gata():
+			return
 		# pauza dintre rafale: se uită la ecran, la tine sau dă click
 		var r := randf()
 		if r < 0.3:
@@ -109,6 +143,8 @@ func _lucreaza() -> void:
 		elif r < 0.55 and _aproape():
 			om.privire = _jucator.get_node("Cap")
 			await get_tree().create_timer(randf_range(1.2, 2.5), false).timeout
+			if _moarta:
+				return
 			om.privire = null
 		else:
 			await get_tree().create_timer(randf_range(0.6, 2.2), false).timeout
@@ -120,7 +156,7 @@ func _rafala() -> void:
 	_scriu_spre = 1.0
 	for i in n:
 		await get_tree().create_timer(1.0 / BATAI, false).timeout
-		if not is_inside_tree():
+		if _gata():
 			return
 		if i % 3 == 2:
 			_scrie()
@@ -140,10 +176,10 @@ func _click() -> void:
 		_cursor = Vector2i(randi() % _coloane(), randi() % _randuri())
 		_deseneaza_cursor()
 		await get_tree().create_timer(0.25, false).timeout
-		if not is_inside_tree():
+		if _gata():
 			return
 	await get_tree().create_timer(randf_range(0.3, 0.9), false).timeout
-	if not is_inside_tree():
+	if _gata():
 		return
 	await om.du_mana("D", _taste["D"], 0.4)
 

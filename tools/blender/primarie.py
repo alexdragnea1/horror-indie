@@ -694,9 +694,7 @@ def _birou_maimuta(piese, col, mx, my, r, nr):
 	s.append(cub("Bara spatar", (0.04, 0.04, 0.22), (0, 0.255, z + 0.47), NEGRU))
 	_roteste_muta(s, math.pi, (mx, my))
 	piese += s
-	# coliziunea: biroul și scaunul (cu tot cu maimuța), cutii întregi
-	_cutie_coliziune(col, (1.1, 0.75, 0.77), (mx, my + 0.575, z + 0.385))
-	_cutie_coliziune(col, (0.62, 0.62, 1.2), (mx, my, z + 0.6))
+	# coliziunea biroului și a scaunului o pune maimuta_taxe.gd (MOBILA), pe stratul jucătorului: maimuța moartă cade printre ele
 
 
 def _birou_taxe(piese, lumini, col, r):
@@ -1016,7 +1014,7 @@ def interior(cale):
 	piese.append(cilindru("Gat sticla", 0.02, 0.02, 0.06, (mx + 0.82, my + 0.2, z + MZ + 0.25), BRONZ, laturi=6))
 	piese.append(cilindru("Pahar whisky", 0.04, 0.04, 0.08, (mx + 0.65, my + 0.25, z + MZ + 0.04), ALB, laturi=8))
 	piese.append(cub("Suport stilou", (0.18, 0.08, 0.04), (mx - 0.1, my + 0.25, z + MZ + 0.02), AUR))
-	_cutie_coliziune(col, (1.95, 1.0, MZ), (mx, my, z + MZ / 2))
+	# coliziunea biroului o pune primar.gd (MOBILA), pe stratul jucătorului: primarul mort cade de pe fotoliu
 	strange()
 
 	# --- canapelele față în față, măsuța dintre ele (cu un bol), măsuțele cu lămpi de la capete

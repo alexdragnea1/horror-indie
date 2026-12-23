@@ -181,7 +181,8 @@ La un **joc nou**, înainte să înceapă, jocul te întreabă **„Do you want 
 132. **Trecători pe stradă** (23.12): oriunde e o stradă ai **1 șansă din 5** (la sosire, apoi la fiecare 30 de secunde cât stai afară) să treacă pe trotuar unul sau doi: oameni (**20 HP**, dau cu pumnul), vrăjitoare (**100 HP**, mingi de foc) sau vrăjitori (**120 HP**, câte două focuri roșii). Te atacă doar dacă îi lovești. Când mor sar bani din ei: om $1–$100, vrăjitoare $1–$120, vrăjitor $5–$200; îi iei cu E. Reglaje: sus în `scripts/trecatori.gd` (`sansa`, `la_fiecare`, `VIATA`, `BANI`, `damage_*`).
 133. **Dealuri la Sketchy Laundromat** (23.12): lângă clădiri și în spatele lor sunt acum dealuri cu copaci, brazi, tufe și bolovani, iar strada se poate merge cu 5 m mai departe în fiecare parte. Trecătorii apar și dispar exact la zidul invizibil, în toate zonele.
 134. **Joc mai fluid și reparații vizuale** (23.12): lanurile de la primărie, pădurea, conacul și umbrele cer mult mai puțin de la placa video (`scripts/performanta.gd`). Copacii nu mai trec prin clădiri la spălătorie și nici prin morminte la Lexy. Nu mai pâlpâie fațada spălătoriei, copertina de la Johnny's Pawn, oglinda din sală, plăcuțele din bar, banca de la bloc și televizorul. Trecătorii nu mai apar o clipă în aer.
-134. Urmează: tu hotărăști (playtest, build, itch.io).
+135. **Vacile, maimuțele de la Taxe și primarul se pot omorî** (23.12): vacile de pe câmp mugesc și cad pe o parte (gloanțele trec acum prin zidul invizibil de la primărie, tu nu), maimuțele țipă și cad de pe scaun, iar primarul moare doar după ce ți-a dat banii („Hmm, maybe I shouldn't have done that..”). Rămân morți și la Continue.
+136. Urmează: tu hotărăști (playtest, build, itch.io).
 
 **Premisa:** personajul nu vrea să facă magie niciodată, preferă armele (e mult mai lejer).
 

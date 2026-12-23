@@ -1725,3 +1725,36 @@ felie lama_scoasa "[0]$(t 0.01 0.34 1.5 0.5),highpass=f=1200[a];[1]$(t 0.03 0.63
 felie lama_clinchet "[0]$(t 0.03 0.63 2.3 1)[a];[0]$(t 0.03 0.63 3.1 0.35),adelay=20[b];[a][b]$AMESTEC" "Materials/glass_ping_small.wav"
 felie cartus_bagat "[0]$(t 0.165 0.30 0.75 1)[a];[1]$(t 0.40 0.56 0.9 1.6)[b];[a][b]$AMESTEC" "$IT" "$SL"
 felie arma_grea "[0]$(t 0.005 0.3 0.75 1)[a];[1]$(t 0.03 0.25 0.55 1.2),adelay=25[b];[a][b]$AMESTEC" "Weapons/harsh_thud.wav" "$TAP"
+
+# --- vaca împușcată de pe câmpul de la primărie (vaca.gd, owner 23.12). Pachetele n-au vaci: un muget sintetizat de ~1,9 s
+# (corzi cu 14 armonice, 150 → 215 → 95 Hz, vibrato care crește spre sfârșit, gura care se deschide și se închide = formanți
+# la 320 / 750 Hz), răgușit și stins.
+python - "$OUT/_vaca.wav" <<'PY'
+import math, random, struct, sys, wave
+R, D = 44100, 1.9
+random.seed(4)
+faza, zg, y1, y2 = 0.0, 0.0, [0.0] * 3, [0.0] * 3
+out = []
+for n in range(int(R * D)):
+	t = n / R
+	u = t / D
+	f = 150 + 65 * math.sin(min(u / 0.35, 1.0) * math.pi / 2) - 120 * max(0.0, u - 0.35) ** 1.2 / 0.65 ** 1.2
+	f *= 1 + (0.008 + 0.035 * u) * math.sin(2 * math.pi * 6.5 * t)
+	faza += f / R
+	zg += 0.25 * (random.uniform(-1, 1) - zg)
+	x = sum(math.sin(2 * math.pi * k * faza) / k ** 0.8 for k in range(1, 15)) * 0.3 * (1 + 0.25 * math.sin(2 * math.pi * 31 * t) * u) + zg * (0.25 + 0.4 * u)
+	gura = math.sin(math.pi * min(1.0, u * 1.15)) ** 0.7
+	s = 0.12 * x
+	for i, (fc, bw, g) in enumerate(((210 + 170 * gura, 90, 1.0), (520 + 330 * gura, 130, 0.7 * gura), (2300, 300, 0.12 * gura))):
+		r = math.exp(-math.pi * bw / R)
+		v = (1 - r) * x * 2 + 2 * r * math.cos(2 * math.pi * fc / R) * y1[i] - r * r * y2[i]
+		y2[i], y1[i] = y1[i], v
+		s += g * v * 0.5
+	out.append(s * min(1.0, t / 0.07) * min(1.0, (D - t) / 0.35))
+m = max(abs(v) for v in out)
+w = wave.open(sys.argv[1], "wb")
+w.setparams((1, 2, R, 0, "NONE", ""))
+w.writeframes(b"".join(struct.pack("<h", int(v / m * 26000)) for v in out))
+PY
+unic vaca_moare "$OUT/_vaca.wav"
+rm -f "$OUT/_vaca.wav"

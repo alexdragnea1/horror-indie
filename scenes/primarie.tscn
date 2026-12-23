@@ -488,6 +488,8 @@ replici_indisponibil = PackedStringArray("You: Not today. I'm not ready for that
 shape = SubResource("forma_orar")
 
 [node name="Limite" type="StaticBody3D" parent="."]
+collision_layer = 16
+collision_mask = 0
 
 [node name="Stanga" type="CollisionShape3D" parent="Limite"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 4, 0)
@@ -506,6 +508,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -15)
 shape = SubResource("forma_lung")
 
 [node name="Jucator" type="CharacterBody3D" parent="." groups=["jucator"] instance=ExtResource("36_jt")]
+collision_mask = 25
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.7, 0.05, 7.75)
 floor_constant_speed = true
 floor_snap_length = 0.3

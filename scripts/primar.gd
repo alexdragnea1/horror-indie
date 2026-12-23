@@ -8,6 +8,7 @@ extends Interactabil
 ##     `replici_haggle_3` (la prima replică tresare și ridică mâinile; `sume[3]`, fără butoane); Accept oricând →
 ##     `replici_accept` cu suma de atunci;
 ##  4. scoate teancul de bani din sertar și ți-l întinde peste birou; îl iei → cash (Bani), `marcaj_gata` + `marcaj_suma`.
+## După ce ți-a dat banii se poate omorî (owner 23.12, OmOmorabil, `MARCAJ_MORT`) → `replici_mort`; înainte doar tresare.
 ## După aceea, la E: `replici_dupa`. Replicile sunt ale owner-ului (nu le corecta); `replici_dupa` e a lui Claude.
 
 @export var om: OmLaMasa
@@ -50,16 +51,23 @@ const MARCAJ_A_INTRAT := "a_intrat_la_primar"
 @export var optiune_accept := "Accept"
 ## Ofertele lui, în dolari: prima, după Haggle 1, 2, 3.
 @export var sume: PackedInt32Array = [100, 200, 2500, 5000]
+## Ce spui după ce l-ai omorât (owner).
+@export_multiline var replici_mort: PackedStringArray = ["You: Hmm, maybe I shouldn't have done that.."]
 @export_multiline var replici_dupa: PackedStringArray = ["Mayor Smegma: Please.. I have a town to run.."]
 ## Cât de gros e teancul (scara pe înălțime) pentru fiecare sumă din `sume`.
 @export var grosimi: PackedFloat32Array = [0.3, 0.5, 2.0, 3.5]
 
+## Biroul lui [centru, mărime], ca în primarie.py; te oprește doar pe tine (OmOmorabil.mobila).
+const MOBILA := [[Vector3(0, 0.39, 0.67), Vector3(1.95, 0.78, 1.0)]]
+const MARCAJ_MORT := "primarul_a_murit"
+const SUNET_MOARE := preload("res://sunete/om_tipat.ogg")
 const SUNET_MAINI_SUS := preload("res://sunete/maini_sus.ogg")
 const SUNET_SCAUN := preload("res://sunete/scartait_podea.ogg")
 const SUNET_SERTAR := preload("res://sunete/obiect_pus.ogg")
 const SUNET_BANI := preload("res://sunete/bancnota.ogg")
 
 var _in_curs := false
+var _omorabil: OmOmorabil
 var _jucator: Node3D
 var _cap: Node3D
 var _camera: Camera3D
@@ -70,8 +78,11 @@ var _scaun_jos: Vector3
 func _ready() -> void:
 	indiciu = "[E] Talk to the mayor"
 	_om_jos = om.position
+	OmOmorabil.mobila(self, MOBILA)
 	if scaun:
 		_scaun_jos = scaun.position
+	if Stare.e_marcat(marcaj_gata):
+		_omorabil_de_acum()
 	await get_tree().process_frame
 	_jucator = get_tree().get_first_node_in_group("jucator") as Node3D
 	if _jucator == null:
@@ -84,7 +95,36 @@ func _ready() -> void:
 
 
 func poate_fi_folosit() -> bool:
-	return not _in_curs and Stare.e_marcat(marcaj_gata)
+	return not _in_curs and Stare.e_marcat(marcaj_gata) and not Stare.e_marcat(MARCAJ_MORT)
+
+
+## Ți-a dat banii: de acum un glonț îl omoară.
+func _omorabil_de_acum() -> void:
+	_omorabil = OmOmorabil.adauga(om, MARCAJ_MORT)
+	_omorabil.sunet = SUNET_MOARE
+	_omorabil.cadere = Vector3(2.6, 0.6, 0.0)  # într-o parte, de pe fotoliu
+	_omorabil.a_murit.connect(_a_murit)
+
+
+func impuscat(directie: Vector3, punct := Vector3.ZERO) -> void:
+	if _omorabil and not _in_curs:
+		_omorabil.lovit_om(directie, punct)
+	elif not _in_curs:
+		om.tresare(directie)
+
+
+func lovit_de_foc(directie: Vector3, punct := Vector3.ZERO) -> void:
+	impuscat(directie, punct)
+
+
+func _a_murit(acum: bool) -> void:
+	($Forma as CollisionShape3D).set_deferred("disabled", true)
+	if not acum:
+		return
+	await get_tree().create_timer(1.8, false).timeout
+	while Dialog.activ or Stare.meniu_deschis:
+		await get_tree().process_frame
+	Dialog.spune(replici_mort)
 
 
 func interactioneaza() -> void:
@@ -172,6 +212,7 @@ func _scena() -> void:
 	await c.opreste()
 	if sarcina_noua != "":
 		Stare.seteaza_sarcina(sarcina_noua)
+	_omorabil_de_acum()
 
 
 func _da_banii(c: Cutscena, suma: int, grosime: float) -> void:
