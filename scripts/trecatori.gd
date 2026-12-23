@@ -2,7 +2,7 @@ class_name Trecatori
 extends LuptaBoss
 ## Trecătorii de pe stradă (owner 23.12: „o șansă 1 din 5 să treacă un om sau 2 pe trotuar, oriunde ești”). Îl face
 ## jucator.gd în orice scenă care are stradă (`STRAZI`).
-##  - La `intarziere` s după ce ajungi și apoi la fiecare `la_fiecare` s cât ești afară: `sansa` să treacă unul sau doi, de la
+##  - La `intarziere` s după ce ajungi și apoi la fiecare `la_fiecare` s cât ești afară: `sansa` (prima dată), apoi `sansa_apoi` să treacă unul sau doi, de la
 ##    un capăt al străzii la celălalt. Fiecare poate fi om, vrăjitoare sau vrăjitor (`sansa_*`). Doar 1 grup deodată.
 ##  - Nu te bagă în seamă până nu lovești unul. Atunci te atacă pe loc: omul (20 HP) cu pumnii, vrăjitoarea (100 HP) cu
 ##    mingi de foc, vrăjitorul (120 HP) cu câte două mingi de foc roșii. Dacă cel lovit era însoțit de un om, omul fuge.
@@ -44,8 +44,10 @@ const SUNET_APRINDE := preload("res://sunete/minge_foc_aprinsa.ogg")
 const SUNET_MOARE := preload("res://sunete/warlock_moare.ogg")
 const ICNETE := [preload("res://sunete/om_icnit_1.ogg"), preload("res://sunete/om_icnit_2.ogg")]
 
-## Șansa să treacă cineva, de fiecare dată când se încearcă (1 din 5).
-@export var sansa := 1.0 / 5.0
+## Șansa să treacă cineva la prima încercare, la `intarziere` s după ce ajungi.
+@export_range(0.0, 1.0) var sansa := 0.35
+## Șansa la fiecare încercare de după prima. 0,154 = în total 45% să fi venit cineva după 35 s (owner 23.12): 1 - 0,65 × 0,846.
+@export_range(0.0, 1.0) var sansa_apoi := 0.154
 ## La câte secunde se încearcă din nou, cât ești afară; prima dată la `intarziere` s după ce ajungi.
 @export var la_fiecare := 30.0
 @export var intarziere := 4.0
@@ -66,6 +68,7 @@ var _regiune := RID()
 var _plasa: NavigationMesh
 var _harta_buna := false
 var _ceas := 0.0
+var _prima := true  # prima încercare de când ai ajuns
 var _distanta := 0.0
 var _de_la_lovit := 99.0
 var _liniste := 0.0
@@ -192,7 +195,9 @@ func _incearca(delta: float) -> void:
 	if _ceas > 0.0:
 		return
 	_ceas = la_fiecare
-	if randf() < sansa:
+	var noroc := sansa if _prima else sansa_apoi
+	_prima = false
+	if randf() < noroc:
 		trimite(2 if randf() < sansa_doi else 1)
 
 
