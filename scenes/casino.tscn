@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/acustica.gd" id="1_b4xki"]
 [ext_resource type="AudioStream" path="res://sunete/vant.ogg" id="2_ety3g"]
 [ext_resource type="PackedScene" path="res://models/casino_strada.glb" id="3_keh2u"]
+[ext_resource type="PackedScene" path="res://models/casino_natura.glb" id="3_natura"]
 [ext_resource type="Script" path="res://scripts/model_ps2.gd" id="4_baxj7"]
 [ext_resource type="Material" path="res://shaders/material_model.tres" id="5_3uy0y"]
 [ext_resource type="PackedScene" path="res://models/casino_cladire.glb" id="6_ndt7u"]
@@ -126,10 +127,10 @@ size = Vector3(0.5, 8, 22)
 size = Vector3(0.5, 8, 22)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ybnhu"]
-size = Vector3(48, 8, 0.5)
+size = Vector3(58, 8, 0.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_spate"]
-size = Vector3(4, 8, 0.5)
+size = Vector3(9, 8, 0.5)
 
 [sub_resource type="BoxShape3D" id="forma_poker"]
 size = Vector3(14, 3.4, 9.75)
@@ -163,6 +164,10 @@ script = ExtResource("4_baxj7")
 material = ExtResource("5_3uy0y")
 stralucitoare = PackedStringArray("Lumini")
 coliziune = 3
+
+[node name="Natura" type="Node3D" parent="." instance=ExtResource("3_natura")]
+script = ExtResource("4_baxj7")
+material = ExtResource("5_3uy0y")
 
 [node name="Cladire" type="Node3D" parent="." unique_id=78337142 instance=ExtResource("6_ndt7u")]
 script = ExtResource("4_baxj7")
@@ -824,11 +829,11 @@ shape = SubResource("BoxShape3D_g0n04")
 [node name="Limite" type="StaticBody3D" parent="." unique_id=1901572585]
 
 [node name="Stanga" type="CollisionShape3D" parent="Limite" unique_id=993857987]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 4, 4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29, 4, 4)
 shape = SubResource("BoxShape3D_s37ba")
 
 [node name="Dreapta" type="CollisionShape3D" parent="Limite" unique_id=1320670403]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 4, 4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 4, 4)
 shape = SubResource("BoxShape3D_ufvoe")
 
 [node name="Fata" type="CollisionShape3D" parent="Limite" unique_id=1668467886]
@@ -836,11 +841,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 12.6)
 shape = SubResource("BoxShape3D_ybnhu")
 
 [node name="SpateStanga" type="CollisionShape3D" parent="Limite"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.9, 4, -0.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.4, 4, -0.4)
 shape = SubResource("BoxShape3D_spate")
 
 [node name="SpateDreapta" type="CollisionShape3D" parent="Limite"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.6, 4, -0.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.1, 4, -0.4)
 shape = SubResource("BoxShape3D_spate")
 
 [node name="Jucator" type="CharacterBody3D" parent="." unique_id=1246672742 groups=["jucator"] instance=ExtResource("52_7rfn0")]

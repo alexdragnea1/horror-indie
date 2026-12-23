@@ -13,12 +13,12 @@ extends LuptaBoss
 ##    învins boss-ul de acolo (`dupa`).
 ## Drumul: o hartă de mers făcută la intrarea în scenă din coliziunea ei (ocolesc stâlpii, băncile, zidurile).
 
-## Pentru fiecare scenă: `z` = trotuarele [z, y], `x` = până unde ajungi tu (Limite), `afara` = de la ce z ești afară,
+## Pentru fiecare scenă: `z` = trotuarele [z, y], `x` = zidurile nevăzute (Limite): exact de acolo apar și acolo dispar (owner 23.12), `afara` = de la ce z ești afară,
 ## `harta` = z-ul de la și până la care se face harta de mers, `dupa` = marcajul fără de care nu trece nimeni.
 const STRAZI := {
 	"res://scenes/afara_bloc.tscn": {"z": [[14.6, 0.1], [23.2, 0.1]], "x": [-14.0, 14.0], "afara": 0.0, "harta": [0.0, 24.3]},
 	"res://scenes/bar.tscn": {"z": [[1.6, 0.15], [11.8, 0.15]], "x": [-18.0, 17.0], "afara": 0.0, "harta": [-14.0, 14.0]},
-	"res://scenes/casino.tscn": {"z": [[1.6, 0.15], [11.8, 0.15]], "x": [-23.5, 23.5], "afara": 0.0, "harta": [-14.0, 14.0]},
+	"res://scenes/casino.tscn": {"z": [[1.6, 0.15], [11.8, 0.15]], "x": [-28.5, 28.5], "afara": 0.0, "harta": [-14.0, 14.0]},
 	"res://scenes/magazin_arme.tscn": {"z": [[1.6, 0.15], [11.8, 0.15]], "x": [-14.6, 15.5], "afara": 0.0, "harta": [-14.0, 14.0]},
 	"res://scenes/casa_lexy.tscn": {"z": [[8.9, 0.14], [18.0, 0.14]], "x": [-30.5, 30.5], "afara": 3.5, "harta": [-4.0, 19.4]},
 	"res://scenes/primarie.tscn": {"z": [[7.4, 0.01], [14.6, 0.01]], "x": [-27.5, 27.5], "afara": 0.5, "harta": [-4.0, 15.5]},
@@ -28,8 +28,6 @@ const STRAZI := {
 const VIATA := {"om": 20, "vrajitoare": 100, "vrajitor": 120}
 ## Câți dolari cad din fiecare (de la, până la).
 const BANI := {"om": [1, 100], "vrajitoare": [1, 120], "vrajitor": [5, 200]}
-## De unde apar și unde dispar (metri de mijlocul străzii).
-const CAPAT := 42.0
 const APROAPE := 1.1
 const RAZA_PUMN := 1.55
 const PORNIRE_PUMN := 0.4
@@ -121,7 +119,7 @@ func _fa_harta() -> void:
 	_plasa.agent_max_climb = 0.3
 	_plasa.agent_max_slope = 42.0
 	var z: Array = strada.harta
-	_plasa.filter_baking_aabb = AABB(Vector3(-CAPAT - 3.0, -0.6, z[0]), Vector3(CAPAT * 2.0 + 6.0, 4.0, z[1] - z[0]))
+	_plasa.filter_baking_aabb = AABB(Vector3(strada.x[0] - 2.0, -0.6, z[0]), Vector3(strada.x[1] - strada.x[0] + 4.0, 4.0, z[1] - z[0]))
 	# zidurile nevăzute (Limite) sunt doar pentru tine, iar autobuzele pleacă: nu intră în hartă
 	var scoase := {}
 	for n in get_parent().find_children("*", "StaticBody3D", true, false):
@@ -206,7 +204,13 @@ func _alege_felul() -> String:
 ## Trimite `cati` trecători pe un trotuar, dintr-un capăt; doi merg unul lângă altul. `fel` gol = la întâmplare.
 func trimite(cati: int, fel := "") -> void:
 	var trotuar: Array = (strada.z as Array).pick_random()
-	var semn := 1.0 if randf() < 0.5 else -1.0
+	# de la un zid nevăzut la celălalt; nu din cel lângă care stai tu
+	var de_la: float = strada.x[0]
+	var pana_la: float = strada.x[1]
+	var eu := _jucator().global_position.x
+	if absf(eu - de_la) < 10.0 or (randf() < 0.5 and absf(eu - pana_la) >= 10.0):
+		de_la = strada.x[1]
+		pana_la = strada.x[0]
 	var viteza := randf_range(1.15, 1.45)
 	for i in cati:
 		var t := Trecator.new()
@@ -215,10 +219,10 @@ func trimite(cati: int, fel := "") -> void:
 		t.viata = VIATA[t.fel]
 		t.viteza_mers = viteza
 		var z: float = trotuar[0] + (0.3 if i == 0 else -0.3)
-		t.global_position = NavigationServer3D.map_get_closest_point(_harta, Vector3(-semn * (CAPAT - i * 0.75), trotuar[1], z))
+		t.global_position = NavigationServer3D.map_get_closest_point(_harta, Vector3(de_la, trotuar[1], z))
 		t.global_position.y = _podea(t.global_position)
-		t.tinta = Vector3(semn * CAPAT, trotuar[1], z)
-		t.pune_unghi(atan2(semn, 0.0))
+		t.tinta = Vector3(pana_la, trotuar[1], z)
+		t.pune_unghi(atan2(signf(pana_la - de_la), 0.0))
 		t.apare()
 		trecatori.append(t)
 
@@ -420,7 +424,7 @@ func _stai(t: Trecator, delta: float) -> void:
 ## Pe trotuar, spre capătul celălalt; când trece pe lângă tine îți aruncă o privire.
 func _trece(t: Trecator, delta: float) -> void:
 	var p := t.global_position
-	if absf(t.tinta.x - p.x) < 0.8:
+	if absf(t.tinta.x - p.x) < 0.3:
 		trecatori.erase(t)
 		t.pleaca()
 		return
@@ -471,6 +475,7 @@ func _misca(t: Trecator, directie: Vector3, cat: float, delta: float) -> void:
 	if Vector2(pe_harta.x - nou.x, pe_harta.z - nou.z).length() > 0.1:
 		nou.x = move_toward(nou.x, pe_harta.x, delta * 6.0)
 		nou.z = move_toward(nou.z, pe_harta.z, delta * 6.0)
+	nou.x = clampf(nou.x, strada.x[0], strada.x[1])  # nu trec de zidurile nevăzute
 	nou.y = lerpf(p.y, _podea(nou), 1.0 - exp(-delta * 18.0))
 	t.global_position = nou
 	var real := Vector2(nou.x - p.x, nou.z - p.z).length() / maxf(delta, 0.0001)

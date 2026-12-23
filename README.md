@@ -179,7 +179,8 @@ La un **joc nou**, înainte să înceapă, jocul te întreabă **„Do you want 
 130. **Clubul se închide, spânzurații se pot „elibera”** (23.12): după ce îl bați pe King și ieși, ușa clubului rămâne încuiată. În pivnița de sub conac poți împușca sfoara oricărui spânzurat: cade în genunchi, se uită la tine… și o vrăjitoare de lângă el îl omoară pe loc (`scripts/spanzurat.gd`, `scripts/grup_vrajitoare.gd`).
 131. **Jackpot la păcănele și poker reparat** (24.12): la fiecare rotire ai **1 șansă din 25** să dai jackpot-ul, care plătește **x50** pariul: ultima rolă se oprește cu suspans, șeptarii țâșnesc din aparat, JACKPOT cade literă cu literă, plouă cu monede (Space = iei banii). Cât ține, muzica tace și rămân doar loviturile adânci (`sunete/jackpot_*`). Șansa: `sansa_jackpot`, plata: `JACKPOT`, în `scripts/ui_pacanea.gd`. La poker, cărțile J, Q, K sunt redesenate, iar cărțile nu mai trec prin jetoane.
 132. **Trecători pe stradă** (23.12): oriunde e o stradă ai **1 șansă din 5** (la sosire, apoi la fiecare 30 de secunde cât stai afară) să treacă pe trotuar unul sau doi: oameni (**20 HP**, dau cu pumnul), vrăjitoare (**100 HP**, mingi de foc) sau vrăjitori (**120 HP**, câte două focuri roșii). Te atacă doar dacă îi lovești. Când mor sar bani din ei: om $1–$100, vrăjitoare $1–$120, vrăjitor $5–$200; îi iei cu E. Reglaje: sus în `scripts/trecatori.gd` (`sansa`, `la_fiecare`, `VIATA`, `BANI`, `damage_*`).
-133. Urmează: tu hotărăști (playtest, build, itch.io).
+133. **Dealuri la Sketchy Laundromat** (23.12): lângă clădiri și în spatele lor sunt acum dealuri cu copaci, brazi, tufe și bolovani, iar strada se poate merge cu 5 m mai departe în fiecare parte. Trecătorii apar și dispar exact la zidul invizibil, în toate zonele.
+134. Urmează: tu hotărăști (playtest, build, itch.io).
 
 **Premisa:** personajul nu vrea să facă magie niciodată, preferă armele (e mult mai lejer).
 
