@@ -66,7 +66,8 @@ const SUNET_RULARE := preload("res://sunete/pacanea_rulare.ogg")
 const SUNET_OPRIRE := preload("res://sunete/pacanea_oprire.ogg")
 const SUNET_CASTIG := preload("res://sunete/pacanea_castig.ogg")
 const SUNET_NUMARARE := preload("res://sunete/pacanea_numarare.ogg")
-const SUNET_SUSPANS := preload("res://sunete/pacanea_suspans.ogg")
+const SUNET_SUSPANS := preload("res://sunete/jackpot_suspans.ogg")  # exact cât ține a cincea rolă
+const SUNET_ZAVOR := preload("res://sunete/jackpot_zavor.ogg")
 const SUNET_CARTE := preload("res://sunete/carte_intoarsa.ogg")
 const SUNET_PIERDERE := preload("res://sunete/poker_pierdere.ogg")
 
@@ -276,7 +277,10 @@ func _spin() -> void:
 				oprita[r] = true
 				_grila[r] = noua[r]
 				_arata_rola(r, 0.0)
-				Sunet.reda(SUNET_OPRIRE, Sunet.VOLUM_EFECTE - 3.0, 0.05, &"Interfata")
+				if jackpot and r == 4:
+					Sunet.reda(SUNET_ZAVOR, Sunet.VOLUM_EFECTE - 3.0, 0.0, &"Interfata")
+				else:
+					Sunet.reda(SUNET_OPRIRE, Sunet.VOLUM_EFECTE - 3.0, 0.05, &"Interfata")
 				# o mică săltătură la oprire
 				var t := create_tween()
 				t.tween_property(_role[r], "position:y", 3.0, 0.05)
@@ -288,7 +292,8 @@ func _spin() -> void:
 				if not suspans:
 					suspans = true
 					_sunet_rulare.stop()
-					Sunet.reda(SUNET_SUSPANS, Sunet.VOLUM_EFECTE, 0.0, &"Interfata")
+					Sunet.reda(SUNET_SUSPANS, Sunet.VOLUM_EFECTE - 3.0, 0.0, &"Interfata")
+					_muzica_jos(opriri[4] - opriri[3])
 					_eticheta_mesaj.text = "..."
 				var p: float = (timp - opriri[3]) / (opriri[4] - opriri[3])
 				iute = lerpf(1.1, 0.16, p)
@@ -335,12 +340,63 @@ func _arata_jackpot() -> void:
 	create_tween().tween_property(_ecran, "modulate:a", 0.0, 0.25)
 	await show.gata
 	jackpot_gata.emit()
+	_muzica_la_loc(2.5)
 	_ecran.scale = Vector2.ONE
 	_ecran.rotation = 0.0
 	create_tween().tween_property(_ecran, "modulate:a", 1.0, 0.3)
 	_eticheta_mesaj.text = "JACKPOT! WIN %s!" % Jetoane.bani(_castig)
 	_ruleaza = false
 	_actualizeaza()
+
+
+# ---------------------------------------------------------------- muzica tace la jackpot (owner 24.12)
+
+## Pe canalele Muzica și Ambianta: [canal, filtru trece-jos, amplificator]. Volumul canalelor (al setărilor) nu e atins.
+var _tacere: Array = []
+var _tween_tacere: Tween
+
+
+## Cât se învârte ultima rolă, muzica și sala se înfundă, ca sub apă, și se sting de tot până la oprirea ei.
+func _muzica_jos(durata: float) -> void:
+	if _tacere.is_empty():
+		for nume: StringName in [&"Muzica", &"Ambianta"]:
+			var i := AudioServer.get_bus_index(nume)
+			if i >= 0:
+				var filtru := AudioEffectLowPassFilter.new()
+				var volum := AudioEffectAmplify.new()
+				AudioServer.add_bus_effect(i, filtru)
+				AudioServer.add_bus_effect(i, volum)
+				_tacere.append([nume, filtru, volum])
+	_tacere_spre(0.0, 1.0, durata)
+
+
+func _muzica_la_loc(durata: float) -> void:
+	_tacere_spre(1.0, 0.0, durata)
+	_tween_tacere.tween_callback(_scoate_tacerea)
+
+
+func _tacere_spre(de_la: float, la: float, durata: float) -> void:
+	if _tween_tacere:
+		_tween_tacere.kill()
+	_tween_tacere = create_tween()
+	_tween_tacere.tween_method(func(k: float) -> void:
+		for x: Array in _tacere:
+			(x[1] as AudioEffectLowPassFilter).cutoff_hz = 18000.0 * pow(180.0 / 18000.0, minf(k * 1.4, 1.0))
+			(x[2] as AudioEffectAmplify).volume_db = -14.0 * k - 66.0 * smoothstep(0.7, 1.0, k), de_la, la, durata)
+
+
+func _scoate_tacerea() -> void:
+	for x: Array in _tacere:
+		var i := AudioServer.get_bus_index(x[0])
+		for k in range(AudioServer.get_bus_effect_count(i) - 1, -1, -1):
+			if AudioServer.get_bus_effect(i, k) == x[1] or AudioServer.get_bus_effect(i, k) == x[2]:
+				AudioServer.remove_bus_effect(i, k)
+	_tacere.clear()
+
+
+## Pleci de la aparat înainte să revină muzica (sau se schimbă scena): canalele rămân curate.
+func _exit_tree() -> void:
+	_scoate_tacerea()
 
 
 ## Câștigul de pe ecran (liniile și steaua); ține minte liniile câștigătoare (clipesc).

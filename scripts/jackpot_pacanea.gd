@@ -56,11 +56,17 @@ const LAT_COLOANA := 8.0
 const GRAMADA_MAX := 74.0
 const MONEDE_JOS := 460
 
-const SUNET_JACKPOT := preload("res://sunete/pacanea_jackpot.ogg")
-const SUNET_LITERA := preload("res://sunete/sabie_bum.ogg")
-const SUNET_BUM := preload("res://sunete/minge_foc_bum.ogg")
-const SUNET_NUMARARE := preload("res://sunete/pacanea_numarare.ogg")
-const SUNET_IAU := preload("res://sunete/jetoane_stranse.ogg")
+## Sunetele (tools/sunet_jackpot.py, owner 24.12: „mai șmechere, mai deep”): câte unul pentru fiecare moment, nu o bandă
+## întreagă, ca să rămână legate de imagine și când sari cu Space. Pe canalul Interfata (au deja ecoul lor de sală).
+const SUNET_LOVITURA := preload("res://sunete/jackpot_lovitura.ogg")
+const SUNET_LITERA := preload("res://sunete/jackpot_litera.ogg")
+const SUNET_X50 := preload("res://sunete/jackpot_x50.ogg")
+const SUNET_NUMARARE := preload("res://sunete/jackpot_numarare.ogg")  # exact cât numără: T_FINAL - T_NUMARA
+const SUNET_FINAL := preload("res://sunete/jackpot_final.ogg")
+const SUNET_MONEDE := preload("res://sunete/jackpot_monede.ogg")  # buclă; urcă odată cu ploaia
+const SUNET_IAU := preload("res://sunete/jackpot_iau.ogg")
+## Literele urcă pe treptele gamei (Re major), de jos.
+const NOTE_LITERE := [0.749, 0.841, 0.944, 1.0, 1.122, 1.26, 1.335]
 
 var suma := 0
 ## De unde pleacă fiecare șeptar (mijlocul celulei lui, pe ecran).
@@ -75,29 +81,37 @@ var _a_batut_x50 := false
 var _a_explodat := false
 var _pleaca := -1.0
 var _cutremur := 0.0
-var _pana_la_clinc := 0.0
 var _pana_la_artificii := 0.0
 var _de_nascut := 0.0
 var _monede: Array = []     # [poz, viteza, rotire, viteza rotirii, marime]
 var _jos: Array = []        # [poz, latime]: cele căzute
 var _inaltimi := PackedFloat32Array()
 var _scantei: Array = []    # [poz, viteza, viata, viata maxima, culoare, marime]
-var _muzica: AudioStreamPlayer
+var _ploaie: AudioStreamPlayer
+var _numarare: AudioStreamPlayer
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_inaltimi.resize(int(ECRAN.x / LAT_COLOANA))
-	_muzica = AudioStreamPlayer.new()
-	_muzica.stream = SUNET_JACKPOT
-	_muzica.bus = &"Efecte"
-	_muzica.volume_db = Sunet.VOLUM_EFECTE
-	add_child(_muzica)
-	_muzica.play()
+	_ploaie = _canal(SUNET_MONEDE, -50.0, true)
+	_ploaie.play()
+	_numarare = _canal(SUNET_NUMARARE, -6.0)
+	Sunet.reda(SUNET_LOVITURA, Sunet.VOLUM_EFECTE - 2.0, 0.0, &"Interfata")
 	_izbeste(1.0)
 	for c in celule:
 		_explozie(c, 5, 110.0)
+
+
+func _canal(stream: AudioStreamOggVorbis, volum: float, bucla := false) -> AudioStreamPlayer:
+	stream.loop = bucla
+	var s := AudioStreamPlayer.new()
+	s.stream = stream
+	s.bus = &"Interfata"
+	s.volume_db = Sunet.VOLUM_EFECTE + volum
+	add_child(s)
+	return s
 
 
 func _input(event: InputEvent) -> void:
@@ -117,8 +131,7 @@ func _input(event: InputEvent) -> void:
 
 func _ia() -> void:
 	_pleaca = 0.0
-	Sunet.reda(SUNET_IAU, Sunet.VOLUM_EFECTE, 0.0, &"Interfata")
-	create_tween().tween_property(_muzica, "volume_db", -50.0, 0.7)
+	Sunet.reda(SUNET_IAU, Sunet.VOLUM_EFECTE - 3.0, 0.0, &"Interfata")
 
 
 func _process(delta: float) -> void:
@@ -134,26 +147,32 @@ func _process(delta: float) -> void:
 	# literele
 	while _pas_litera < 7 and _t >= T_LITERE + _pas_litera * PAS_LITERE + 0.12:
 		_explozie(_loc_litera(_pas_litera), 10, 150.0)
-		Sunet.reda(SUNET_LITERA, Sunet.VOLUM_EFECTE - 8.0, 0.0, &"Interfata", 0.9 + _pas_litera * 0.11)
+		Sunet.reda(SUNET_LITERA, Sunet.VOLUM_EFECTE - 7.0 + _pas_litera * 0.4, 0.0, &"Interfata", NOTE_LITERE[_pas_litera])
 		_izbeste(0.35)
 		_pas_litera += 1
 	if not _a_batut_x50 and _t >= T_X50 + 0.14:
 		_a_batut_x50 = true
 		_explozie(Vector2(240, 146), 60, 260.0)
-		Sunet.reda(SUNET_BUM, Sunet.VOLUM_EFECTE - 3.0, 0.0, &"Interfata")
+		Sunet.reda(SUNET_X50, Sunet.VOLUM_EFECTE - 4.0, 0.0, &"Interfata")
 		_izbeste(1.0)
 	# suma
 	var k := clampf((_t - T_NUMARA) / (T_FINAL - T_NUMARA), 0.0, 1.0)
 	var nou := int(suma * k * k) if k < 1.0 else suma
-	_pana_la_clinc -= delta
-	if nou != _aratat and _pana_la_clinc <= 0.0 and k < 1.0:
-		_pana_la_clinc = 0.085
-		Sunet.reda(SUNET_NUMARARE, Sunet.VOLUM_EFECTE - 13.0, 0.0, &"Interfata", 0.8 + k * 0.9)
+	if k > 0.0 and _aratat == 0 and k < 1.0 and not _numarare.playing:
+		_numarare.play((_t - T_NUMARA))
+	# ploaia de monede urcă încet; se dă la o parte la lovituri și se stinge când iei banii
+	var ploaie := -11.0 + 5.0 * smoothstep(T_X50, T_FINAL + 1.0, _t) - 7.0 * _cutremur
+	if _t < 1.6:
+		ploaie -= (1.6 - _t) * 22.0
+	if _pleaca >= 0.0:
+		ploaie -= _pleaca * 60.0
+	_ploaie.volume_db = Sunet.VOLUM_EFECTE + ploaie
 	_aratat = nou
 	if not _a_explodat and _t >= T_FINAL:
 		_a_explodat = true
 		_explozie(Vector2(240, 205), 90, 320.0)
-		Sunet.reda(SUNET_BUM, Sunet.VOLUM_EFECTE - 1.0, 0.0, &"Interfata", 0.8)
+		_numarare.stop()
+		Sunet.reda(SUNET_FINAL, Sunet.VOLUM_EFECTE - 2.5, 0.0, &"Interfata")
 		_izbeste(1.0)
 	if _a_explodat and _pleaca < 0.0:
 		_pana_la_artificii -= delta
