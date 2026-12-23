@@ -3,6 +3,8 @@ extends Interactabil
 ## O păcănea din camera de joc (`pacanea.tscn`: modelul `pacanea.glb` + cutia asta). Toate sunt la fel (același model,
 ## duplicat). Pe ecranele lor rulează aceeași animație (un singur SubViewport pentru toată scena, `_ecran_comun`):
 ## simboluri care se învârt din când în când, „INSERT CREDIT”, iar sus jackpot-ul care tot crește.
+## La jackpot (`_sarbatoreste`): lumină aurie, monede care țâșnesc din aparat, camera zguduită, iar jucătorii de poker se
+## întorc să se uite la tine.
 ## Cu jetoane: „[E] Play” → te apropii de ecran și se deschide jocul (UIPacanea). Leave / Esc = te dai înapoi.
 
 ## Cât de departe de păcănea stai cât joci și înălțimea ochilor.
@@ -47,6 +49,7 @@ func interactioneaza() -> void:
 	Stare.meniu_deschis = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var ui := UIPacanea.new()
+	ui.jackpot_inceput.connect(_sarbatoreste.bind(jucator, ui))
 	get_tree().current_scene.add_child(ui)
 	await ui.inchis
 	t = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -58,6 +61,78 @@ func interactioneaza() -> void:
 	Stare.meniu_deschis = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_in_curs = false
+
+
+func _sarbatoreste(jucator: Node3D, ui: UIPacanea) -> void:
+	var camera := jucator.get_node("Cap/Camera3D") as Camera3D
+	EcranPacanea.sarbatoare = true
+	var lumina := OmniLight3D.new()
+	lumina.light_color = Color(1.0, 0.72, 0.25)
+	lumina.light_energy = 0.0
+	lumina.omni_range = 7.0
+	add_child(lumina)
+	lumina.global_position = _punct_ecran() + global_basis.z * 0.5 + Vector3.UP * 0.4
+	var bate := lumina.create_tween().set_loops()
+	bate.tween_property(lumina, "light_energy", 3.0, 0.3).set_trans(Tween.TRANS_SINE)
+	bate.tween_property(lumina, "light_energy", 1.0, 0.3).set_trans(Tween.TRANS_SINE)
+	var monede := _fantana_de_monede()
+	var oameni := get_tree().current_scene.get_node_or_null("Jucatori")
+	var privitori: Array[OmLaMasa] = []
+	if oameni:
+		for o in oameni.get_children():
+			if o is OmLaMasa:
+				privitori.append(o)
+	ui.jackpot_izbitura.connect(func(tare: float) -> void:
+		Zguduire.porneste(camera, 0.03 * tare, 0.4)
+		if tare > 0.9:
+			monede.restart())
+	Zguduire.porneste(camera, 0.03, 0.5)
+	get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
+		if EcranPacanea.sarbatoare:
+			for o in privitori:
+				o.priveste_punct = camera.global_position)
+	await ui.jackpot_gata
+	EcranPacanea.sarbatoare = false
+	for o in privitori:
+		o.priveste_punct = Vector3.INF
+	lumina.queue_free()
+	monede.emitting = false
+	get_tree().create_timer(2.5, false).timeout.connect(monede.queue_free)
+
+
+## Monede de aur care sar din tava aparatului spre tine.
+func _fantana_de_monede() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.emitting = false
+	p.amount = 90
+	p.lifetime = 1.5
+	p.explosiveness = 0.35
+	var m := CylinderMesh.new()
+	m.top_radius = 0.016
+	m.bottom_radius = 0.016
+	m.height = 0.004
+	m.radial_segments = 8
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = JackpotPacanea.AUR
+	mat.emission_enabled = true
+	mat.emission = JackpotPacanea.AUR_INCHIS
+	m.material = mat
+	p.mesh = m
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.2, 0.03, 0.02)
+	p.direction = Vector3(0, 1.6, 1.0)
+	p.spread = 28.0
+	p.initial_velocity_min = 1.6
+	p.initial_velocity_max = 3.6
+	p.gravity = Vector3(0, -7.0, 0)
+	p.particle_flag_rotate_y = true
+	p.angle_max = 360.0
+	p.angular_velocity_min = -500.0
+	p.angular_velocity_max = 500.0
+	add_child(p)
+	p.global_position = _punct_ecran() + global_basis.z * 0.12 + Vector3.DOWN * 0.15
+	p.emitting = true
+	return p
 
 
 func _punct_ecran() -> Vector3:

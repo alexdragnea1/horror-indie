@@ -2,9 +2,11 @@ class_name EcranPacanea
 extends Control
 ## Ce se vede pe ecranul păcănelelor cât nu joacă nimeni (desenat într-un SubViewport mic, vezi PacaneaJoc):
 ## jos (`sus = false`) 5x3 simboluri, din când în când câte o rolă se învârte, „INSERT CREDIT” clipește;
-## sus (`sus = true`) numele jocului și jackpot-ul care crește încet.
+## sus (`sus = true`) numele jocului și jackpot-ul (x50). Cât ține un jackpot (`sarbatoare`), pe toate
+## aparatele scrie JACKPOT și simbolurile se învârt toate.
 
 var sus := false
+static var sarbatoare := false
 
 const SIMBOLURI := ["cirese", "lamaie", "portocala", "pruna", "struguri", "pepene", "clopot", "sapte", "stea"]
 const FUNDAL := Color("262d2f")
@@ -17,19 +19,21 @@ var _timp := 0.0
 var _pana_la_rotire := 1.0
 var _rola_rotita := -1
 var _rotire := 0.0
-var _jackpot := 0.0
 
 
 func _ready() -> void:
 	for r in 5:
 		_grila.append([SIMBOLURI.pick_random(), SIMBOLURI.pick_random(), SIMBOLURI.pick_random()])
-	_jackpot = randf_range(1200.0, 1900.0)
 
 
 func _process(delta: float) -> void:
 	_timp += delta
-	_jackpot += delta * 0.37
-	if not sus:
+	if sarbatoare:
+		if not sus and fmod(_timp, 0.08) < delta:
+			for r in 5:
+				(_grila[r] as Array).push_front("sapte" if randf() < 0.7 else SIMBOLURI.pick_random())
+				(_grila[r] as Array).pop_back()
+	elif not sus:
 		_pana_la_rotire -= delta
 		if _pana_la_rotire <= 0.0:
 			_pana_la_rotire = randf_range(0.4, 1.4)
@@ -49,7 +53,7 @@ func _draw() -> void:
 	if sus:
 		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), ROSU, false, 2.0)
 		draw_string(font, Vector2(0, 15), "40 BURNING 7s", HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, AUR)
-		var bani := "JACKPOT  $%.2f" % _jackpot
+		var bani := "JACKPOT  x%d" % UIPacanea.JACKPOT
 		draw_string(font, Vector2(0, 32), bani, HORIZONTAL_ALIGNMENT_CENTER, size.x, 9, TEXT if fmod(_timp, 1.0) < 0.7 else AUR)
 		return
 	# rolele
@@ -61,4 +65,4 @@ func _draw() -> void:
 			var tex := Carti.simbol(_grila[r][k], 1)
 			draw_texture(tex, start + Vector2(r * celula + 2, k * celula + 2))
 	if fmod(_timp, 1.2) < 0.75:
-		draw_string(font, Vector2(0, size.y - 5), "INSERT CREDIT", HORIZONTAL_ALIGNMENT_CENTER, size.x, 9, AUR)
+		draw_string(font, Vector2(0, size.y - 5), "JACKPOT!!!" if sarbatoare else "INSERT CREDIT", HORIZONTAL_ALIGNMENT_CENTER, size.x, 9, AUR)

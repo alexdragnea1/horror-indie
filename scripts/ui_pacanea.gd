@@ -5,10 +5,18 @@ extends CanvasLayer
 ## din `PARIURI`. După un câștig poți încerca „Gamble” (roșu / negru pe o carte: dublezi sau pierzi tot).
 ## Șansa de câștig la o rotire e `sansa_castig` (60%, cerută de owner): jocul hotărăște întâi dacă rotirea câștigă, apoi
 ## alege simbolurile ca să iasă așa (o linie câștigătoare sau niciuna).
+## **Jackpot** (owner 24.12): la fiecare rotire, înainte de orice, 1 șansă din 50 (`sansa_jackpot`): tot ecranul se umple de
+## șeptari și primești `JACKPOT` = 50 × pariul, cu JackpotPacanea peste tot ecranul (ultima rolă se oprește cu suspans).
 ## Space = Spin, Esc = Leave. Semnalul `inchis` când pleci.
 
 signal inchis
+## Pentru aparatul din 3D (PacaneaJoc): monedele, lumina, camera, capetele care se întorc.
+signal jackpot_inceput
+signal jackpot_izbitura(tare: float)
+signal jackpot_gata
 
+## De câte ori pariul plătește jackpot-ul.
+const JACKPOT := 50
 const PARIURI := [10, 20, 50, 100, 200]
 const LINII := [
 	[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2],
@@ -28,6 +36,7 @@ const LUNGIMI := [[3, 86], [4, 12], [5, 2]]
 const MARIME := 30  # o celulă de pe rolă (simbolul are 12 px x 2, plus margine)
 
 @export var sansa_castig := 0.6
+@export var sansa_jackpot := 1.0 / 50.0
 
 var credit := 0
 var _pariu_index := 1
@@ -51,11 +60,13 @@ var _panou_gamble: Control
 var _carte_gamble: TextureRect
 var _sunet_rulare: AudioStreamPlayer
 var _clipire := 0.0
+var _ecran: PanelContainer
 
 const SUNET_RULARE := preload("res://sunete/pacanea_rulare.ogg")
 const SUNET_OPRIRE := preload("res://sunete/pacanea_oprire.ogg")
 const SUNET_CASTIG := preload("res://sunete/pacanea_castig.ogg")
 const SUNET_NUMARARE := preload("res://sunete/pacanea_numarare.ogg")
+const SUNET_SUSPANS := preload("res://sunete/pacanea_suspans.ogg")
 const SUNET_CARTE := preload("res://sunete/carte_intoarsa.ogg")
 const SUNET_PIERDERE := preload("res://sunete/poker_pierdere.ogg")
 
@@ -86,6 +97,7 @@ func _construieste() -> void:
 	umbra.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(umbra)
 	var ecran := PanelContainer.new()
+	_ecran = ecran
 	ecran.theme = TemaMeniu.creeaza()
 	ecran.theme.default_font_size = 10
 	ecran.add_theme_stylebox_override("panel", TemaMeniu.cutie(FUNDAL, AUR, 6))
@@ -97,7 +109,7 @@ func _construieste() -> void:
 	col.add_theme_constant_override("separation", 3)
 	ecran.add_child(col)
 	var titlu := Label.new()
-	titlu.text = "40 BURNING 7s"
+	titlu.text = "40 BURNING 7s   JACKPOT x%d" % JACKPOT
 	titlu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titlu.add_theme_font_size_override("font_size", 13)
 	titlu.add_theme_color_override("font_color", AUR)
@@ -236,11 +248,19 @@ func _spin() -> void:
 	_eticheta_mesaj.text = ""
 	_actualizeaza()
 	var castiga := randf() < sansa_castig
+	var jackpot := randf() < sansa_jackpot
 	var noua := _grila_castigatoare() if castiga else _grila_pierzatoare()
+	if jackpot:
+		noua = []
+		for r in 5:
+			noua.append(["sapte", "sapte", "sapte"])
 	_sunet_rulare.play()
 	# fiecare rolă se învârte și se oprește, una după alta, de la stânga la dreapta
 	var timp := 0.0
 	var opriri := [0.7, 0.95, 1.2, 1.45, 1.7]
+	if jackpot:
+		opriri = [0.7, 1.0, 1.35, 1.75, 4.4]
+	var suspans := false
 	var oprita := [false, false, false, false, false]
 	var deplasare := [0.0, 0.0, 0.0, 0.0, 0.0]
 	var benzi: Array = []
@@ -262,7 +282,20 @@ func _spin() -> void:
 				t.tween_property(_role[r], "position:y", 3.0, 0.05)
 				t.tween_property(_role[r], "position:y", 0.0, 0.08)
 				continue
-			deplasare[r] += dt * 620.0
+			# patru role pline de șeptari: a cincea încetinește, ecranul se apropie, inima bate
+			var iute := 1.0
+			if jackpot and r == 4 and oprita[3]:
+				if not suspans:
+					suspans = true
+					_sunet_rulare.stop()
+					Sunet.reda(SUNET_SUSPANS, Sunet.VOLUM_EFECTE, 0.0, &"Interfata")
+					_eticheta_mesaj.text = "..."
+				var p: float = (timp - opriri[3]) / (opriri[4] - opriri[3])
+				iute = lerpf(1.1, 0.16, p)
+				_ecran.pivot_offset = _ecran.size / 2.0
+				_ecran.scale = Vector2.ONE * (1.0 + 0.16 * p * p)
+				_ecran.rotation = sin(timp * 38.0) * 0.012 * p * p
+			deplasare[r] += dt * 620.0 * iute
 			if deplasare[r] >= MARIME:
 				deplasare[r] -= MARIME
 				(benzi[r] as Array).push_front((benzi[r] as Array).pop_back())
@@ -271,6 +304,9 @@ func _spin() -> void:
 				_celule[r][k].position.y = (k - 1) * MARIME + deplasare[r]
 		await get_tree().process_frame
 	_sunet_rulare.stop()
+	if jackpot:
+		await _arata_jackpot()
+		return
 	var c := _calculeaza()
 	_castig = c
 	if _castig > 0:
@@ -279,6 +315,32 @@ func _spin() -> void:
 	_ruleaza = false
 	_actualizeaza()
 	Jetoane.seteaza(credit + _castig)
+
+
+## Banii intră în jetoane înainte de spectacol (dacă închizi jocul la mijloc, rămân ai tăi).
+func _arata_jackpot() -> void:
+	_castig = JACKPOT * _pariu()
+	Jetoane.seteaza(credit + _castig)
+	_linii_castig.clear()
+	_eticheta_mesaj.text = "JACKPOT!!!"
+	await get_tree().create_timer(0.28).timeout
+	var show := JackpotPacanea.new()
+	show.suma = _castig
+	for r in 5:
+		for k in 3:
+			show.celule.append(_role[r].get_global_transform() * Vector2(MARIME / 2.0, (k + 0.5) * MARIME))
+	show.izbitura.connect(func(tare: float) -> void: jackpot_izbitura.emit(tare))
+	jackpot_inceput.emit()
+	add_child(show)
+	create_tween().tween_property(_ecran, "modulate:a", 0.0, 0.25)
+	await show.gata
+	jackpot_gata.emit()
+	_ecran.scale = Vector2.ONE
+	_ecran.rotation = 0.0
+	create_tween().tween_property(_ecran, "modulate:a", 1.0, 0.3)
+	_eticheta_mesaj.text = "JACKPOT! WIN %s!" % Jetoane.bani(_castig)
+	_ruleaza = false
+	_actualizeaza()
 
 
 ## Câștigul de pe ecran (liniile și steaua); ține minte liniile câștigătoare (clipesc).
