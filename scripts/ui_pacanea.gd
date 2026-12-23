@@ -5,7 +5,7 @@ extends CanvasLayer
 ## din `PARIURI`. După un câștig poți încerca „Gamble” (roșu / negru pe o carte: dublezi sau pierzi tot).
 ## Șansa de câștig la o rotire e `sansa_castig` (60%, cerută de owner): jocul hotărăște întâi dacă rotirea câștigă, apoi
 ## alege simbolurile ca să iasă așa (o linie câștigătoare sau niciuna).
-## **Jackpot** (owner 24.12): la fiecare rotire, înainte de orice, 1 șansă din 50 (`sansa_jackpot`): tot ecranul se umple de
+## **Jackpot** (owner 24.12): la fiecare rotire, înainte de orice, 1 șansă din 25 (`sansa_jackpot`): tot ecranul se umple de
 ## șeptari și primești `JACKPOT` = 50 × pariul, cu JackpotPacanea peste tot ecranul (ultima rolă se oprește cu suspans).
 ## Space = Spin, Esc = Leave. Semnalul `inchis` când pleci.
 
@@ -36,7 +36,7 @@ const LUNGIMI := [[3, 86], [4, 12], [5, 2]]
 const MARIME := 30  # o celulă de pe rolă (simbolul are 12 px x 2, plus margine)
 
 @export var sansa_castig := 0.6
-@export var sansa_jackpot := 1.0 / 50.0
+@export var sansa_jackpot := 1.0 / 25.0
 
 var credit := 0
 var _pariu_index := 1
