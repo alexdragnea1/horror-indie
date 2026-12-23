@@ -867,7 +867,7 @@ def om(cale, nume, s, saminta):
 		oriz = math.hypot(directie[0], directie[1])
 		dupa = max(0.0, min(1.0, (abs(directie[2]) / max(oriz, 1e-3) - 0.6) / 0.4))  # brațul ridicat / lăsat: mâna îl continuă
 		dir_mana = _norm((directie[0], directie[1], directie[2] * dupa))
-		mana_pt = _mana(antebrat, inch, dir_mana, s, strans=s.get("tigara") is not None and l == "D")
+		mana_pt = _mana(antebrat, inch, dir_mana, s, strans=bool(s.get("pumni")) or (s.get("tigara") is not None and l == "D"))
 		ob_brat = uneste(brat, "Brat" + l, umar)
 		_parinte(ob_brat, ob_corp)
 		ob_antebrat = uneste(antebrat, "Antebrat" + l, cot)

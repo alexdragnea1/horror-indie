@@ -11,9 +11,12 @@ const MANA_S := Vector3(0.03, -0.62, 0.07)
 const MANA_D := Vector3(-0.03, -0.62, 0.07)
 const ROSU_VRAJITOR := Color(1.0, 0.2, 0.12)
 
+## Alt vrăjitor din armată (trecătorii de pe stradă, trecator.gd); se pune înainte de add_child.
+var model_scena: PackedScene = MODEL_VRAJITOR
+
 
 func _ready() -> void:
-	_model = MODEL_VRAJITOR.instantiate() as Node3D
+	_model = model_scena.instantiate() as Node3D
 	_model.set_script(SCRIPT_MODEL)
 	_model.set("material", MATERIAL)
 	_model.set("stralucitoare", PackedStringArray(["Lumini", "Ochi"]))

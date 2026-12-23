@@ -191,13 +191,13 @@ static func model(id: String) -> Node3D:
 
 
 ## Pune pe jos ce ai aruncat: `cheie` = locul lui în `Stare.aruncate`, `a` = intrarea de acolo (id, nume, poz, unghi,
-## valoare). Cadavrele cad ca ragdoll (Cadavre, cu `impuls`), restul stă culcat și îl iei înapoi cu E.
-static func pune_jos(parinte: Node, cheie: String, a: Dictionary, impuls := Vector3.ZERO) -> void:
+## valoare). Cadavrele cad ca ragdoll (Cadavre, cu `impuls`), restul stă culcat și îl iei înapoi cu E (îl întoarce).
+static func pune_jos(parinte: Node, cheie: String, a: Dictionary, impuls := Vector3.ZERO) -> ObiectAruncat:
 	var id: String = a.get("id", cheie)
 	var punct := Vector3(a.poz[0], a.poz[1], a.poz[2])
 	if Cadavre.e_cadavru(id):
 		Cadavre.pune_jos(parinte, cheie, id, a.nume, punct, a.unghi, impuls)
-		return
+		return null
 	var obiect := ObiectAruncat.new()
 	obiect.id_obiect = id
 	obiect.nume_obiect = a.nume
@@ -232,3 +232,4 @@ static func pune_jos(parinte: Node, cheie: String, a: Dictionary, impuls := Vect
 	obiect.add_child(forma)
 	obiect.collision_layer = 8
 	obiect.collision_mask = 0
+	return obiect

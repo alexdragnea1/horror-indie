@@ -89,6 +89,8 @@ func _ready() -> void:
 	Salvare.jucator_pregatit(self)
 	# ce ai aruncat pe jos aici data trecută
 	Stare.pune_aruncate.call_deferred()
+	# cine mai trece pe trotuar (doar în scenele cu stradă, vezi Trecatori.STRAZI)
+	Trecatori.adauga.call_deferred(self)
 
 
 ## Orice nod nou din scenă: dacă e un model sub cameră (ce ții în mână), primește materialul „în mână”; dacă a plecat
